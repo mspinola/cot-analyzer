@@ -38,17 +38,10 @@ def test_the_gate_opens_only_on_an_explicit_yes(value):
 def test_anything_else_keeps_the_page_off(value):
     """A typo must keep licensed data off a public server, not put it on one."""
     assert not local_pages.enabled({local_pages.ENV: value})
-    assert local_pages.monitor_entries({local_pages.ENV: value}) == ()
 
 
 def test_unset_is_off():
     assert not local_pages.enabled({})
-
-
-def test_the_menu_entries_say_local():
-    entries = local_pages.monitor_entries({local_pages.ENV: "1"})
-    assert [href for _, href in entries] == ["/sentiment", "/news-failure"]
-    assert all("local" in label.lower() for label, _ in entries)
 
 
 def _sentiment_paths():

@@ -20,9 +20,9 @@ where that happens, and verify-deploy still pins the 404.
 **The gate is an environment flag the local launcher sets and the server never does.**
 `run-local.sh` exports `COT_ANALYZER_LOCAL_PAGES=1`; `server-side/launch-cot-analyzer.sh`
 does not. With the flag unset a gated page never calls `dash.register_page`, so it is
-not in `dash.page_registry`, which means three things at once, none of which needs its
-own code: `app_cot.reject_unknown_paths` answers its path with a 404, the sitemap does
-not list it, and the navbar entry below is absent. `server-side/verify-deploy.sh`
+not in `dash.page_registry`, which means two things at once, neither of which needs its
+own code: `app_cot.reject_unknown_paths` answers its path with a 404, and the sitemap does
+not list it. No navbar menu links it either way (since 2026-12-02). `server-side/verify-deploy.sh`
 checks the 404 on the live site, because the one way this fails is someone setting the
 flag in the server's `.env`.
 
@@ -33,12 +33,6 @@ import os
 
 ENV = "COT_ANALYZER_LOCAL_PAGES"
 _TRUE = ("1", "true", "yes", "on")
-
-#: Navbar entries for gated pages, appended to the Monitors menu when the flag is on.
-#: The label says "local" so a screenshot of a local run cannot be mistaken for the
-#: public site.
-MONITOR_ENTRIES = (("Sentiment (local)", "/sentiment"), ("News Failure Scan (local)", "/news-failure"))
-
 
 #: The server's flag for the one gated page it may serve, and only to a browser that
 #: logged in at /admin. Separate from ENV on purpose: ENV also turns on the sentiment
@@ -71,7 +65,3 @@ def allowed(env=None):
     from admin_session import is_admin
     return enabled(env) or is_admin()
 
-
-def monitor_entries(env=None):
-    """The gated Monitors entries, or nothing when the flag is off."""
-    return MONITOR_ENTRIES if enabled(env) else ()

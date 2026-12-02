@@ -15,7 +15,6 @@ from dash import Dash, Input, Output, State, dcc, html, no_update
 from flask import request
 from flask_compress import Compress
 
-import local_pages
 import routing
 import timeline_site
 import visitors
@@ -627,6 +626,14 @@ def external_page_beacon():
     return routing.PIXEL_GIF, 200, {'Content-Type': 'image/gif'}
 
 
+#: The Views menu: the cross-market boards. Scorecard is login-gated, so its
+#: entry is hidden for a public request (show_private_nav).
+_VIEW_PAGES = (
+    ("Heatmap", "/heatmap"),
+    ("Strip", "/strip"),
+    ("Scorecard", "/scorecard"),
+)
+
 # The dropdown pages, as data, so the items and the active-state wiring below
 # can never disagree about what is in the menus. About is absent on purpose: it
 # is a top-level link, because a first-time visitor looks for it by name.
@@ -657,10 +664,11 @@ _ANALYTICS_STATIC_PAGES = (
 #: are doing, as against the weekly CFTC positioning the rest of the app is
 #: built on. They are not under Analytics because Analytics is the COT data cut
 #: several ways, and a managed-futures ETF's holdings table is not that cut.
-#: The in-app half holds only the local-only pages now: Market Internals was the
-#: last public one, and it is a site of its own since 2026-11-11 (first in the
-#: external list below; /internals 301s to it).
-_MONITOR_PAGES = local_pages.monitor_entries()
+#: Every entry is off-origin now: Market Internals was the last in-app one, and
+#: it is a site of its own since 2026-11-11 (first in the list below; /internals
+#: 301s to it). The local and login-gated pages (/sentiment, /news-failure) are
+#: deliberately not listed: they are reached from their own header row once
+#: logged in, not advertised in the menu (2026-12-02).
 
 #: The fund-book dashboards, on ANOTHER origin: static GitHub Pages sites, one
 #: subdomain each, with no server of their own (the same pages the view
@@ -689,7 +697,7 @@ _MONITOR_EXTERNAL_PAGES = (
     ("KMLM Trend Index", "https://kmlm.bluemagicai.com/"),
     ("ORR Book", "https://orr.bluemagicai.com/"),
     ("ALLW All Weather", "https://allw.bluemagicai.com/"),
-    ("ETF Flows and Positioning", "https://etf.bluemagicai.com/"),
+    ("ETF Positioning", "https://etf.bluemagicai.com/"),
     ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
 )
 
@@ -760,15 +768,17 @@ navbar = dbc.Navbar(
                     # start, and the board is simply what the start shows.
                     dbc.NavItem(dbc.NavLink("Home", href="/", active="exact")),
                     dbc.NavItem(dbc.NavLink("Setups", href="/setups", active="exact")),
-                    dbc.NavItem(dbc.NavLink("Heatmap", href="/heatmap", active="exact")),
-                    dbc.NavItem(dbc.NavLink("Strip", href="/strip", active="exact")),
-                    dbc.NavItem(dbc.NavLink("Scorecard", href="/scorecard",
-                                            active="exact"),
-                                id="nav_private_scorecard"),
-                    # What stays top level is the boards: the one-screen sweeps
-                    # across every market, which is what a visit opens with.
-                    # Exposure and OI Alignment are per-market reads and moved
-                    # into Analytics with the rest of them.
+                    # The boards (the one-screen sweeps across every market)
+                    # fold into Views so the header row stays short. Exposure
+                    # and OI Alignment are per-market reads and live in
+                    # Analytics with the rest of them.
+                    dbc.DropdownMenu(
+                        children=[_nav_dropdown_item(label, href)
+                                  for label, href in _VIEW_PAGES],
+                        nav=True,
+                        in_navbar=True,
+                        label="Views"
+                    ),
                     dbc.DropdownMenu(
                         children=[_nav_dropdown_item(label, href)
                                   for label, href in _ANALYTICS_PAGES]
@@ -780,11 +790,9 @@ navbar = dbc.Navbar(
                     ),
 
                     dbc.DropdownMenu(
-                        children=[_nav_dropdown_item(label, href)
-                                  for label, href in _MONITOR_PAGES]
-                                 + [_nav_dropdown_item(label, href,
-                                                       external=True, new_tab=True)
-                                    for label, href in _MONITOR_EXTERNAL_PAGES],
+                        children=[_nav_dropdown_item(label, href,
+                                                     external=True, new_tab=True)
+                                  for label, href in _MONITOR_EXTERNAL_PAGES],
                         nav=True,
                         in_navbar=True,
                         label="Monitors"
@@ -920,7 +928,7 @@ def update_theme(theme_value):
 # (controls.private_page_stub); this only stops the menu pointing at a sign-in note.
 
 @app.callback(
-    Output('nav_private_scorecard', 'style'),
+    Output({'type': 'nav_dropdown_item', 'href': '/scorecard'}, 'style'),
     Output({'type': 'nav_dropdown_item', 'href': '/divergence'}, 'style'),
     Input('url', 'pathname'),
 )

@@ -28,7 +28,7 @@ def test_the_monitors_menu_carries_the_tape_read_and_every_fund_book():
         ("KMLM Trend Index", "https://kmlm.bluemagicai.com/"),
         ("ORR Book", "https://orr.bluemagicai.com/"),
         ("ALLW All Weather", "https://allw.bluemagicai.com/"),
-        ("ETF Flows and Positioning", "https://etf.bluemagicai.com/"),
+        ("ETF Positioning", "https://etf.bluemagicai.com/"),
         ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
     ]
 
@@ -64,3 +64,11 @@ def test_the_old_internals_address_redirects_to_the_site():
     response = app_cot.app.server.test_client().get("/internals")
     assert response.status_code == 301
     assert response.headers["Location"] == "https://internals.bluemagicai.com/"
+
+
+def test_the_views_menu_holds_the_boards_and_they_left_the_top_row():
+    assert [(i.children, i.href) for i in _items("Views")] == [
+        ("Heatmap", "/heatmap"), ("Strip", "/strip"), ("Scorecard", "/scorecard")]
+    top = [getattr(c.children, 'href', None) for c in app_cot.navbar.children[2].children.children
+           if not hasattr(c, 'label')]
+    assert not {"/heatmap", "/strip", "/scorecard"} & set(top)
