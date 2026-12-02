@@ -677,8 +677,7 @@ _MONITOR_PAGES = local_pages.monitor_entries()
 #: managed-futures program positioned in), so reading one after the other is the
 #: comparison; ORR is a different question entirely, and ALLW (Bridgewater's
 #: long-only risk parity book, sized not flipped) another again. ETF flows after the books: a
-#: read of fund share counts across 50 ETFs, not one fund's holdings, and the one entry the
-#: monitor pages' header row does not carry. Surveys last: not a book but
+#: read of fund share counts across 50 ETFs, not one fund's holdings. Surveys last: not a book but
 #: the published copy of the sentiment page, the same order the monitor pages'
 #: own header row uses, so the menu and the row agree. Market Internals leads,
 #: where it stood when it was a page of this app: the one daily read of the tape.

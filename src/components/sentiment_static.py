@@ -163,11 +163,13 @@ TREND = (("DBMF", "https://dbmf.bluemagicai.com/"),
 SITES = (("ALLW", "https://allw.bluemagicai.com/"),
          ("ORR", "https://orr.bluemagicai.com/"),
          ("Surveys", "https://surveys.bluemagicai.com/"),
-         ("Market", "https://internals.bluemagicai.com/"))
+         ("Market", "https://internals.bluemagicai.com/"),
+         ("ETF", "https://etf.bluemagicai.com/"))
 #: Hover text per entry, and the entry the divider between the funds and the
 #: market-context sites is drawn before.
 SITE_TITLES = {"ALLW": "Risk parity", "ORR": "Equity long/short",
-               "Surveys": "Sentiment surveys", "Market": "Market internals"}
+               "Surveys": "Sentiment surveys", "Market": "Market internals",
+               "ETF": "ETF flows and positioning"}
 CONTEXT_FROM = "Surveys"
 CURRENT = "Surveys"
 SOURCES = ("Sources: NAAIM Exposure Index (naaim.org), AAII Sentiment Survey (aaii.com), "

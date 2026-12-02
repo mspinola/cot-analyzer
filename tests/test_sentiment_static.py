@@ -185,6 +185,7 @@ def test_the_monitor_row_matches_the_fund_pages_and_marks_this_page():
                      ("https://orr.bluemagicai.com/", "ORR"),
                      ("https://surveys.bluemagicai.com/", "Surveys"),
                      ("https://internals.bluemagicai.com/", "Market"),
+                     ("https://etf.bluemagicai.com/", "ETF"),
                      ("https://bluemagicai.com/", "COT Analyzer &rarr;")]
     assert re.findall(r'aria-current="page"[^>]*>([^<]+)<', st._nav()) == ["Surveys"]
     # The divider sits between the funds and the market-context pair.
