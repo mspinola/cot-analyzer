@@ -28,6 +28,7 @@ def test_the_monitors_menu_carries_the_tape_read_and_every_fund_book():
         ("KMLM Trend Index", "https://kmlm.bluemagicai.com/"),
         ("ORR Book", "https://orr.bluemagicai.com/"),
         ("ALLW All Weather", "https://allw.bluemagicai.com/"),
+        ("ETF Flows and Positioning", "https://etf.bluemagicai.com/"),
         ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
     ]
 

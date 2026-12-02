@@ -76,9 +76,13 @@ EXTRA_PATHS = frozenset({'/favicon.ico', '/_favicon.ico',
 #: (scripts/export_internals_page.py, docs/internals-publishing.md). Its recorded path
 #: is the old app page's own, on purpose: `/internals` now redirects to the static
 #: copy, so one path carries the page's views across the move.
+#:
+#: `etf` (etf.bluemagicai.com, from 2026-12-02) is the one page here built outside this
+#: app and dbmf-tracker: the two public tabs of npf's ETF flows report, pushed from the
+#: Mac by npf's scripts/etf_flows_publish.sh through the same publisher.
 EXTERNAL_PAGES = {'dbmf': '/dbmf', 'orr': '/orr', 'ahlt': '/ahlt', 'surveys': '/surveys',
                   'internals': '/internals', 'allw': '/allw', 'kmlm': '/kmlm',
-                  'trend': '/trend'}
+                  'trend': '/trend', 'etf': '/etf'}
 
 #: A 1x1 transparent GIF, 43 bytes. Answering with a real image rather than a
 #: 204 keeps a plain <img> beacon from logging a broken-image error in the

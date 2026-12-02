@@ -176,6 +176,7 @@ def test_the_beacon_logs_only_allowlisted_pages():
     assert external_page_path('allw') == '/allw'
     assert external_page_path('kmlm') == '/kmlm'
     assert external_page_path('trend') == '/trend'
+    assert external_page_path('etf') == '/etf'
     for key in ['', None, 'DBMF', '/dbmf', 'ORR', 'AHLT', 'shell.php', '<script>']:
         assert external_page_path(key) is None, key
 
