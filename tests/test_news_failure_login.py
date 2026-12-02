@@ -62,7 +62,11 @@ def test_the_server_flag_is_off_unless_explicitly_on(value):
 
 def test_the_server_flag_registers_the_page_but_keeps_it_out_of_the_navbar(page):
     assert [p["path"] for p in dash.page_registry.values() if p.get("path") == PATH] == [PATH]
-    assert local_pages.monitor_entries() == ()
+    import app_cot
+    menus = [c for c in app_cot.navbar.children[2].children.children
+             if getattr(c, 'label', None) == "Monitors"]
+    hrefs = [i.href for i in menus[0].children]
+    assert PATH not in hrefs and "/sentiment" not in hrefs
 
 
 def test_a_logged_out_request_gets_a_login_prompt_and_nothing_from_the_store(page, flask_app,
