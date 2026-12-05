@@ -178,3 +178,66 @@ def test_price_and_oi_slots_are_outside_the_category_slots():
             for slot, _ in m.values()}
     assert vc.CATEGORY_PRICE_SLOT not in used
     assert vc.CATEGORY_OI_SLOT not in used
+
+
+# --- the fixed Asset Manager orange and the accent slot ------------------------------
+
+# Measured floor over every pair of categories, both reports, all shipped palettes.
+# The worst is 120 (Solarized, Leveraged Funds blue against the violet accent), a
+# property of that palette rather than of the fixed orange, whose own worst is 144.
+MIN_CATEGORY_SEPARATION = 110
+
+
+@pytest.mark.parametrize("palette_name", PALETTES)
+@pytest.mark.parametrize("report", REPORTS)
+def test_every_pair_of_categories_is_visibly_different(palette_name, report):
+    """Not only slot siblings: a fixed colour can land beside any palette's own."""
+    series = category_series(report, None, viz_config.get_palette(palette_name))
+    for a, b in itertools.combinations(series, 2):
+        got = plot_colors.color_separation(a.color, b.color)
+        assert got >= MIN_CATEGORY_SEPARATION, (
+            f"{palette_name}/{report}: {a.key} {a.color} vs {b.key} {b.color} "
+            f"separated by only {got:.0f}")
+
+
+@pytest.mark.parametrize("palette_name", PALETTES)
+def test_asset_manager_is_the_fixed_orange_and_solid(palette_name):
+    series = {s.key: s for s in category_series(
+        cot_categories.REPORT_TFF, None, viz_config.get_palette(palette_name))}
+    assert series["asset_manager"].color == vc.CATEGORY_ASSET_MANAGER_COLOR
+    assert series["asset_manager"].dash is None
+
+
+@pytest.mark.parametrize("palette_name", PALETTES)
+def test_other_reportable_takes_the_accent_unless_it_is_an_orange(palette_name):
+    """And resolves to one colour per palette whichever report is showing."""
+    palette = viz_config.get_palette(palette_name)
+    accent = palette[vc.CATEGORY_ACCENT_SLOT]
+    clash = plot_colors.color_separation(
+        accent, vc.CATEGORY_ASSET_MANAGER_COLOR) < vc.CATEGORY_ACCENT_MIN_SEPARATION
+
+    got = {report: {s.key: s for s in category_series(report, None, palette)}
+           ["other_reportable"] for report in REPORTS}
+    assert len({(s.color, s.dash) for s in got.values()}) == 1
+    other = next(iter(got.values()))
+    if clash:
+        assert other.color == ct.sibling_color(palette[vc.CATEGORY_ACCENT_FALLBACK[0]])
+        assert other.dash == vc.CATEGORY_TINT_DASH
+    else:
+        assert other.color == accent and other.dash is None
+
+
+def test_the_accent_fallback_is_exercised_by_a_shipped_palette():
+    """Otherwise the branch above is dead code the suite never runs."""
+    clashes = [n for n in PALETTES if plot_colors.color_separation(
+        viz_config.get_palette(n)[vc.CATEGORY_ACCENT_SLOT],
+        vc.CATEGORY_ASSET_MANAGER_COLOR) < vc.CATEGORY_ACCENT_MIN_SEPARATION]
+    assert clashes and len(clashes) < len(PALETTES)
+
+
+def test_tff_bands_only_its_two_headline_categories():
+    palette = viz_config.get_palette(PALETTES[0])
+    tff = category_series(cot_categories.REPORT_TFF, None, palette)
+    assert {s.key for s in tff if s.band} == {"asset_manager", "leveraged"}
+    disagg = category_series(cot_categories.REPORT_DISAGG, None, palette)
+    assert all(s.band for s in disagg)

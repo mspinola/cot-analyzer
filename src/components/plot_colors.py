@@ -78,6 +78,18 @@ def relative_luminance(hex_color):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def color_separation(a, b):
+    """Weighted-RGB distance between two hex colours, a cheap stand-in for perceived
+    difference. Not a proper colour space, but enough to tell "almost identical" from
+    "clearly different", which is all the category palette asks of it."""
+    ra = tuple(int(a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    rb = tuple(int(b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    rmean = (ra[0] + rb[0]) / 2
+    dr, dg, db = (x - y for x, y in zip(ra, rb))
+    return ((2 + rmean / 256) * dr * dr + 4 * dg * dg
+            + (2 + (255 - rmean) / 256) * db * db) ** 0.5
+
+
 def hex_to_rgba(hex_color, alpha):
     """#rrggbb -> 'rgba(r, g, b, alpha)'. Returns the input unchanged if unparseable."""
     h = str(hex_color).lstrip("#")

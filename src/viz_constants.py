@@ -250,23 +250,59 @@ CATEGORY_TINT_DARKEN = 0.40
 # Above this relative luminance, lightening has too little room left to be legible.
 CATEGORY_BRIGHT_LUMINANCE = 0.40
 
-# slot in the five-colour palette, and whether this category is the derived sibling
-# on that slot rather than the base colour.
+# Two exceptions to "derived from the three positioning slots", both made on 2026-12-05
+# after the derived colours were read off a live Bitcoin TFF panel as "light blue on
+# blue" and "puke brown":
+#
+# Asset Manager is a FIXED orange. As the lightened sibling of Leveraged Funds it put
+# the two largest TFF categories, which sit on opposite sides of nearly every financial
+# market, in two blues. Orange against blue is the standard colour-blind-safe pair.
+# The exact orange was picked by measurement: on the weighted-RGB distance
+# plot_colors.color_separation uses, #FF8000 keeps at least 144 from every other TFF
+# category in all five shipped palettes, where #FF8C1A dropped to 103 against Muted's
+# gold Non-Reportable.
+CATEGORY_ASSET_MANAGER_COLOR = "#FF8000"
+
+# Other Reportable takes the palette's sixth slot. As the darkened sibling of a yellow
+# Non-Reportable it rendered olive. The sixth slot (Volatility elsewhere) is chosen per
+# palette to be distinct from that palette's own other five, and no category panel
+# draws volatility, so it is free here. The one palette whose sixth colour is itself an
+# orange (Cyberpunk) would collide with Asset Manager, so there Other Reportable falls
+# back to the old sibling of slot 2, which in that palette is a light purple, not olive.
+# The fallback keys on the fixed orange in BOTH reports, so Other Reportable is one
+# colour per palette whichever report is showing.
+CATEGORY_ACCENT_SLOT = 5
+CATEGORY_ACCENT_FALLBACK = (2, True)
+CATEGORY_ACCENT_MIN_SEPARATION = 140
+
+# A slot is a palette index, or a fixed hex colour for a category that owns one. The
+# second field says whether this category is the derived sibling on that slot rather
+# than the base colour.
 CATEGORY_PALETTE_MAP = {
     "disagg": {
         "producer_merchant": (0, False),
         "swap": (0, True),
         "managed_money": (1, False),
-        "other_reportable": (2, True),
+        "other_reportable": (CATEGORY_ACCENT_SLOT, False),
         "nonreportable": (2, False),
     },
     "tff": {
         "dealer": (0, False),
-        "asset_manager": (1, True),
+        "asset_manager": (CATEGORY_ASSET_MANAGER_COLOR, False),
         "leveraged": (1, False),
-        "other_reportable": (2, True),
+        "other_reportable": (CATEGORY_ACCENT_SLOT, False),
         "nonreportable": (2, False),
     },
+}
+
+# Which categories get the banded fill under a net panel; a report not named here
+# shades all of them. TFF shades only its two headline categories. With five bands the
+# panel read as a stacked chart of blended colours; with these two, which are almost
+# always on opposite sides of zero, each band is in effect that category filled to
+# zero, and the other three stay readable as lines on top. net_bands still does the
+# geometry, so the two never blend in the weeks they share a side.
+CATEGORY_BAND_KEYS = {
+    "tff": ("asset_manager", "leveraged"),
 }
 CATEGORY_TINT_DASH = "dash"
 

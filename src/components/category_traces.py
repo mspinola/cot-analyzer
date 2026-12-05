@@ -25,7 +25,13 @@ import pandas as pd
 import plotly.graph_objects as go
 
 import viz_constants as vc
-from components.plot_colors import darken_hex, hex_to_rgba, lighten_hex, relative_luminance
+from components.plot_colors import (
+    color_separation,
+    darken_hex,
+    hex_to_rgba,
+    lighten_hex,
+    relative_luminance,
+)
 from components.plot_layout import visible_weeks
 from components.plot_traces import (
     PRICE_OVERLAY_VISIBILITY,
@@ -35,8 +41,10 @@ from components.plot_traces import (
 )
 
 # One drawable category: the cotmetrics spec (which knows the column names), plus the
-# presentation the palette resolved for it.
-CategorySeries = namedtuple("CategorySeries", "spec key label color dash")
+# presentation the palette resolved for it. `band` says whether a net panel shades
+# under this category (vc.CATEGORY_BAND_KEYS).
+CategorySeries = namedtuple("CategorySeries", "spec key label color dash band",
+                            defaults=(True,))
 
 
 def category_series(report, selected_keys, palette, frame=None):
@@ -47,6 +55,7 @@ def category_series(report, selected_keys, palette, frame=None):
     rather than raising on the fifth.
     """
     slot_map = vc.CATEGORY_PALETTE_MAP[report]
+    band_keys = vc.CATEGORY_BAND_KEYS.get(report)
     specs = (categories.present_categories(frame, report) if frame is not None
              else categories.categories_for(report))
 
@@ -54,17 +63,34 @@ def category_series(report, selected_keys, palette, frame=None):
     for spec in specs:
         if selected_keys is not None and spec.key not in selected_keys:
             continue
-        slot, is_sibling = slot_map[spec.key]
+        slot, is_sibling = _resolve_slot(slot_map[spec.key], palette)
+        base = slot if isinstance(slot, str) else palette[slot]
         out.append(CategorySeries(
             spec=spec,
             key=spec.key,
             label=spec.label,
-            color=sibling_color(palette[slot]) if is_sibling else palette[slot],
+            color=sibling_color(base) if is_sibling else base,
             # Siblings also differ in dash. Colour alone is not a reliable
             # distinction on a busy panel at 1px line width.
             dash=vc.CATEGORY_TINT_DASH if is_sibling else None,
+            band=band_keys is None or spec.key in band_keys,
         ))
     return out
+
+
+def _resolve_slot(entry, palette):
+    """A CATEGORY_PALETTE_MAP entry, with the accent slot's one fallback applied.
+
+    The accent slot is distinct from its own palette's other five, not from the fixed
+    Asset Manager orange, so a palette whose accent is an orange hands the category
+    back to the sibling it had before. See the note above CATEGORY_ACCENT_SLOT.
+    """
+    slot, _ = entry
+    if slot == vc.CATEGORY_ACCENT_SLOT and color_separation(
+            palette[slot], vc.CATEGORY_ASSET_MANAGER_COLOR
+    ) < vc.CATEGORY_ACCENT_MIN_SEPARATION:
+        return vc.CATEGORY_ACCENT_FALLBACK
+    return entry
 
 
 def sibling_color(base):
@@ -350,7 +376,8 @@ def _draw(fig, df, series, column_fn, row, col, palette, *, show_price, showlege
     stay separable.
 
     `fill` shades under the lines, for net positions only (signed, on a zero line).
-    FILL_BANDS shades the space between lines sharing an axis (see `net_bands`).
+    FILL_BANDS shades the space between lines sharing an axis (see `net_bands`), for
+    the categories whose `band` is set: all of them, or a report's headline pair.
     FILL_ZERO shades each line to zero, which is right only when the lines do not
     share an axis, since overlapping shades blend: that is the small-multiples row,
     where the shading makes the side a category is on readable at a glance. Both use
@@ -359,7 +386,7 @@ def _draw(fig, df, series, column_fn, row, col, palette, *, show_price, showlege
     if fill == FILL_BANDS:
         _add_net_bands(fig, df, series,
                        [(s, column_fn(s.spec)) for s in series
-                        if column_fn(s.spec) in df.columns], row, col)
+                        if s.band and column_fn(s.spec) in df.columns], row, col)
     columns = []
     for z, s in enumerate(series):
         column = column_fn(s.spec)

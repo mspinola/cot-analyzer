@@ -384,9 +384,10 @@ def get_spearman_plot(fig, df, row, col, color_palette, show_price=True):
 # read the commercial side, so the band shows the same series they judge.
 # Non-Commercials are near enough its mirror that the reading carries across.
 RANGE_BAND_GROUPS = {"comms": 0, "lrg": 1, "sml": 2}
-# Halved from 0.10 / 0.35: at those the commercial band read as a red block behind
-# the whole panel and pulled the eye off the bars it is there to frame.
-RANGE_BAND_FILL_ALPHA = 0.05
+# The band is its two edges only. It was filled, first at 0.10 and then at 0.05, and at
+# both it read as a red wash behind the panel that pulled the eye off the bars it is
+# there to frame; the fill was removed on 2026-12-05. The edge was halved from 0.35 in
+# the same earlier pass.
 RANGE_BAND_EDGE_ALPHA = 0.20
 
 
@@ -428,10 +429,10 @@ def format_net(value):
 
 
 def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks):
-    """Shade one group's rolling range behind its bars.
+    """Outline one group's rolling range behind its bars.
 
-    Two scatters, low then high with `fill="tonexty"`, in the group's legendgroup so
-    the legend click that hides the bars hides their band too. Hover is skipped:
+    Two scatters, low then high, unfilled (see RANGE_BAND_EDGE_ALPHA), in the group's
+    legendgroup so the legend click that hides the bars hides their band too. Hover is skipped:
     the bar already answers "what was the position", and the band's edges are read
     against it, not in a tooltip. Tinted with the group's own palette slot rather
     than a neutral grey, so the band says which group it belongs to.
@@ -442,9 +443,7 @@ def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks):
                   showlegend=False, hoverinfo="skip", zorder=-1,
                   line=dict(color=hex_to_rgba(color, RANGE_BAND_EDGE_ALPHA), width=1))
     fig.add_trace(go.Scatter(y=lo, **common), row=row, col=col, secondary_y=False)
-    fig.add_trace(go.Scatter(y=hi, fill="tonexty",
-                             fillcolor=hex_to_rgba(color, RANGE_BAND_FILL_ALPHA),
-                             **common), row=row, col=col, secondary_y=False)
+    fig.add_trace(go.Scatter(y=hi, **common), row=row, col=col, secondary_y=False)
     return lo, hi
 
 
@@ -501,7 +500,7 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
                      range_weeks=None, range_group="comms"):
     """Three net-position bar series, on one axis.
 
-    `range_weeks` shades one group's rolling range (see `net_range_band`) behind the
+    `range_weeks` outlines one group's rolling range (see `net_range_band`) behind the
     bars, so the reader sees where the latest bar sits inside its own lookback in
     the units of the bars themselves, which is the COT index without leaving the
     contracts scale. None draws no band; the aggregation page passes None, since a
