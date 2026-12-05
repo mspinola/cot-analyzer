@@ -255,6 +255,16 @@ def _category_net(ctx):
         return ctx.fig
     import components.category_traces as ct
     frame, series = ctx.category
+    # The page's model picks the basis, as it does for the legacy Net Positions panel
+    # above this one. The overlay ("Both") resolves to the raw model, so this panel
+    # falls back to contracts there, like every panel that cannot draw two scales.
+    if ctx.model is not None and ctx.model.basis == const.BASIS_OI_NORM:
+        frame = ct.share_frame(frame, series)
+        fig = ct.get_category_net_share_plot(
+            ctx.fig, frame, series, None, ctx.row, ctx.col, ctx.palette,
+            show_price=False, showlegend=False)
+        return ct.add_latest_net_readout(fig, frame, series, ctx.row, ctx.col,
+                                         column_fn=ct.share_col, whole=False)
     fig = ct.get_category_net_pos_plot(
         ctx.fig, frame, series, None, ctx.row, ctx.col, ctx.palette,
         show_price=False, showlegend=False, show_oi=False)
@@ -353,6 +363,8 @@ CATEGORY_NET_HINT = _hint(
     "Net position (long minus short contracts) of each trader category in the",
     "Disaggregated report (physical commodities) or the Traders in Financial",
     "Futures report (financials). A market is in one or the other.",
+    "Follows the model control: contracts on the raw basis, a fraction of open",
+    "interest on the % of OI basis.",
     "Zero line: net flat.",
     "Top-left: each category in its line's colour, with its latest print.",
     "Shading: on each side of zero, the space from one line out to the next takes",
@@ -485,10 +497,10 @@ _SPECS = [
              basis_aware=True, hint=NET_POS_HINT),
 
     # Five categories rather than three groups; the page supplies them on ctx.category.
-    # One axis: unlike net_pos it draws neither Open Interest nor price.
+    # One axis: unlike net_pos it draws neither Open Interest nor price. Basis-aware
+    # like net_pos, and like it cannot overlay: contracts and a fraction share no scale.
     PlotSpec("category_net", "Disaggregated / TFF Net Positions", _category_net,
-             invariant_note="trader categories are in raw contracts",
-             hint=CATEGORY_NET_HINT),
+             basis_aware=True, hint=CATEGORY_NET_HINT),
 
     # Open Interest on a panel of its own; no other panel carries it on a second
     # axis. Same series on either basis, so the model control does not move it.
