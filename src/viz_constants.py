@@ -258,10 +258,18 @@ CATEGORY_BRIGHT_LUMINANCE = 0.40
 # the two largest TFF categories, which sit on opposite sides of nearly every financial
 # market, in two blues. Orange against blue is the standard colour-blind-safe pair.
 # The exact orange was picked by measurement: on the weighted-RGB distance
-# plot_colors.color_separation uses, #FF8000 keeps at least 144 from every other TFF
-# category in all five shipped palettes, where #FF8C1A dropped to 103 against Muted's
-# gold Non-Reportable.
-CATEGORY_ASSET_MANAGER_COLOR = "#FF8000"
+# plot_colors.color_separation uses, #FF8000 keeps at least 126 from every other
+# category of either report in all five shipped palettes (its worst is Solarized's dark
+# gold Non-Reportable, then 136 against Muted's), where #FF8C1A dropped to 103 against
+# Muted's gold Non-Reportable.
+CATEGORY_FIXED_ORANGE = "#FF8000"
+# Swap Dealers takes the same orange in the Disaggregated report, for the same reason:
+# as the lightened sibling of Producer/Merchant it was a pale pink beside a red, and in
+# the markets where swap dealers carry the short side (gold) that pink was most of the
+# panel. One fixed colour rather than two because no hue is free in every shipped
+# palette (Cyberpunk alone spends pink, cyan, purple and orange), the two categories
+# never share a panel (a market is in one report or the other), and every separation
+# measured for the orange carries over unchanged.
 
 # Other Reportable takes the palette's sixth slot. As the darkened sibling of a yellow
 # Non-Reportable it rendered olive. The sixth slot (Volatility elsewhere) is chosen per
@@ -281,14 +289,14 @@ CATEGORY_ACCENT_MIN_SEPARATION = 140
 CATEGORY_PALETTE_MAP = {
     "disagg": {
         "producer_merchant": (0, False),
-        "swap": (0, True),
+        "swap": (CATEGORY_FIXED_ORANGE, False),
         "managed_money": (1, False),
         "other_reportable": (CATEGORY_ACCENT_SLOT, False),
         "nonreportable": (2, False),
     },
     "tff": {
         "dealer": (0, False),
-        "asset_manager": (CATEGORY_ASSET_MANAGER_COLOR, False),
+        "asset_manager": (CATEGORY_FIXED_ORANGE, False),
         "leveraged": (1, False),
         "other_reportable": (CATEGORY_ACCENT_SLOT, False),
         "nonreportable": (2, False),
@@ -296,13 +304,20 @@ CATEGORY_PALETTE_MAP = {
 }
 
 # Which categories get the banded fill under a net panel; a report not named here
-# shades all of them. TFF shades only its two headline categories. With five bands the
-# panel read as a stacked chart of blended colours; with these two, which are almost
-# always on opposite sides of zero, each band is in effect that category filled to
-# zero, and the other three stay readable as lines on top. net_bands still does the
-# geometry, so the two never blend in the weeks they share a side.
+# shades all of them. With five bands the panel read as a stacked chart of blended
+# colours, so each report shades only the categories that carry its positioning and
+# leaves the residual ones (Other Reportable, Non-Reportable, and TFF's intermediary)
+# readable as lines on top. net_bands still does the geometry, so shaded categories
+# never blend in the weeks they share a side.
+#
+# TFF shades its two headline categories, which are almost always on opposite sides
+# of zero, so each band is in effect that category filled to zero. Disaggregated has
+# no such pair: Managed Money is the speculative side, but the other side is split
+# between Producer/Merchant and Swap Dealers and which one dominates varies by market
+# (swap dealers in gold, producers in grains and energy), so it shades all three.
 CATEGORY_BAND_KEYS = {
     "tff": ("asset_manager", "leveraged"),
+    "disagg": ("producer_merchant", "swap", "managed_money"),
 }
 CATEGORY_TINT_DASH = "dash"
 

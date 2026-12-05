@@ -183,8 +183,9 @@ def test_price_and_oi_slots_are_outside_the_category_slots():
 # --- the fixed Asset Manager orange and the accent slot ------------------------------
 
 # Measured floor over every pair of categories, both reports, all shipped palettes.
-# The worst is 120 (Solarized, Leveraged Funds blue against the violet accent), a
-# property of that palette rather than of the fixed orange, whose own worst is 144.
+# The worst is 120 (Solarized, the slot-1 blue against the violet accent), a property
+# of that palette rather than of the fixed orange, whose own worst is 126 (Solarized,
+# against the dark gold Non-Reportable).
 MIN_CATEGORY_SEPARATION = 110
 
 
@@ -204,7 +205,7 @@ def test_every_pair_of_categories_is_visibly_different(palette_name, report):
 def test_asset_manager_is_the_fixed_orange_and_solid(palette_name):
     series = {s.key: s for s in category_series(
         cot_categories.REPORT_TFF, None, viz_config.get_palette(palette_name))}
-    assert series["asset_manager"].color == vc.CATEGORY_ASSET_MANAGER_COLOR
+    assert series["asset_manager"].color == vc.CATEGORY_FIXED_ORANGE
     assert series["asset_manager"].dash is None
 
 
@@ -214,7 +215,7 @@ def test_other_reportable_takes_the_accent_unless_it_is_an_orange(palette_name):
     palette = viz_config.get_palette(palette_name)
     accent = palette[vc.CATEGORY_ACCENT_SLOT]
     clash = plot_colors.color_separation(
-        accent, vc.CATEGORY_ASSET_MANAGER_COLOR) < vc.CATEGORY_ACCENT_MIN_SEPARATION
+        accent, vc.CATEGORY_FIXED_ORANGE) < vc.CATEGORY_ACCENT_MIN_SEPARATION
 
     got = {report: {s.key: s for s in category_series(report, None, palette)}
            ["other_reportable"] for report in REPORTS}
@@ -231,13 +232,22 @@ def test_the_accent_fallback_is_exercised_by_a_shipped_palette():
     """Otherwise the branch above is dead code the suite never runs."""
     clashes = [n for n in PALETTES if plot_colors.color_separation(
         viz_config.get_palette(n)[vc.CATEGORY_ACCENT_SLOT],
-        vc.CATEGORY_ASSET_MANAGER_COLOR) < vc.CATEGORY_ACCENT_MIN_SEPARATION]
+        vc.CATEGORY_FIXED_ORANGE) < vc.CATEGORY_ACCENT_MIN_SEPARATION]
     assert clashes and len(clashes) < len(PALETTES)
 
 
-def test_tff_bands_only_its_two_headline_categories():
+def test_each_report_bands_only_the_categories_that_carry_its_positioning():
     palette = viz_config.get_palette(PALETTES[0])
     tff = category_series(cot_categories.REPORT_TFF, None, palette)
     assert {s.key for s in tff if s.band} == {"asset_manager", "leveraged"}
     disagg = category_series(cot_categories.REPORT_DISAGG, None, palette)
-    assert all(s.band for s in disagg)
+    assert {s.key for s in disagg if s.band} == {
+        "producer_merchant", "swap", "managed_money"}
+
+
+@pytest.mark.parametrize("palette_name", PALETTES)
+def test_swap_dealers_is_the_fixed_orange_and_solid(palette_name):
+    series = {s.key: s for s in category_series(
+        cot_categories.REPORT_DISAGG, None, viz_config.get_palette(palette_name))}
+    assert series["swap"].color == vc.CATEGORY_FIXED_ORANGE
+    assert series["swap"].dash is None
