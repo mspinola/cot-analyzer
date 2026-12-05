@@ -246,6 +246,16 @@ def net_bands(index, values):
     the ordering of the lines is constant, so straight segments fill exactly. Computing
     the bands on the weekly dates alone leaves a wedge at each crossing, because the
     band changes owner part-way through the week and the fill cannot follow it.
+
+    A crossing where two lines trade places is emitted TWICE, at the same instant: once
+    with the ownership that held up to it and once with the ownership that holds after.
+    The band edges are discontinuous there (the line that was outer had its lower edge
+    on the other line, and an instant later has it on zero), and one point cannot say
+    both. With a single point each edge ran straight from its last weekly value to its
+    new one, which left a dark triangle under the crossing and blended the two colours
+    beside it: visible on Corn in early 2025, where Swap Dealers and Managed Money
+    traded places five times in six weeks. A crossing of zero needs no second point,
+    since both sides read zero there, and is emitted once.
     """
     v = np.nan_to_num(np.asarray(values, dtype=float))
     # Pinned to nanoseconds: the store hands back a coarser unit, and reading its
@@ -255,39 +265,61 @@ def net_bands(index, values):
     if n == 0 or m == 0:
         return pd.DatetimeIndex([]), np.zeros((0, m, 2)), np.zeros((0, m, 2))
 
+    def bands(at, ordering):
+        """Band edges for the values `at`, owned as the lines are ordered in `ordering`."""
+        lo, up = np.zeros((m, 2)), np.zeros((m, 2))
+        rank = np.arange(m)
+        for side, sign in enumerate((1.0, -1.0)):
+            u = np.clip(at * sign, 0, None)             # this side's magnitudes, others 0
+            o = np.clip(ordering * sign, 0, None)
+            for i in range(m):
+                if o[i] <= 0:
+                    continue                            # not on this side here
+                # The next line in: the largest magnitude below mine. Ties go to the
+                # lower index, so two coincident lines give one zero-thickness band
+                # rather than two overlapping ones.
+                inside = (o < o[i]) | ((o == o[i]) & (rank < i))
+                inside[i] = False
+                lo[i, side] = (u[inside].max() if inside.any() else 0.0) * sign
+                up[i, side] = u[i] * sign
+        return lo, up
+
+    if n == 1:
+        lo, up = bands(v[0], v[0])
+        return pd.to_datetime(t.astype("int64")), lo[None], up[None]
+
     # Zero is a line too: a category crossing it changes side.
     z = np.column_stack([v, np.zeros(n)])
     upper_pairs = np.triu_indices(m + 1, k=1)
-    times, rows = [], []
+    times, lowers, uppers = [], [], []
     for k in range(n - 1):
         a, b = z[k], z[k + 1]
         d0 = (a[:, None] - a[None, :])[upper_pairs]
         d1 = (b[:, None] - b[None, :])[upper_pairs]
         cross = d0 * d1 < 0
-        fracs = np.unique(np.concatenate(([0.0], d0[cross] / (d0[cross] - d1[cross]))))
-        times.append(t[k] + (t[k + 1] - t[k]) * fracs)
-        rows.append(a[None, :m] + (b - a)[None, :m] * fracs[:, None])
-    times.append(t[-1:])
-    rows.append(v[-1:])
-    x = np.concatenate(times)
-    dense = np.vstack(rows)
+        fracs = np.unique(np.concatenate(
+            ([0.0, 1.0], d0[cross] / (d0[cross] - d1[cross]))))
+        # One stretch of constant ordering per pair of consecutive instants. Both its
+        # ends are emitted with the ordering of its own interior.
+        for f0, f1 in zip(fracs[:-1], fracs[1:]):
+            v0 = a[:m] + (b - a)[:m] * f0
+            v1 = a[:m] + (b - a)[:m] * f1
+            ordering = (v0 + v1) / 2
+            for frac, at in ((f0, v0), (f1, v1)):
+                lo, up = bands(at, ordering)
+                times.append(t[k] + (t[k + 1] - t[k]) * frac)
+                lowers.append(lo)
+                uppers.append(up)
+    x = np.array(times)
+    lower, upper = np.array(lowers), np.array(uppers)
 
-    lower = np.zeros((len(x), m, 2))
-    upper = np.zeros((len(x), m, 2))
-    order = np.arange(m)
-    for side, sign in enumerate((1.0, -1.0)):
-        u = np.clip(dense * sign, 0, None)          # this side's magnitudes, others 0
-        for i in range(m):
-            mine = u[:, i]
-            # The next line in: the largest magnitude below mine. Ties go to the lower
-            # index, so two coincident lines give one zero-thickness band rather than
-            # two overlapping ones.
-            inside = (u < mine[:, None]) | ((u == mine[:, None]) & (order < i))
-            inside[:, i] = False
-            lower[:, i, side] = np.where(inside, u, 0).max(axis=1) * sign
-            upper[:, i, side] = mine * sign
-    lower[upper == 0] = 0
-    return pd.to_datetime(x.astype("int64")), lower, upper
+    # Every interior instant was emitted by the stretch before it and the one after.
+    # Keep the pair only where they disagree, which is where two lines traded places.
+    keep = np.ones(len(x), dtype=bool)
+    same = ((x[1:] == x[:-1]) & (lower[1:] == lower[:-1]).all(axis=(1, 2))
+            & (upper[1:] == upper[:-1]).all(axis=(1, 2)))
+    keep[1:] = ~same
+    return pd.to_datetime(x[keep].astype("int64")), lower[keep], upper[keep]
 
 
 def _add_net_bands(fig, df, series, columns, row, col):

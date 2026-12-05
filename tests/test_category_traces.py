@@ -487,10 +487,61 @@ def test_net_bands_tile_each_side_without_overlap_or_gap():
 def test_net_bands_add_a_point_where_two_lines_cross_between_reports():
     """Without the crossing point the band changes owner mid-week and leaves a wedge."""
     x, lower, upper = _bands([[10, 20], [20, 10]])
-    assert len(x) == 3, "two reports plus the crossing between them"
-    assert x[1] == x[0] + (x[2] - x[0]) / 2
-    # at the crossing both lines are at 15: one band spans [0, 15], the other is empty
-    assert sorted(np.abs(upper[1, :, 0] - lower[1, :, 0]).tolist()) == [0, 15]
+    assert len(x) == 4, "two reports, plus the crossing between them from each side"
+    assert x[1] == x[2] == x[0] + (x[3] - x[0]) / 2
+    # Both lines are at 15 there. Up to the crossing the first line is the inner one
+    # and owns [0, 15]; from it on the second line does. The other band is empty.
+    assert (lower[1, :, 0].tolist(), upper[1, :, 0].tolist()) == ([0, 15], [15, 15])
+    assert (lower[2, :, 0].tolist(), upper[2, :, 0].tolist()) == ([15, 0], [15, 15])
+
+
+def _assert_tiles(x, lower, upper, values, index):
+    """Between every pair of consecutive points, each side is tiled exactly once.
+
+    Checked at the MIDDLE of each drawn segment, not at the points: Plotly draws
+    straight edges between them, and a band can be right at both ends of a segment
+    and wrong all the way along it.
+    """
+    t = pd.DatetimeIndex(index).as_unit("ns").asi8.astype(float)
+    xt = pd.DatetimeIndex(x).as_unit("ns").asi8.astype(float)
+    v = np.nan_to_num(np.asarray(values, dtype=float))
+    for p in range(len(xt) - 1):
+        if xt[p] == xt[p + 1]:
+            continue        # the two sides of one crossing: a vertical step, no area
+        mid = (xt[p] + xt[p + 1]) / 2
+        truth = np.array([np.interp(mid, t, v[:, i]) for i in range(v.shape[1])])
+        lo, up = (lower[p] + lower[p + 1]) / 2, (upper[p] + upper[p + 1]) / 2
+        for side, sign in enumerate((1.0, -1.0)):
+            on = np.clip(truth * sign, 0, None)
+            # each category's band ends on its own line
+            assert np.allclose(up[:, side] * sign, on), (p, side)
+            # and starts where the next one in ends: sorted, they stack with no gap
+            # and no overlap, from zero out to the outermost line
+            spans = sorted((lo[i, side] * sign, up[i, side] * sign)
+                           for i in range(len(on)) if on[i] > 0)
+            edge = 0.0
+            for start, stop in spans:
+                assert np.isclose(start, edge), (p, side, spans)
+                edge = stop
+
+
+def test_net_bands_tile_between_the_points_through_a_run_of_crossings():
+    """Two lines trading places week after week, the case that left dark notches."""
+    values = [[30, 20, -50], [20, 30, -50], [35, 25, -60], [25, 35, -60], [40, 10, -50]]
+    idx = pd.date_range("2024-01-02", periods=len(values), freq="7D")
+    x, lower, upper = ct.net_bands(idx, np.asarray(values, dtype=float))
+    _assert_tiles(x, lower, upper, values, idx)
+    # four crossings, each emitted from both sides
+    assert len(x) == len(values) + 2 * 4
+
+
+def test_net_bands_tile_between_the_points_on_random_walks():
+    rng = np.random.default_rng(11)
+    values = rng.normal(0, 20_000, (80, 5)).cumsum(axis=0)
+    idx = pd.date_range("2024-01-02", periods=len(values), freq="7D")
+    x, lower, upper = ct.net_bands(idx, values)
+    _assert_tiles(x, lower, upper, values, idx)
+    assert (np.diff(pd.DatetimeIndex(x).asi8) >= 0).all(), "x never runs backwards"
 
 
 def test_net_bands_add_a_point_where_a_line_crosses_zero():
@@ -507,7 +558,7 @@ def test_net_bands_keep_their_dates_whatever_unit_the_index_carries(unit):
     idx = pd.date_range("2024-01-02", periods=2, freq="7D").as_unit(unit)
     x, _, _ = ct.net_bands(idx, np.array([[10.0, 20.0], [20.0, 10.0]]))
     assert x[0] == idx[0] and x[-1] == idx[-1]
-    assert x[1] == pd.Timestamp("2024-01-05 12:00")
+    assert x[1] == x[2] == pd.Timestamp("2024-01-05 12:00")
 
 
 def test_net_bands_read_a_missing_value_as_flat():
