@@ -570,3 +570,20 @@ def test_faceted_net_rows_shade_their_one_line_to_zero(report):
         assert t.fill == "tozeroy" and t.type == "scatter"
         assert t.fillcolor == ct.hex_to_rgba(by_label[t.name].color, vc.CATEGORY_BAND_ALPHA)
         assert t.line.width != 0, "the fill rides on the visible line, not a second trace"
+
+
+@pytest.mark.parametrize("plot_id", ["net_pos", "pct_oi"])
+def test_tff_net_panels_shade_only_the_banded_categories(plot_id):
+    """Five bands read as a stacked chart of blended colours; TFF shades two."""
+    report = cot_categories.REPORT_TFF
+    df = _frame(report)
+    series = ct.category_series(report, None, PALETTE, frame=df)
+    fig = _figure(plot_id)
+    ct.build_panel(plot_id, fig, df, series, HEADER, 1, 1, PALETTE)
+
+    shaded = {t.name for t in fig.data if t.fill == "tonexty"}
+    assert shaded == {s.label for s in series if s.band}
+    assert shaded < {s.label for s in series}
+    # the unshaded categories are still drawn as lines
+    lines = {t.name for t in fig.data if not t.fill and t.line.width != 0}
+    assert {s.label for s in series} <= lines

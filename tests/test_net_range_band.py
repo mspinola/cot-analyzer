@@ -92,7 +92,8 @@ def test_the_band_is_drawn_behind_the_commercial_bars_and_follows_their_legend_e
     assert all(t.hoverinfo == "skip" and t.showlegend is False for t in band)
     assert all(t.zorder < 0 for t in band)
     lo_trace, hi_trace = band
-    assert hi_trace.fill == "tonexty" and lo_trace.fill is None
+    # edges only: the fill read as a wash behind the bars and was removed
+    assert hi_trace.fill is None and lo_trace.fill is None
     lo, hi = pt.net_range_band(df[const.COMM_NET], WEEKS)
     np.testing.assert_allclose(np.asarray(hi_trace.y, dtype=float), hi.to_numpy())
     np.testing.assert_allclose(np.asarray(lo_trace.y, dtype=float), lo.to_numpy())
