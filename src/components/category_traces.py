@@ -87,7 +87,7 @@ def _resolve_slot(entry, palette):
     """
     slot, _ = entry
     if slot == vc.CATEGORY_ACCENT_SLOT and color_separation(
-            palette[slot], vc.CATEGORY_ASSET_MANAGER_COLOR
+            palette[slot], vc.CATEGORY_FIXED_ORANGE
     ) < vc.CATEGORY_ACCENT_MIN_SEPARATION:
         return vc.CATEGORY_ACCENT_FALLBACK
     return entry

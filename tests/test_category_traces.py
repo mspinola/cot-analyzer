@@ -572,10 +572,10 @@ def test_faceted_net_rows_shade_their_one_line_to_zero(report):
         assert t.line.width != 0, "the fill rides on the visible line, not a second trace"
 
 
+@pytest.mark.parametrize("report", list(cot_categories.REPORT_CHOICES))
 @pytest.mark.parametrize("plot_id", ["net_pos", "pct_oi"])
-def test_tff_net_panels_shade_only_the_banded_categories(plot_id):
-    """Five bands read as a stacked chart of blended colours; TFF shades two."""
-    report = cot_categories.REPORT_TFF
+def test_net_panels_shade_only_the_banded_categories(report, plot_id):
+    """Five bands read as a stacked chart of blended colours; each report shades fewer."""
     df = _frame(report)
     series = ct.category_series(report, None, PALETTE, frame=df)
     fig = _figure(plot_id)
