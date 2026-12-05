@@ -323,7 +323,8 @@ def _add_net_bands(fig, df, series, columns, row, col):
 READOUT_PER_LINE = 3
 
 
-def add_latest_net_readout(fig, df, series, row, col):
+def add_latest_net_readout(fig, df, series, row, col, column_fn=categories.net_col,
+                           whole=True):
     """Each category's name and latest net print, in the panel's top-left corner.
 
     The category twin of plot_traces._add_latest_net_readout, and for the same reason:
@@ -336,15 +337,19 @@ def add_latest_net_readout(fig, df, series, row, col):
     fraction) carries fractional nets, and format_net reads a non-integer as a share
     of open interest and prints three decimals. Broken over two lines past three
     categories: five on one line run off a narrow panel.
+
+    `column_fn` and `whole=False` are for the share-of-open-interest basis
+    (`get_category_net_share_plot`), where the print IS a fraction and rounding it to
+    a whole contract would print every category as zero.
     """
     if df.empty or not series:
         return fig
     latest = df.iloc[-1]
     parts = []
     for s in series:
-        column = categories.net_col(s.spec)
+        column = column_fn(s.spec)
         value = latest[column] if column in df.columns else None
-        if value is not None and not pd.isna(value):
+        if whole and value is not None and not pd.isna(value):
             value = round(float(value))
         parts.append(f'<span style="color:{s.color}">{s.label} {format_net(value)}</span>')
     gap = "&nbsp;&nbsp;"
@@ -435,6 +440,43 @@ def get_category_net_pos_plot(fig, df, series, lookback_header, row, col, palett
     return _draw(fig, df, series, categories.net_col, row, col, palette,
                  show_price=show_price, showlegend=showlegend,
                  y_title="net contracts", show_oi=show_oi, y_range=y_range,
+                 fill=fill)
+
+
+def share_col(spec):
+    """The column `share_frame` adds for a category: net as a fraction of open interest."""
+    return spec.prefix + " Net / OI"
+
+
+def share_frame(df, series):
+    """`df` plus each category's net as a FRACTION of open interest.
+
+    cotmetrics carries the share as a percent (`categories.pct_oi_col`), which is what
+    the Categories page's own "Net % of OI" panel draws. The legacy panels' OI-normalized
+    basis is a fraction (COMM_NET_NORM and friends, axis "net / OI"), so a category
+    panel stacked under one of those has to be on that scale or the two read a
+    hundredfold apart. Derived here rather than asked of cotmetrics: it is the same
+    number in another unit, and a second stored column would be a second thing to keep
+    in step.
+    """
+    out = df.copy()
+    for s in series:
+        column = categories.pct_oi_col(s.spec)
+        if column in df.columns:
+            out[share_col(s.spec)] = df[column] / 100.0
+    return out
+
+
+def get_category_net_share_plot(fig, df, series, lookback_header, row, col, palette,
+                                show_price=True, showlegend=True, fill=FILL_BANDS):
+    """Net position as a fraction of open interest: Net Positions on the OI-norm basis.
+
+    `df` must come from `share_frame`. The same quantity as `get_category_pct_oi_plot`
+    on the scale the legacy OI-normalized net panel uses; see `share_frame` for why
+    both exist.
+    """
+    return _draw(fig, df, series, share_col, row, col, palette,
+                 show_price=show_price, showlegend=showlegend, y_title="net / OI",
                  fill=fill)
 
 

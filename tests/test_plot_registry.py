@@ -16,13 +16,13 @@ from components import plot_registry as reg
 # --- what the pages declared before the registry --------------------------------
 
 # viz_constants.BASIS_AWARE_PLOTS
-EXPECTED_BASIS_AWARE = {"net_pos", "index", "zscore", "momentum", "spearman"}
+EXPECTED_BASIS_AWARE = {"net_pos", "category_net", "index", "zscore", "momentum",
+                        "spearman"}
 
 # viz_constants.BASIS_INVARIANT_NOTE
 EXPECTED_INVARIANT_NOTE = {
     "oi_pct": "already normalized by OI",
     "willco": "already normalized by OI",
-    "category_net": "trader categories are in raw contracts",
     "open_interest": "not a positioning metric",
     "max_pain": "not a COT metric",
     "max_pain_historical": "not a COT metric",
@@ -292,6 +292,8 @@ def _category_ctx(report, category=True):
     df = pd.DataFrame({"Open Interest": rng.integers(400_000, 600_000, 40)}, index=idx)
     for spec in cot_categories.categories_for(report):
         df[cot_categories.net_col(spec)] = rng.normal(0, 30_000, 40).cumsum()
+        df[cot_categories.pct_oi_col(spec)] = (
+            df[cot_categories.net_col(spec)] / df["Open Interest"] * 100).round(2)
     series = ct.category_series(report, None, palette, frame=df)
     fig = sp.make_subplots(rows=1, cols=1, specs=[[{"secondary_y": True}]])
     return reg.PlotCtx(fig=fig, row=1, col=1, palette=palette,
@@ -348,7 +350,64 @@ def test_category_net_is_offered_on_oi_alignment_only():
     pages = pathlib.Path(__file__).resolve().parents[1] / "src" / "pages" / "analytics"
     offering = {p.stem for p in pages.glob("*.py") if '"category_net"' in p.read_text()}
     assert offering == {"oi_alignment"}
-    assert "category_net" not in reg.BASIS_AWARE_PLOTS
+
+
+@pytest.mark.parametrize("report", ["disagg", "tff"])
+def test_category_net_follows_the_models_basis(report):
+    """On the OI-normalized model it draws the share of open interest, as a FRACTION:
+    the scale of the legacy net panel it sits under, not the percent cotmetrics stores."""
+    import cotmetrics.models as models
+    from cotmetrics import categories as cot_categories
+
+    import components.category_traces as ct
+
+    ctx, series = _category_ctx(report)
+    frame = ctx.category[0]
+    ctx.model = models.for_basis(const.BASIS_OI_NORM)
+    fig = reg.REGISTRY["category_net"].build(ctx)
+
+    for s in series:
+        line = next(t for t in fig.data if t.name == s.label and t.line.width != 0
+                    and t.x is not None and len(t.x) > 1)
+        want = frame[cot_categories.pct_oi_col(s.spec)] / 100
+        assert list(line.y) == pytest.approx(list(want))
+        assert max(abs(v) for v in line.y) < 5, "a fraction, not a percent or contracts"
+    assert fig.layout.yaxis.title.text == "net / OI"
+    assert [t for t in fig.data if t.fill == "tonexty"], "shaded as on the raw basis"
+    # the readout prints the fraction, not a share rounded to a whole contract
+    readout = next(a for a in fig.layout.annotations
+                   if a.name == "category_net_latest_readout")
+    last = frame[cot_categories.pct_oi_col(series[0].spec)].iloc[-1] / 100
+    assert f"{abs(last):.3f}" in readout.text
+    # and the page's frame is left as it was handed over
+    assert ct.share_col(series[0].spec) not in frame.columns
+
+
+@pytest.mark.parametrize("report", ["disagg", "tff"])
+def test_category_net_stays_in_contracts_on_the_raw_model_and_with_none(report):
+    import cotmetrics.models as models
+    from cotmetrics import categories as cot_categories
+
+    for model in (None, models.for_basis(const.BASIS_RAW)):
+        ctx, series = _category_ctx(report)
+        ctx.model = model
+        fig = reg.REGISTRY["category_net"].build(ctx)
+        line = next(t for t in fig.data if t.name == series[0].label
+                    and t.line.width != 0 and t.x is not None and len(t.x) > 1)
+        want = ctx.category[0][cot_categories.net_col(series[0].spec)]
+        assert list(line.y) == pytest.approx(list(want))
+        assert fig.layout.yaxis.title.text == "net contracts"
+
+
+def test_category_net_title_says_which_basis_it_drew():
+    label = "Traders in Financial Futures Net Positions"
+    assert reg.plot_title("category_net", basis_view=const.BASIS_OI_NORM,
+                          label=label) == f"{label} (% of OI)"
+    assert reg.plot_title("category_net", basis_view=const.BASIS_RAW,
+                          label=label) == f"{label} (Raw)"
+    # cannot overlay, so "Both" falls back to raw and says so
+    assert reg.plot_title("category_net", basis_view=const.BASIS_RAW, is_overlay=True,
+                          label=label) == f"{label} (Raw)"
 
 
 def _oi_alignment_source():
