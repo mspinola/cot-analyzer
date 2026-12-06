@@ -254,33 +254,27 @@ def fast_add_vrects(fig, segments, fillcolor, subplots):
     fig.update_layout(shapes=shapes)
 
 
-def get_open_interest_percent_plot(fig, df, row, col, color_palette, show_price=True):
-    add_trace_to_all(fig, df, const.COMM_PCT_OI, row, col, COMM_LABEL, color_palette[0], 0)
-    add_trace_to_all(fig, df, const.LARGE_PCT_OI, row, col, LRG_LABEL, color_palette[1], 1)
-    add_trace_to_all(fig, df, const.SMALL_PCT_OI, row, col, SML_LABEL, color_palette[2], 2)
-    if show_price:
-        add_price_overlay(fig, df, row, col, color_palette)
-        fig.update_yaxes(
-            title="$",
-            row=row, col=col,
-            showgrid=False,
-            zeroline=False,
-            gridcolor=vc.EMPTY_COLOR,
-            secondary_y=True,
-            fixedrange=True
-        )
-    fig.update_yaxes(
-        title="%",
-        row=row, col=col,
-        zeroline=False,
-        gridcolor=vc.GRID_COLOR,
-        secondary_y=False,
-        fixedrange=True
-    )
+def format_pct(value):
+    """A share of open interest in percent, to one place, negatives in parentheses."""
+    if value is None or pd.isna(value):
+        return "n/a"
+    body = f"{abs(float(value)):.1f}%"
+    return f"({body})" if value < 0 else body
 
-    showlegend = row == 1 and col == 1
-    fig = update_legend(fig, showlegend, color_palette, show_price)
-    return fig
+
+def get_open_interest_percent_plot(fig, df, row, col, color_palette, range_weeks=None):
+    """Net position as a percent of open interest, in the Net Positions column view.
+
+    The same three bar series, zero line, range band and top-left readout as
+    `get_net_pos_plot`, on the percent columns, so the two panels read side by side:
+    that one always in contracts, this one always as a share of the market. A print
+    that is a record in contracts and ordinary here is a bigger market, not a bigger
+    bet. No price and no second axis, for the reason given there.
+    """
+    return get_net_pos_plot(fig, df, const.COMM_PCT_OI, const.LARGE_PCT_OI,
+                            const.SMALL_PCT_OI, row, col, color_palette,
+                            y_title="% of OI", range_weeks=range_weeks,
+                            value_format=format_pct)
 
 
 def get_willco_plot(fig, df, row, col, color_palette, show_price=True):
@@ -447,7 +441,8 @@ def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks):
     return lo, hi
 
 
-def _add_latest_net_readout(fig, df, cols, row, col, color_palette, band_note=None):
+def _add_latest_net_readout(fig, df, cols, row, col, color_palette, band_note=None,
+                            value_format=None):
     """The latest print of each group, in the panel's top-left corner.
 
     An annotation on this panel rather than values in the legend: the legend is
@@ -458,10 +453,11 @@ def _add_latest_net_readout(fig, df, cols, row, col, color_palette, band_note=No
     if df.empty:
         return
     latest = df.iloc[-1]
+    value_format = value_format or format_net
     parts = []
     for (name, c), color in zip(cols, color_palette[:3]):
         value = latest[c] if c in df.columns else None
-        parts.append(f'<span style="color:{color}">{name} {format_net(value)}</span>')
+        parts.append(f'<span style="color:{color}">{name} {value_format(value)}</span>')
     if band_note:
         parts.append(f'<span style="color:{vc.TEXT_COLOR}">{band_note}</span>')
     fig.add_annotation(
@@ -541,8 +537,10 @@ def _add_open_interest_readout(fig, total, less_spread, row, col, color):
 
 
 def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palette, show_flips=False, y_title="net position",
-                     range_weeks=None, range_group="comms"):
+                     range_weeks=None, range_group="comms", value_format=None):
     """Three net-position bar series, on one axis.
+
+    `value_format` prints the readout's values; None is `format_net` (contracts).
 
     `range_weeks` outlines one group's rolling range (see `net_range_band`) behind the
     bars, so the reader sees where the latest bar sits inside its own lookback in
@@ -650,7 +648,8 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
             )
 
     _add_latest_net_readout(fig, df, list(zip(band_names, band_cols)), row, col,
-                            color_palette, band_note=band_note)
+                            color_palette, band_note=band_note,
+                            value_format=value_format)
 
     showlegend = row == 1 and col == 1
     fig = update_legend(fig, showlegend, color_palette, show_price=False)

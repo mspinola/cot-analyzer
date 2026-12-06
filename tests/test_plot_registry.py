@@ -16,12 +16,13 @@ from components import plot_registry as reg
 # --- what the pages declared before the registry --------------------------------
 
 # viz_constants.BASIS_AWARE_PLOTS
-EXPECTED_BASIS_AWARE = {"net_pos", "category_net", "index", "zscore", "momentum",
+EXPECTED_BASIS_AWARE = {"category_net", "index", "zscore", "momentum",
                         "spearman"}
 
 # viz_constants.BASIS_INVARIANT_NOTE
 EXPECTED_INVARIANT_NOTE = {
     "oi_pct": "already normalized by OI",
+    "net_pos": "always in contracts; Net Position % of OI is the share",
     "willco": "already normalized by OI",
     "open_interest": "not a positioning metric",
     "max_pain": "not a COT metric",
@@ -42,17 +43,18 @@ EXPECTED_OVERLAY = {
 # it left them when Open Interest moved to a panel of its own.
 EXPECTED_SECONDARY = [
     ("oi_alignment", True, {"macd", "willco", "index", "momentum", "zscore",
-                            "oi_pct", "lrg_sentiment", "max_pain_historical"}),
+                            "lrg_sentiment", "max_pain_historical"}),
     ("analysis", True, {"price_candles", "macd", "willco", "index", "momentum",
-                        "zscore", "oi_pct", "spearman", "lrg_sentiment",
+                        "zscore", "spearman", "lrg_sentiment",
                         "max_pain_historical"}),
-    ("analysis-grid", True, {"oi_pct", "willco", "spearman", "index", "zscore",
+    ("analysis-grid", True, {"willco", "spearman", "index", "zscore",
                              "momentum", "max_pain_historical"}),
     ("aggregation", False, set()),
 ]
 
 # Panels that must never take a second axis, on any page, price drawn or not.
-ONE_AXIS = {"net_pos", "open_interest", "category_net"}
+# oi_pct joined them when it became the Net Positions column view.
+ONE_AXIS = {"net_pos", "oi_pct", "open_interest", "category_net"}
 
 ALL_IDS = set(reg.REGISTRY)
 
@@ -465,6 +467,8 @@ def _net_frame(n=120):
     return pd.DataFrame({
         const.COMM_NET: comm, const.LARGE_NET: -comm * 0.8, const.SMALL_NET: -comm * 0.2,
         const.OPEN_INTEREST: 300_000 + rng.normal(0, 4_000, n).cumsum(),
+        const.COMM_PCT_OI: comm / 3_000, const.LARGE_PCT_OI: -comm * 0.8 / 3_000,
+        const.SMALL_PCT_OI: -comm * 0.2 / 3_000,
     }, index=idx)
 
 
@@ -572,3 +576,18 @@ def test_open_interest_panel_draws_the_total_alone_without_a_category_report():
     assert pt.OI_LESS_SPREAD_NAME not in {t.name for t in fig.data}
     assert not [a for a in fig.layout.annotations
                 if a.name == "open_interest_readout"]
+
+
+def test_pct_of_oi_is_the_net_positions_column_view():
+    """Bars, not lines, with a readout in percent, so it reads beside Net Positions."""
+    fig = _one_panel("oi_pct")
+    bars = [t for t in fig.data if t.type == "bar"]
+    assert len(bars) == 3
+    readout = [a for a in fig.layout.annotations if a.name == "net_latest_readout"]
+    assert len(readout) == 1 and "%" in readout[0].text
+
+
+def test_net_positions_stays_in_contracts_whatever_the_basis():
+    """It is the fixed reference beside oi_pct, so the model control must not move it."""
+    assert "net_pos" not in reg.BASIS_AWARE_PLOTS
+    assert reg.plot_title("net_pos", basis_view=const.BASIS_OI_NORM) == "Net Positions"

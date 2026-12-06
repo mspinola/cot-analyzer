@@ -694,14 +694,6 @@ def update_oi_alignment_stack(palette_name, asset, lookback, selected_plots, num
     # so the whole page speaks one model rather than charting one basis and judging it
     # by another's rule. The band itself travels on the model into PlotCtx.
 
-    # Net Positions plots the underlying series by name rather than via the generic
-    # aliases, so it has to pick the basis pair itself.
-    if basis == const.BASIS_OI_NORM:
-        comm_net, lrg_net, sml_net = const.COMM_NET_NORM, const.LARGE_NET_NORM, const.SMALL_NET_NORM
-        net_y_title = "net / OI"
-    else:
-        comm_net, lrg_net, sml_net = const.COMM_NET, const.LARGE_NET, const.SMALL_NET
-        net_y_title = "net position"
     color_palette = viz_config.get_palette(palette_name)
     instrument = get_indexer().get_instrument_from_name(asset)
 
@@ -747,7 +739,6 @@ def update_oi_alignment_stack(palette_name, asset, lookback, selected_plots, num
                 ctx = registry.PlotCtx(
                     fig=fig, df=df, df_norm=df_norm, row=r, col=c,
                     palette=color_palette, show_price=True, asset=asset, model=model,
-                    net_cols=(comm_net, lrg_net, sml_net), y_title=net_y_title,
                     range_weeks=controls.lookback_weeks(lookback, asset),
                     setup_comms_only=setup_comms_only, category=category)
                 fig = spec.build(ctx) or fig
