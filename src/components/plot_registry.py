@@ -153,8 +153,15 @@ def _net_pos(ctx):
 
 
 def _open_interest(ctx):
+    # Where the page hands over a category frame, the same panel also draws open
+    # interest with the spread positions taken out. Only the Disaggregated and TFF
+    # reports break spreading out for every reportable group, so it comes from there.
+    less_spread = None
+    if ctx.category:
+        import components.category_traces as ct
+        less_spread = ct.open_interest_less_spread(*ctx.category)
     return _helpers().get_open_interest_plot(ctx.fig, ctx.df, ctx.row, ctx.col,
-                                             ctx.palette)
+                                             ctx.palette, less_spread=less_spread)
 
 
 def _index(ctx):
@@ -379,6 +386,10 @@ OPEN_INTEREST_HINT = _hint(
     "It is the denominator behind the % of OI panels. Rising with price means new",
     "money is entering the move; falling means positions are being closed.",
     "On a panel of its own rather than a second axis behind another panel's marks.",
+    "The dotted line, where the market has a Disaggregated or TFF report, is the",
+    "same total without spread positions (one trader long one month and short",
+    "another). Spreads swell at every roll, so a jump in the solid line that the",
+    "dotted line does not follow is rolling, not new positions.",
 )
 
 OI_PCT_HINT = _hint(

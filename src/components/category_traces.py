@@ -355,6 +355,23 @@ def _add_net_bands(fig, df, series, columns, row, col):
 READOUT_PER_LINE = 3
 
 
+def open_interest_less_spread(df, series):
+    """Open interest with every reportable category's spread positions taken out.
+
+    Each category's spread is counted once on the long side and once on the short, as
+    open interest itself is, so the subtraction is like for like: what is left is the
+    outright long (equally, short) contracts, non-reportables included. None when the
+    frame carries no spread column at all, so a caller draws nothing instead of a
+    second copy of the total. A category whose spread is missing for a week counts
+    as zero that week, the way the report prints it.
+    """
+    columns = [categories.spread_col(s.spec) for s in series]
+    columns = [c for c in columns if c in df.columns]
+    if not columns or const.OPEN_INTEREST not in df.columns:
+        return None
+    return df[const.OPEN_INTEREST] - df[columns].fillna(0).sum(axis=1)
+
+
 def add_latest_net_readout(fig, df, series, row, col, column_fn=categories.net_col,
                            whole=True):
     """Each category's name and latest net print, in the panel's top-left corner.

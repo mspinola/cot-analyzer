@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from cotmetrics import categories as cot_categories
+from cotmetrics import constants as const
 
 import components.category_traces as ct
 import components.plot_layout as layout_helpers
@@ -638,3 +639,47 @@ def test_net_panels_shade_only_the_banded_categories(report, plot_id):
     # the unshaded categories are still drawn as lines
     lines = {t.name for t in fig.data if not t.fill and t.line.width != 0}
     assert {s.label for s in series} <= lines
+
+
+def _spread_frame(report="tff", n=8):
+    idx = pd.date_range("2024-01-02", periods=n, freq="7D")
+    df = pd.DataFrame({const.OPEN_INTEREST: np.full(n, 100_000.0)}, index=idx)
+    specs = cot_categories.categories_for(report)
+    for spec in specs:
+        df[cot_categories.net_col(spec)] = 0.0
+    for i, spec in enumerate(s for s in specs if s.spread_col):
+        df[cot_categories.spread_col(spec)] = 1_000.0 * (i + 1)
+    return df, ct.category_series(report, None, PALETTE, frame=df)
+
+
+@pytest.mark.parametrize("report", ["tff", "disagg"])
+def test_open_interest_less_spread_takes_out_every_categorys_spread(report):
+    """Each category's spread sits on both sides of the book once, as open interest
+    counts it, so the outright total is open interest minus their sum."""
+    df, series = _spread_frame(report)
+    spread = sum(df[cot_categories.spread_col(s.spec)] for s in series
+                 if cot_categories.spread_col(s.spec) in df.columns)
+    assert (spread > 0).all(), "the precondition this guards"
+
+    out = ct.open_interest_less_spread(df, series)
+    assert (out == df[const.OPEN_INTEREST] - spread).all()
+
+
+def test_open_interest_less_spread_reads_a_missing_week_as_no_spread():
+    df, series = _spread_frame()
+    first = next(cot_categories.spread_col(s.spec) for s in series
+                 if cot_categories.spread_col(s.spec) in df.columns)
+    full = ct.open_interest_less_spread(df, series).iloc[0]
+    df.loc[df.index[0], first] = np.nan
+
+    out = ct.open_interest_less_spread(df, series)
+    assert out.notna().all()
+    assert out.iloc[0] == full + 1_000.0
+
+
+def test_open_interest_less_spread_is_none_without_any_spread_column():
+    """Nothing to take out is not the same as a spread of zero: the caller draws the
+    total alone instead of a second copy of it."""
+    df, series = _spread_frame()
+    bare = df[[c for c in df.columns if not c.endswith(" Spread")]]
+    assert ct.open_interest_less_spread(bare, series) is None
