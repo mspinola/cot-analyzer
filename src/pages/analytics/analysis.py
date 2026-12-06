@@ -574,12 +574,6 @@ def update_analysis_stack(palette_name, asset, lookback, selected_plots, num_col
                 # comes from the same place: a panel drawn on the normalized basis is
                 # judged by the model that owns it, never by the raw band.
                 model = models.for_basis(basis_view)
-                if basis_view == const.BASIS_OI_NORM:
-                    comm_net, lrg_net, sml_net = const.COMM_NET_NORM, const.LARGE_NET_NORM, const.SMALL_NET_NORM
-                    net_y_title = "net / OI"
-                else:
-                    comm_net, lrg_net, sml_net = const.COMM_NET, const.LARGE_NET, const.SMALL_NET
-                    net_y_title = "net position"
 
                 # Only the panels the basis actually moves follow the variant's frame.
                 # The invariant ones stay on raw however the variant was selected, which
@@ -591,7 +585,6 @@ def update_analysis_stack(palette_name, asset, lookback, selected_plots, num_col
                         else df),
                     df_norm=df_norm, row=r, col=c, palette=color_palette,
                     show_price=show_price, asset=asset, model=model,
-                    net_cols=(comm_net, lrg_net, sml_net), y_title=net_y_title,
                     range_weeks=controls.lookback_weeks(lookback, asset),
                     setup_comms_only=setup_comms_only,
                     flow=(flow if (p == "index" and basis_view == const.BASIS_RAW)
@@ -879,19 +872,10 @@ def get_cot_graphs(palette_name, selected_assets, selected_plot, lookback,
                     plot_idx += 1
                     continue
 
-                # Net Positions plots the underlying series by name rather than via the
-                # generic aliases, so it has to pick the basis pair itself.
-                if basis == const.BASIS_OI_NORM:
-                    comm_net, lrg_net, sml_net = const.COMM_NET_NORM, const.LARGE_NET_NORM, const.SMALL_NET_NORM
-                else:
-                    comm_net, lrg_net, sml_net = const.COMM_NET, const.LARGE_NET, const.SMALL_NET
-
                 spec = registry.REGISTRY[selected_plot]
                 ctx = registry.PlotCtx(
                     fig=fig, df=df, row=r, col=c, palette=color_palette,
                     show_price=price_overlay, asset=assets[plot_idx], model=model,
-                    net_cols=(comm_net, lrg_net, sml_net),
-                    y_title="net / OI" if basis == const.BASIS_OI_NORM else "net position",
                     range_weeks=controls.lookback_weeks(lookback, assets[plot_idx]),
                     setup_comms_only=get_indexer().is_equity(assets[plot_idx]),
                     # One legend for the whole stack: every panel here draws the same

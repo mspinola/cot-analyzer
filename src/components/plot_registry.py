@@ -139,12 +139,16 @@ def _price(ctx):
 
 def _oi_pct(ctx):
     h = _helpers()
+    # The Net Positions column view on the percent columns; no price, no second axis.
     return h.get_open_interest_percent_plot(ctx.fig, ctx.df, ctx.row, ctx.col,
-                                            ctx.palette, ctx.show_price)
+                                            ctx.palette, range_weeks=ctx.range_weeks)
 
 
 def _net_pos(ctx):
     h = _helpers()
+    # Always contracts, whatever the page's model: the share of open interest is the
+    # oi_pct panel, drawn the same way, and the pair is only comparable if this one
+    # does not move with the basis control.
     comm, lrg, sml = ctx.net_cols
     # No show_price: this panel draws no price, and no second axis at all.
     return h.get_net_pos_plot(ctx.fig, ctx.df, comm, lrg, sml, ctx.row, ctx.col,
@@ -356,8 +360,8 @@ SPEARMAN_HINT = _hint(
 )
 
 NET_POS_HINT = _hint(
-    "Each group's net position: long minus short contracts, or that as a",
-    "fraction of open interest on the % of OI basis.",
+    "Each group's net position: long minus short, always in contracts.",
+    "Net Position % of OI is the same view as a share of the market.",
     "Zero line: net flat.",
     "The three groups sum to zero by construction, so a commercial net long is",
     "the speculators' net short.",
@@ -394,8 +398,11 @@ OPEN_INTEREST_HINT = _hint(
 
 OI_PCT_HINT = _hint(
     "Each group's net position divided by total open interest, in %.",
-    "Same shape as Net Positions but comparable across markets and years:",
+    "Drawn like Net Positions, which stays in contracts, so the two compare:",
     "50k contracts net long is a lot in a 100k-OI market and little in a 1M one.",
+    "A record in contracts that is ordinary here is a bigger market, not a",
+    "bigger bet.",
+    "Shaded band: the commercial rolling range over the lookback, in %.",
     "Already divided by open interest, so the basis control does not apply.",
 )
 
@@ -502,10 +509,11 @@ _SPECS = [
              secondary_y=SECONDARY_WITH_PRICE, basis_aware=True,
              overlay=(const.COMMS_SPEARMAN, "Correlation", [-1, 1], True),
              hint=SPEARMAN_HINT),
-    # Basis-aware but cannot overlay: contracts and a fraction of open interest share
-    # no scale. One axis: neither price nor Open Interest rides behind the bars.
+    # Always contracts, so it sits beside oi_pct as a fixed reference. One axis:
+    # neither price nor Open Interest rides behind the bars.
     PlotSpec("net_pos", "Net Positions", _net_pos,
-             basis_aware=True, hint=NET_POS_HINT),
+             invariant_note="always in contracts; Net Position % of OI is the share",
+             hint=NET_POS_HINT),
 
     # Five categories rather than three groups; the page supplies them on ctx.category.
     # One axis: unlike net_pos it draws neither Open Interest nor price. Basis-aware
@@ -519,7 +527,6 @@ _SPECS = [
              invariant_note="not a positioning metric", hint=OPEN_INTEREST_HINT),
 
     PlotSpec("oi_pct", "Net Position % of OI", _oi_pct,
-             secondary_y=SECONDARY_WITH_PRICE,
              invariant_note="already normalized by OI", hint=OI_PCT_HINT),
     PlotSpec("lrg_sentiment", "Non-Commercial Sentiment", _lrg_sentiment,
              secondary_y=SECONDARY_WITH_PRICE, hint=LRG_SENTIMENT_HINT),

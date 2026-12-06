@@ -520,9 +520,8 @@ def render_category_stack(palette_name, asset, report, selected_categories,
     if faceted:
         fig = layout_helpers.hide_inner_facet_xlabels(fig, num_rows, num_cols)
 
-    weeks = df.attrs.get("lookback_weeks")
-    main_title = (f"{asset}: {cot_categories.REPORT_LABELS[report]}"
-                  f"{f' ({weeks}w lookback)' if weeks else ''}")
+    # The lookback is the control just above; the title does not repeat it.
+    main_title = f"{asset}: {cot_categories.REPORT_LABELS[report]}"
     fig = layout_helpers.get_update_layout_for_plots(fig, num_rows, num_cols, main_title,
                                                      height=height)
     if not show_legend:
