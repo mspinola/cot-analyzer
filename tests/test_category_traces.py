@@ -683,3 +683,86 @@ def test_open_interest_less_spread_is_none_without_any_spread_column():
     df, series = _spread_frame()
     bare = df[[c for c in df.columns if not c.endswith(" Spread")]]
     assert ct.open_interest_less_spread(bare, series) is None
+
+
+def _guide_frame(report, n=160):
+    """A category frame as cotmetrics builds it, long enough to be profiled."""
+    rng = np.random.default_rng(11)
+    idx = pd.date_range("2020-01-07", periods=n, freq="7D")
+    df = pd.DataFrame({const.OPEN_INTEREST: np.full(n, 200_000.0)}, index=idx)
+    df[const.REPORT_DATE_XLS] = idx
+    for i, spec in enumerate(cot_categories.categories_for(report)):
+        net = rng.normal(0, 4_000, n).cumsum() + (i - 2) * 30_000
+        df[cot_categories.net_col(spec)] = net
+        df[cot_categories.pct_oi_col(spec)] = (net / 200_000 * 100).round(2)
+    return df, ct.category_series(report, None, PALETTE, frame=df)
+
+
+@pytest.mark.parametrize("report", ["tff", "disagg"])
+def test_every_category_has_a_definition(report):
+    keys = {s.key for s in cot_categories.categories_for(report)}
+    assert set(ct.CATEGORY_NOTES[report]) == keys
+    assert all(ct.CATEGORY_NOTES[report].values())
+
+
+def test_the_two_reports_other_reportable_are_defined_apart():
+    """Same key, same label, different traders: the notes must not be shared."""
+    assert (ct.CATEGORY_NOTES["tff"]["other_reportable"]
+            != ct.CATEGORY_NOTES["disagg"]["other_reportable"])
+
+
+@pytest.mark.parametrize("report", ["tff", "disagg"])
+def test_report_of_reads_the_report_off_the_series(report):
+    _, series = _guide_frame(report)
+    assert ct.report_of(series) == report
+    # Even from the two categories whose keys both reports use.
+    shared = [s for s in series if s.spec.key in ("other_reportable", "nonreportable")]
+    assert len(shared) == 2 and ct.report_of(shared) == report
+    assert ct.report_of([]) is None
+
+
+@pytest.mark.parametrize("report", ["tff", "disagg"])
+def test_the_guide_gives_each_category_its_definition_and_this_markets_record(report):
+    df, series = _guide_frame(report)
+    guide = ct.category_guide(df, series)
+    profile = cot_categories.category_profile(df, report)
+
+    for s in series:
+        # Named in the colour of its line, then defined.
+        assert (f'<b><span style="color:{s.color}">{s.label}</span></b>: '
+                f"{ct.CATEGORY_NOTES[report][s.spec.key]}") in guide
+        p = profile["categories"][s.spec.key]
+        assert (f"{ct.GUIDE_BULLET}Net long {p['long_share']:.0%} of weeks"
+                in guide)
+    # Three bullets of this market's record under every definition.
+    assert guide.count(ct.GUIDE_BULLET) == 3 * len(series)
+    entries = guide.split("<br>")
+    for s in series:
+        at = next(i for i, line in enumerate(entries) if f">{s.label}</span>" in line)
+        record = [line for line in entries[at + 1:at + 6]
+                  if line.startswith(ct.GUIDE_BULLET)]
+        assert len(record) == 3
+    assert f"{profile['weeks']:,} reports since" in guide
+    assert "trade against each other most" in guide
+    assert "\n" not in guide, "Plotly hover text ignores newlines; lines are <br>"
+
+
+def test_the_guide_falls_back_to_definitions_on_a_short_history():
+    df, series = _guide_frame("tff", n=40)
+    guide = ct.category_guide(df, series)
+
+    assert ct.GUIDE_BULLET not in guide and "reports since" not in guide
+    assert all(s.label in guide for s in series)
+
+
+def test_the_readout_carries_the_guide_as_its_hover():
+    from plotly.subplots import make_subplots
+
+    df, series = _guide_frame("tff")
+    fig = make_subplots(rows=1, cols=1, specs=[[{"secondary_y": True}]])
+    fig = ct.add_latest_net_readout(fig, df, series, 1, 1)
+    readout = next(a for a in fig.layout.annotations
+                   if a.name == "category_net_latest_readout")
+
+    assert readout.hovertext == ct.category_guide(df, series)
+    assert readout.captureevents
