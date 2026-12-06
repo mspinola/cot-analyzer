@@ -471,20 +471,45 @@ def _add_latest_net_readout(fig, df, cols, row, col, color_palette, band_note=No
         name="net_latest_readout")
 
 
-def get_open_interest_plot(fig, df, row, col, color_palette):
+OI_LESS_SPREAD_NAME = "OI less spread"
+OI_LESS_SPREAD_DASH = "dot"
+
+
+def get_open_interest_plot(fig, df, row, col, color_palette, less_spread=None):
     """Open Interest on a panel of its own, on one axis.
 
     For a stack that would otherwise carry it on the Net Positions panel's second
     axis, behind the bars and the range band, where it is one more line crossing a
     panel that is already full, on a scale unrelated to the one beside it. Fitted to
     the window the chart opens on, like the panels around it.
+
+    `less_spread` is the same open interest with the reportable spread positions
+    taken out (`category_traces.open_interest_less_spread`), drawn dotted in the same
+    colour. A spread is one trader long one month and short another, so it adds to
+    the total without anyone taking a side, and it swells at every roll: the gap
+    between the two lines is the spreading, and the dotted line is what is left when
+    a jump in the total was only a roll. In the Open Interest legendgroup, so the one
+    legend entry switches both. Only the category reports break spreading out for
+    every reportable group, so a market with neither report draws the total alone.
     """
     if const.OPEN_INTEREST not in df.columns:
         return fig
     add_trace_to_all(fig, df, const.OPEN_INTEREST, row, col, "Open Interest",
                      color_palette[4], 0)
     weeks_to_view = 52 if app_utils.is_mobile() else const.DEFAULT_WEEKS_TO_VIEW
-    window = df[const.OPEN_INTEREST].iloc[max(0, len(df) - weeks_to_view):]
+    start = max(0, len(df) - weeks_to_view)
+    window = df[const.OPEN_INTEREST].iloc[start:]
+    if less_spread is not None:
+        less_spread = less_spread.reindex(df.index)
+        if less_spread.notna().any():
+            fig.add_trace(go.Scattergl(
+                x=df.index, y=less_spread, name=OI_LESS_SPREAD_NAME,
+                legendgroup="open interest", showlegend=False,
+                line=dict(color=color_palette[4], width=1, dash=OI_LESS_SPREAD_DASH)),
+                row=row, col=col, secondary_y=False)
+            window = pd.concat([window, less_spread.iloc[start:]])
+            _add_open_interest_readout(fig, df[const.OPEN_INTEREST], less_spread,
+                                       row, col, color_palette[4])
     lo, hi = window.min(), window.max()
     y_range = None
     if not (pd.isna(lo) or pd.isna(hi)):
@@ -494,6 +519,25 @@ def get_open_interest_plot(fig, df, row, col, color_palette):
                      gridcolor=vc.GRID_COLOR, zeroline=False, secondary_y=False,
                      fixedrange=True)
     return fig
+
+
+def _add_open_interest_readout(fig, total, less_spread, row, col, color):
+    """Name the two lines on the panel, with their latest prints.
+
+    The legend has one Open Interest entry for the whole figure, so it cannot say
+    which line is which; the dotted one is named here, as dotted. Read at the latest
+    week that has both, since the category report can start later than the legacy one.
+    """
+    both = pd.concat([total, less_spread], axis=1).dropna()
+    if both.empty:
+        return
+    t, ls = both.iloc[-1]
+    fig.add_annotation(
+        row=row, col=col, xref="x domain", yref="y domain", x=0.01, y=0.98,
+        xanchor="left", yanchor="top", showarrow=False, align="left",
+        text=(f'<span style="color:{color}">Open Interest {format_net(round(t))}'
+              f'&nbsp;&nbsp;less spread (dotted) {format_net(round(ls))}</span>'),
+        font=dict(size=10), name="open_interest_readout")
 
 
 def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palette, show_flips=False, y_title="net position",

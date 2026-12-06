@@ -528,3 +528,47 @@ def test_open_interest_panel_is_offered_wherever_net_positions_is():
                    and getattr(n.targets[0], "id", None) == list_name)
         assert "net_pos" in ids and "open_interest" in ids, (page, list_name)
         assert ids.index("open_interest") > ids.index("net_pos"), (page, list_name)
+
+
+def _open_interest_ctx(report="tff", category=True):
+    from cotmetrics import categories as cot_categories
+
+    ctx, series = _category_ctx(report, category=True)
+    frame = ctx.category[0]
+    for spec in cot_categories.categories_for(report):
+        if spec.spread_col:
+            frame[cot_categories.spread_col(spec)] = 20_000.0
+    return reg.PlotCtx(fig=ctx.fig, row=1, col=1, palette=ctx.palette, df=frame,
+                       category=(frame, series) if category else None), frame
+
+
+def test_open_interest_panel_adds_the_total_less_spread_from_the_category_frame():
+    import components.plot_traces as pt
+
+    ctx, frame = _open_interest_ctx()
+    fig = reg.REGISTRY["open_interest"].build(ctx)
+
+    total = next(t for t in fig.data if t.name == "Open Interest")
+    less = next(t for t in fig.data if t.name == pt.OI_LESS_SPREAD_NAME)
+    # Four TFF categories carry a spread leg, at 20,000 each.
+    assert list(less.y) == list(frame["Open Interest"] - 80_000.0)
+    # One legend entry switches both, and the dotted one is the derived one.
+    assert less.legendgroup == total.legendgroup
+    assert less.line.dash == pt.OI_LESS_SPREAD_DASH and not total.line.dash
+    # The axis has to hold the lower line, which the total alone would have cut off.
+    assert fig.layout.yaxis.range[0] < min(less.y)
+    readout = next(a for a in fig.layout.annotations
+                   if a.name == "open_interest_readout")
+    assert "less spread" in readout.text
+
+
+def test_open_interest_panel_draws_the_total_alone_without_a_category_report():
+    import components.plot_traces as pt
+
+    ctx, _ = _open_interest_ctx(category=False)
+    fig = reg.REGISTRY["open_interest"].build(ctx)
+
+    assert [t.name for t in fig.data] == ["Open Interest"]
+    assert pt.OI_LESS_SPREAD_NAME not in {t.name for t in fig.data}
+    assert not [a for a in fig.layout.annotations
+                if a.name == "open_interest_readout"]
