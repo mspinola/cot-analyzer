@@ -559,7 +559,7 @@ def test_open_interest_panel_adds_the_total_less_spread_from_the_category_frame(
     assert fig.layout.yaxis.range[0] < min(less.y)
     readout = next(a for a in fig.layout.annotations
                    if a.name == "open_interest_readout")
-    assert "less spread" in readout.text
+    assert "excluding spreads" in readout.text
 
 
 def test_open_interest_panel_draws_the_total_alone_without_a_category_report():

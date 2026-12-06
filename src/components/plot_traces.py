@@ -471,7 +471,7 @@ def _add_latest_net_readout(fig, df, cols, row, col, color_palette, band_note=No
         name="net_latest_readout")
 
 
-OI_LESS_SPREAD_NAME = "OI less spread"
+OI_LESS_SPREAD_NAME = "OI excluding spreads"
 OI_LESS_SPREAD_DASH = "dot"
 
 
@@ -536,7 +536,7 @@ def _add_open_interest_readout(fig, total, less_spread, row, col, color):
         row=row, col=col, xref="x domain", yref="y domain", x=0.01, y=0.98,
         xanchor="left", yanchor="top", showarrow=False, align="left",
         text=(f'<span style="color:{color}">Open Interest {format_net(round(t))}'
-              f'&nbsp;&nbsp;less spread (dotted) {format_net(round(ls))}</span>'),
+              f'&nbsp;&nbsp;excluding spreads (dotted) {format_net(round(ls))}</span>'),
         font=dict(size=10), name="open_interest_readout")
 
 

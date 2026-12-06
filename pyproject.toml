@@ -114,7 +114,11 @@ dependencies = [
     # (`NpfLookbackWeeks`, `Instrument.npf_lookback`, "Comm NPF Idx"). The pages pass
     # "NPF" and read `npf_lookback`; against 0.18.0 neither exists, so every gated
     # NPF research view and the scorecard KeyError rather than degrade.
-    "cotmetrics[options]>=0.19.0",
+    #
+    # 0.20.0 added `categories.category_profile`, which the category readout's hover
+    # calls for each market's own record of who is usually long and short. Against
+    # 0.19.0 the function does not exist and the category panel raises.
+    "cotmetrics[options]>=0.20.0",
 ]
 
 [project.optional-dependencies]

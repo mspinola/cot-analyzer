@@ -355,6 +355,113 @@ def _add_net_bands(fig, df, series, columns, row, col):
 READOUT_PER_LINE = 3
 
 
+# What each category IS, after the CFTC's explanatory notes for the two reports. The
+# names say less than they seem to: "Other Reportable" is a different population in
+# each report, and a Swap Dealer's position is its clients' position seen in a mirror.
+# Keyed by report because the two reports share two keys and no traders.
+CATEGORY_NOTES = {
+    categories.REPORT_TFF: {
+        "dealer": "Banks and securities dealers, the sell side. They make markets "
+                  "and hedge client business,<br>so their position is mostly the "
+                  "other side of what clients want.",
+        "asset_manager": "Pension funds, insurers, endowments, mutual funds and "
+                         "their managers. Institutional<br>money, often holding "
+                         "futures in place of the asset or hedging what it owns.",
+        "leveraged": "Hedge funds, CTAs and other money managers, including prop "
+                     "desks trading for them.<br>Directional bets, but also "
+                     "arbitrage against cash, so a short is not always a view.",
+        "other_reportable": "Corporate treasuries, central banks, smaller banks, "
+                            "mortgage originators and credit<br>unions: reportable "
+                            "traders hedging business risk who fit none of the above.",
+        "nonreportable": "Everyone below the reporting threshold, as one residual. "
+                         "No trader counts and no<br>spreading leg, because the "
+                         "CFTC never sees who they are.",
+    },
+    categories.REPORT_DISAGG: {
+        "producer_merchant": "Producers, merchants, processors and users of the "
+                             "physical commodity, hedging the<br>business. Usually "
+                             "net short, because they own or will own the goods.",
+        "swap": "Dealers in commodity swaps, hedging their swap book in futures. "
+                "The position mirrors<br>their clients, who may be index investors, "
+                "speculators or commercial hedgers.",
+        "managed_money": "CTAs, commodity pool operators and funds trading for "
+                         "clients. The speculative money<br>most people mean by "
+                         '"the specs", and mostly trend following.',
+        "other_reportable": "Every other reportable trader: not a producer, swap "
+                            "dealer or managed fund. A<br>different population from "
+                            "the financial report's category of the same name.",
+        "nonreportable": "Everyone below the reporting threshold, as one residual. "
+                         "No trader counts and no<br>spreading leg, because the "
+                         "CFTC never sees who they are.",
+    },
+}
+
+
+# Plotly's hover text has no list markup, so a bullet is a character and an indent.
+GUIDE_BULLET = "&nbsp;&nbsp;&nbsp;\u2022 "
+
+
+def report_of(series):
+    """Which report a set of series came from, read off the specs themselves.
+
+    The two reports share two category keys, so a key alone does not say; the spec
+    object does.
+    """
+    for report in categories.REPORT_CHOICES:
+        specs = categories.categories_for(report)
+        if series and all(any(s.spec is known for known in specs) for s in series):
+            return report
+    return None
+
+
+def _pct(value):
+    """Signed whole percent; a value that rounds to nothing prints without a sign."""
+    return "0%" if round(value) == 0 else f"{value:+.0f}%"
+
+
+def category_guide(df, series):
+    """Hover text for the readout: what each category is, and how it sits HERE.
+
+    Each entry opens with the category's name, in its line's colour, and the CFTC's
+    definition, the same for every market. Bulleted under it is this market's own
+    record (`categories.category_profile`), which is the half that does not carry: Asset Managers are habitually short one
+    currency and never short another, and the name does not say which. Without a
+    profile (a short history) the definitions stand alone.
+    """
+    report = report_of(series)
+    if report is None:
+        return None
+    notes = CATEGORY_NOTES[report]
+    profile = categories.category_profile(df, report)
+    described = profile["categories"] if profile else {}
+    lines = []
+    for s in series:
+        # The name in its line's colour, so the entry is found by the colour the
+        # reader is already looking at on the panel.
+        lines.append(f'<b><span style="color:{s.color}">{s.label}</span></b>: '
+                     f"{notes.get(s.spec.key, '')}")
+        p = described.get(s.spec.key)
+        if p:
+            above = max(p["latest_rank"] - 1 / profile["weeks"], 0)
+            lines += [GUIDE_BULLET + text for text in (
+                f"Net long {p['long_share']:.0%} of weeks in this market",
+                f"Typically {_pct(p['median_pct_oi'])} of open interest, usual range "
+                f"{_pct(p['low_pct_oi'])} to {_pct(p['high_pct_oi'])}",
+                f"Now {_pct(p['latest_pct_oi'])}, higher than {above:.0%} of weeks",
+            )]
+    if profile:
+        labels = {spec.key: spec.label for spec in categories.categories_for(report)}
+        tail = f"This market, {profile['weeks']:,} reports since {profile['start']:%Y-%m}."
+        if profile["opposed"]:
+            a, b, corr = profile["opposed"]
+            tail += (f" Week to week, {labels[a]} and {labels[b]} trade against "
+                     f"each other most ({corr:+.2f}).")
+        lines.append(tail)
+        lines.append("Counts, not a forecast: extremes come in clusters, and nothing "
+                     "here says what price did next.")
+    return "<br>".join(lines)
+
+
 def open_interest_less_spread(df, series):
     """Open interest with every reportable category's spread positions taken out.
 
@@ -409,6 +516,12 @@ def add_latest_net_readout(fig, df, series, row, col, column_fn=categories.net_c
         row=row, col=col, xref="x domain", yref="y domain", x=0.01, y=0.98,
         xanchor="left", yanchor="top", showarrow=False, align="left",
         text=text, font=dict(size=10),
+        # Hovering the names explains them: what each category is, and how it has
+        # sat in this market, which is the part that differs from market to market.
+        hovertext=category_guide(df, series),
+        hoverlabel=dict(bgcolor="#0e1116", bordercolor=vc.GRID_COLOR,
+                        font=dict(color=vc.HOVER_TEXT_COLOR, size=12)),
+        captureevents=True,
         name="category_net_latest_readout")
     return fig
 

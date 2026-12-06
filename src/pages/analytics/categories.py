@@ -21,6 +21,7 @@ from cotmetrics.indexer import get_indexer
 from dash import Input, Output, State, callback, clientside_callback, dcc, html, no_update
 
 import app_utils
+import components.category_changes as cc
 import components.category_traces as ct
 import components.plot_layout as layout_helpers
 import viz_config
@@ -74,6 +75,10 @@ def _report_note(asset, available):
     return f"financial future, so no {missing[0]} report"
 
 
+def _interval_label(weeks):
+    return "1 week" if weeks == 1 else f"{weeks} weeks"
+
+
 def layout(**kwargs):
     # Built per request, not at import: resolving these at module scope would make
     # importing this page require a populated COTDATA_STORE.
@@ -84,8 +89,11 @@ def layout(**kwargs):
     return html.Div([
         dbc.Container([
             dbc.Card([
-                dbc.CardBody([
+                dbc.CardBody(className="py-2", children=[
                     config_fold.wrap('categories', [
+                    # One row that wraps, not three stacked ones: each control is
+                    # only as wide as it needs, so on a desktop the whole card is two
+                    # lines and the charts start a screen higher.
                     dbc.Row([
                         dbc.Col([
                             controls.label("Asset Class", marginBottom="0.5rem"),
@@ -94,7 +102,7 @@ def layout(**kwargs):
                                 persistence='session',
                                 options=[{'label': c, 'value': c} for c in asset_classes],
                                 value=default_class,
-                                className="mb-3 bg-dark text-white border-secondary control-mobile-full",
+                                className="mb-2 bg-dark text-white border-secondary control-mobile-full",
                                 style={'width': '160px'}
                             ),
                         ], xs=12, md="auto"),
@@ -107,7 +115,7 @@ def layout(**kwargs):
                                 options=[{'label': m, 'value': m} for m in assets],
                                 value=assets[0] if assets else None,
                                 multi=False,
-                                className="mb-3 dash-dropdown bg-dark text-white control-mobile-full",
+                                className="mb-2 dash-dropdown bg-dark text-white control-mobile-full",
                                 searchable=True,
                                 clearable=False,
                                 style={'width': '200px'}
@@ -126,12 +134,61 @@ def layout(**kwargs):
                                 labelStyle={'marginRight': '10px', 'fontSize': '0.85rem'},
                             ),
                             html.Div(id='categories_report_note',
-                                     className="text-muted mb-3",
+                                     className="text-muted mb-2",
                                      style={'fontSize': '0.7rem'}),
                         ], xs=12, md="auto"),
-                    ]),
 
-                    dbc.Row([
+                        dbc.Col([
+                            controls.label("Plot Selector", marginBottom="0.5rem"),
+                            dcc.Dropdown(
+                                id='categories_plot_selector',
+                                persistence='session',
+                                options=[{'label': v, 'value': k} for k, v in AVAILABLE_PLOTS.items()],
+                                value=list(ct.DEFAULT_PLOTS),
+                                multi=True,
+                                className="mb-2 dash-dropdown bg-dark text-white control-mobile-full",
+                                clearable=False,
+                                style={'width': '270px'}
+                            ),
+                        ], xs=12, md="auto"),
+
+                        dbc.Col([
+                            controls.label("Lookback", marginBottom="0.5rem"),
+                            controls.lookback_select(
+                                'categories_lookback_selector',
+                                className="mb-2 bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '105px'})
+                        ], xs=12, md="auto"),
+
+                        dbc.Col([
+                            controls.label("Layout", marginBottom="0.5rem"),
+                            dbc.Select(
+                                id='categories_layout_selector',
+                                persistence='session',
+                                options=[{"label": vc.LAYOUT_LABELS[v], "value": v}
+                                         for v in vc.LAYOUT_CHOICES],
+                                value=vc.LAYOUT_FACET,
+                                className="mb-2 bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '135px'}
+                            ),
+                        ], xs=12, md="auto"),
+
+                        dbc.Col([
+                            controls.label("Cols", marginBottom="0.5rem"),
+                            dbc.Select(
+                                id='categories_columns_selector',
+                                persistence='session',
+                                options=[
+                                    {"label": "1", "value": "1"},
+                                    {"label": "2", "value": "2"},
+                                    {"label": "3", "value": "3"},
+                                ],
+                                value="1",
+                                className="mb-2 bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '60px'}
+                            )
+                        ], xs=12, md="auto"),
+
                         dbc.Col([
                             controls.label("Categories", marginBottom="0.5rem"),
                             dbc.Checklist(
@@ -151,73 +208,60 @@ def layout(**kwargs):
                                 value=[],
                                 inline=True,
                                 switch=True,
-                                className="mb-3 p-1 rounded text-white",
+                                className="mb-2 p-1 rounded text-white",
                                 style={'backgroundColor': 'black', 'border': '1px solid #6c757d'},
-                                labelStyle={'color': 'white', 'marginRight': '10px', 'marginLeft': '0px', 'fontSize': '0.85rem'},
+                                labelStyle={'color': 'white', 'marginRight': '4px', 'marginLeft': '0px', 'fontSize': '0.8rem'},
                                 inputStyle={'opacity': '0.6'}
                             ),
                         ], xs=12, md="auto"),
                     ]),
-
-                    dbc.Row([
-                        dbc.Col([
-                            controls.label("Plot Selector", marginBottom="0.5rem"),
-                            dcc.Dropdown(
-                                id='categories_plot_selector',
-                                persistence='session',
-                                options=[{'label': v, 'value': k} for k, v in AVAILABLE_PLOTS.items()],
-                                value=list(ct.DEFAULT_PLOTS),
-                                multi=True,
-                                className="mb-3 dash-dropdown bg-dark text-white control-mobile-full",
-                                clearable=False,
-                                style={'width': '340px'}
-                            ),
-                        ], xs=12, md="auto"),
-
-                        dbc.Col([
-                            controls.label("Lookback", marginBottom="0.5rem"),
-                            controls.lookback_select(
-                                'categories_lookback_selector',
-                                className="mb-3 bg-dark text-white border-secondary control-mobile-full",
-                                style={'width': '120px'})
-                        ], xs=12, md="auto"),
-
-                        dbc.Col([
-                            controls.label("Layout", marginBottom="0.5rem"),
-                            dbc.Select(
-                                id='categories_layout_selector',
-                                persistence='session',
-                                options=[{"label": vc.LAYOUT_LABELS[v], "value": v}
-                                         for v in vc.LAYOUT_CHOICES],
-                                value=vc.LAYOUT_FACET,
-                                className="mb-3 bg-dark text-white border-secondary control-mobile-full",
-                                style={'width': '150px'}
-                            ),
-                        ], xs=12, md="auto"),
-
-                        dbc.Col([
-                            controls.label("Cols", marginBottom="0.5rem"),
-                            dbc.Select(
-                                id='categories_columns_selector',
-                                persistence='session',
-                                options=[
-                                    {"label": "1", "value": "1"},
-                                    {"label": "2", "value": "2"},
-                                    {"label": "3", "value": "3"},
-                                ],
-                                value="1",
-                                className="mb-3 bg-dark text-white border-secondary control-mobile-full",
-                                style={'width': '70px'}
-                            )
-                        ], xs=12, md="auto"),
-                    ]),
                     ]),
                 ])
-            ], style={'backgroundColor': 'var(--card-color)', 'borderColor': vc.GRID_COLOR}, className="mb-4 mt-2"),
+            ], style={'backgroundColor': 'var(--card-color)', 'borderColor': vc.GRID_COLOR}, className="mb-2 mt-2"),
 
             # The browser writes the fitted zoom window here. Nothing on this page reads
             # it, but the shared autoscale needs an Output to hang the callback on.
             dcc.Store(id='categories_zoom_sink'),
+
+            # One interval taken apart, above the history it belongs to. Its two
+            # controls sit on the panel rather than in the fold above: they govern
+            # this panel alone, and nothing else on the page reads them.
+            dbc.Card([
+                dbc.CardBody(className="py-2", children=[
+                    dbc.Row([
+                        dbc.Col([
+                            controls.label("Change Over", marginBottom="0.25rem"),
+                            dbc.Select(
+                                id='categories_changes_interval',
+                                persistence='session',
+                                options=[{"label": _interval_label(w), "value": str(w)}
+                                         for w in cc.INTERVAL_CHOICES],
+                                value=str(cc.DEFAULT_INTERVAL),
+                                size="sm",
+                                className="mb-1 bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '120px'}
+                            ),
+                        ], xs=12, md="auto"),
+                        dbc.Col([
+                            controls.label("Ending", marginBottom="0.25rem"),
+                            # Not persisted: the dates belong to one market's report,
+                            # and the latest is what a reader expects on arrival.
+                            dbc.Select(
+                                id='categories_changes_end',
+                                options=[],
+                                size="sm",
+                                className="mb-1 bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '130px'}
+                            ),
+                        ], xs=12, md="auto"),
+                    ]),
+                    dcc.Loading(
+                        type="default",
+                        children=html.Div(id='categories_changes'),
+                        color=vc.BRIGHTER_TEXT_COLOR
+                    ),
+                ])
+            ], style={'backgroundColor': 'var(--card-color)', 'borderColor': vc.GRID_COLOR}, className="mb-2"),
 
             dbc.Row([
                 dcc.Loading(
@@ -317,6 +361,68 @@ def update_category_options(report, current):
     current = current or []
     from_this_report = current and not (set(current) - set(keys))
     return options, (list(current) if from_this_report else keys)
+
+
+@callback(
+    Output('categories_changes_end', 'options'),
+    Output('categories_changes_end', 'value'),
+    Input('categories_asset_selector', 'value'),
+    Input('categories_report_selector', 'value'),
+)
+def update_changes_end_dates(asset, report):
+    """List this market's report dates, and land on the latest.
+
+    Reset on every market or report change rather than carried over: a date picked on
+    one market is usually a report date on the next too, and quietly keeping it would
+    show last month's changes under a market the reader just arrived at.
+    """
+    if not asset or report not in cot_categories.REPORT_CHOICES:
+        return [], None
+    df = get_indexer().get_category_data(asset, report, controls.resolve(None))
+    if df is None or df.empty:
+        return [], None
+    options = cc.end_date_options(df)
+    return options, (options[0]["value"] if options else None)
+
+
+@callback(
+    Output('categories_changes', 'children'),
+    Input('session_palette_theme_asset_store', 'data'),
+    Input('categories_asset_selector', 'value'),
+    Input('categories_report_selector', 'value'),
+    Input('categories_changes_interval', 'value'),
+    Input('categories_changes_end', 'value'),
+)
+def render_category_changes(palette_name, asset, report, weeks, end):
+    """The change in every category's longs, shorts and spreads over one interval.
+
+    All of the report's categories, whatever the checklist above says: the bars add up
+    to the change in open interest, and they stop doing so with one left out. The
+    lookback does not enter either; a change in contracts has no window.
+    """
+    if not asset or report not in cot_categories.REPORT_CHOICES:
+        return None
+    df = get_indexer().get_category_data(asset, report, controls.resolve(None))
+    if df is None or df.empty:
+        return None
+    palette = viz_config.get_palette(palette_name)
+    series = ct.category_series(report, None, palette, frame=df)
+    try:
+        weeks = int(weeks)
+    except (TypeError, ValueError):
+        weeks = cc.DEFAULT_INTERVAL
+    interval = cc.interval_changes(df, series, weeks=weeks, end=end)
+    if interval is None:
+        return html.P("Not enough reports for this interval.",
+                      style={'textAlign': 'center', 'color': vc.BRIGHTER_TEXT_COLOR})
+    title = f"{asset} ({cot_categories.REPORT_LABELS[report]})"
+    return dcc.Graph(figure=cc.build_changes_figure(interval, palette, title=title),
+                     id='categories_changes_graph',
+                     config={'scrollZoom': False,
+                             'displayModeBar': False,
+                             'displaylogo': False,
+                             'responsive': True},
+                     style={'width': '100%'})
 
 
 @callback(
