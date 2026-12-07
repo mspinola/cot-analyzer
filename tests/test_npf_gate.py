@@ -79,7 +79,7 @@ def _board_call(monkeypatch, lookback, model_key):
         seen.update(lookback=lookback, model=model.key)
         return []
     monkeypatch.setattr(movers, "get_board", fake_board)
-    setups.update_home_board(lookback, None, [], model_key, True, [])
+    setups.update_home_board(lookback, None, [], model_key, True, None, [])
     return seen
 
 
