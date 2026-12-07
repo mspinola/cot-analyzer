@@ -25,7 +25,7 @@ import components.plot_helpers as helpers
 import components.signal_cards as signal_cards
 import viz_config
 import viz_constants as vc
-from components import controls
+from components import class_filter, controls
 
 skeleton_loader = html.Div([
     dbc.Row([
@@ -56,6 +56,10 @@ dash.register_page(
 # Layout runs per request; the wiring must not.
 controls.register_lookback('home_lookback_selector')
 controls.register_model('home_model_selector')
+# The screener's own class list (no combined twins), read when a shortcut is clicked,
+# never at import: see class_filter.register.
+class_filter.register('home_class_selector',
+                      lambda: get_indexer().get_asset_classes())
 
 
 
@@ -193,7 +197,7 @@ def layout(**kwargs):
                                         'home_lookback_selector',
                                         style={'borderRadius': '8px',
                                                'maxWidth': '200px'})
-                                ], xs=12, md=3, lg=2, className="mb-3 mb-md-0 border-end border-secondary hide-border-below-md"),
+                                ], xs=6, md=2, lg=2, className="mb-3 mb-md-0 border-end border-secondary hide-border-below-md"),
 
                                 dbc.Col([
                                     controls.label("Model"),
@@ -208,10 +212,20 @@ def layout(**kwargs):
                                         persistence_type='local',
                                         style={'borderRadius': '8px',
                                                'maxWidth': '200px'})
-                                ], xs=12, md=3, lg=2, className="mb-3 mb-md-0 border-end border-secondary hide-border-below-md",
+                                ], xs=6, md=2, lg=2, className="mb-3 mb-md-0 border-end border-secondary hide-border-below-md",
                                    # Not drawn for a public request, which always reads
                                    # the default model (controls.gate_model).
                                    style=controls.private_style()),
+
+                                dbc.Col([
+                                    controls.label("Asset Classes"),
+                                    # The same collapsed control as the analytics pages,
+                                    # one line tall shut, so adding it costs the row width
+                                    # and not height. It scopes the setups strip and hides
+                                    # the screener sections left out.
+                                    class_filter.control('home_class_selector', asset_list,
+                                                         min_width='200px'),
+                                ], xs=6, md=2, lg=2, className="mb-3 mb-md-0 border-end border-secondary hide-border-below-md"),
 
                                 dbc.Col([
                                     # The label row carries the snapshot caption on its
@@ -241,15 +255,20 @@ def layout(**kwargs):
                                         switch=True,
                                         style={"color": vc.BRIGHTER_TEXT_COLOR, "fontSize": "0.95rem"}
                                     )
-                                # 6/8 rather than 9/10, so the three columns sum to exactly 12
-                                # and the filters sit *beside* the two selects. At 9 and 10
-                                # the row overflowed (3+3+9, 2+2+10) and Bootstrap wrapped the
-                                # filters onto a second line at every breakpoint, which is the
-                                # vertical space this row was spending for nothing.
-                                ], xs=12, md=6, lg=8, className="mb-3 mb-md-0 px-md-4"),
+                                # The four columns sum to exactly 12 at md and lg, so the
+                                # filters sit *beside* the selects rather than wrapping onto
+                                # a second line, which is the vertical space this row used
+                                # to spend for nothing (it overflowed at 3+3+9 and 2+2+10).
+                                # The asset class column (2026-12-07) took its width from
+                                # the filters and the lookback, at splits measured to keep
+                                # the row exactly as tall as before at every width from
+                                # 768px up; on a phone the selects pair up two to a line.
+                                ], xs=12, md=6, lg=6, className="mb-3 mb-md-0 px-md-4"),
                             ], align="center", className="g-3")
                         ]),
-                        className="mt-3 mb-3 shadow",
+                        # setups-controls: lets the open class menu paint over the
+                        # setups panel below (custom.css, beside the .card rule).
+                        className="mt-3 mb-3 shadow setups-controls",
                         style={
                             "backgroundColor": "rgba(20, 20, 20, 0.6)",
                             "border": "1px solid rgba(255, 255, 255, 0.05)",
@@ -444,12 +463,16 @@ def warm_caches():
     Output('home_signals_accordion', 'active_item'),
     Input('expand_all_btn', 'n_clicks'),
     Input('collapse_all_btn', 'n_clicks'),
+    State('home_class_selector', 'value'),
     prevent_initial_call=True
 )
-def toggle_all_accordions(expand_clicks, collapse_clicks):
+def toggle_all_accordions(expand_clicks, collapse_clicks, classes):
     trigger = ctx.triggered_id
     if trigger == 'expand_all_btn':
-        return list(get_indexer().get_asset_classes())
+        # Only the sections on show: opening a hidden one would build its cards for
+        # nobody to see.
+        every = list(get_indexer().get_asset_classes())
+        return every if classes is None else [c for c in every if c in set(classes)]
     elif trigger == 'collapse_all_btn':
         return []
     return no_update
@@ -469,10 +492,11 @@ def toggle_all_accordions(expand_clicks, collapse_clicks):
     Input('home_filter_chips', 'value'),
     Input('global_model_store', 'data'),
     Input('home_setups_show_near', 'value'),
+    Input('home_class_selector', 'value'),
     State({"type": "accordion-item", "index": ALL}, 'id'),
 )
 def update_home_board(lookback, palette_name, filter_types, model_key, show_near,
-                      item_ids):
+                      classes, item_ids):
     from cotmetrics.movers import get_board
 
     lookback = controls.resolve(lookback)
@@ -480,12 +504,16 @@ def update_home_board(lookback, palette_name, filter_types, model_key, show_near
     model = vc.resolve_model_view(controls.gate_model(model_key))[0]
 
     rows = get_board(lookback=lookback, filter_types=filter_types, model=model)
+    # A view of the one sweep, not a narrower sweep: the accordion titles below keep
+    # their own class's tally whichever classes the strip shows, and a hidden section's
+    # title costs nothing.
+    shown = rows_in_classes(rows, classes)
 
     # The Approaching switch is a view of rows already swept, not a different sweep. It
     # is an Input here rather than its own callback so it cannot render against a board
     # built under a stale model or filter.
     setups = signal_cards.build_active_setups_strip(
-        rows, palette, model=model, filter_types=filter_types, show_near=show_near,
+        shown, palette, model=model, filter_types=filter_types, show_near=show_near,
     )
     # Accordion headers off the same sweep, so a class tally can never disagree with the
     # setups strip above it. Built in the order Dash handed back the ids rather than in
@@ -493,3 +521,30 @@ def update_home_board(lookback, palette_name, filter_types, model_key, show_near
     titles = [signal_cards.build_accordion_title(i["index"], rows) for i in item_ids]
 
     return setups.header, setups.body, titles
+
+
+def rows_in_classes(rows, classes):
+    """Board rows whose asset class is selected. None means every class: the
+    checklist reads None before it has rendered, and an empty strip on first paint
+    would claim there are no setups."""
+    if classes is None:
+        return rows
+    keep = set(classes)
+    return [r for r in rows if r.get("asset_class") in keep]
+
+
+_ITEM_STYLE = {"backgroundColor": "rgba(20,20,20,0.5)",
+               "border": "1px solid rgba(255,255,255,0.05)"}
+
+
+@dash.callback(
+    Output({"type": "accordion-item", "index": ALL}, 'style'),
+    Input('home_class_selector', 'value'),
+    State({"type": "accordion-item", "index": ALL}, 'id'),
+)
+def show_selected_sections(classes, item_ids):
+    """Hide the screener sections for classes left out. Hidden, not removed: the
+    lazy loader and the board callback both address every section by id."""
+    keep = None if classes is None else set(classes)
+    return [_ITEM_STYLE if keep is None or i["index"] in keep
+            else {**_ITEM_STYLE, "display": "none"} for i in item_ids]

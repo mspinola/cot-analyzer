@@ -1351,7 +1351,11 @@ a.setup-card:focus-visible {
    Raising the card is the level the fix belongs at, and only while a menu is open:
    a card that outranks the page permanently is a trap for the next thing dropped
    into it. 1000 is Bootstrap's dropdown level and stays under the 1030 navbar. */
+/* The Setups control row is a plain div, not a .card, so it needs a position for
+   z-index to take. */
+.setups-controls { position: relative; }
 .card:has(.class-filter-menu.show),
+.setups-controls:has(.class-filter-menu.show),
 .card:has(.dash-dropdown[aria-expanded="true"]) {
     z-index: 1000;
 }

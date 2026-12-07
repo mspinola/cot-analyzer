@@ -303,15 +303,7 @@ def help_text(model, verdicts=True):
         f"coarse steps and pins at 0 or 100 often. The {vc.MOMENTUM_LABEL} "
         f"column is the {vc.MOMENTUM_UNIT_PHRASE}, on the 12M window; the path "
         f"is the same 12M index over the trailing year. Click any of a row's "
-        f"marks to open that market's detail page. The {board_traces.CONTEXT_CLASS} "
-        f"block at the bottom is not positioning: four ETF ratios at the Tuesday "
-        f"close, scored on the same windows, each written with the defensive leg "
-        f"on top so a high cell is the fearful or broad side and a low cell the "
-        f"crowded, complacent side, the same way round as the markets above. "
-        f"Equal-over-cap-weight is a weekly breadth proxy on the board's own "
-        f"frame; the exact daily breadth reads (FOMO, net new highs) are on the "
-        f"Market Internals page, on their own zones, because a weekly sample "
-        f"misses most of their visits. Context, not a signal, and not a composite."
+        f"marks to open that market's detail page."
     )
 
 
@@ -424,7 +416,7 @@ def layout(**kwargs):
 
 
 def build_board(asset_classes, model, order=board_traces.ORDER_CLASS, target_date=None,
-                verdicts=True):
+                verdicts=True, tape=True):
     """The board for one week, or None when the matrix has nothing for it.
 
     Split out of the render callback on 2026-10-29 for the weekly email, which
@@ -455,18 +447,25 @@ def build_board(asset_classes, model, order=board_traces.ORDER_CLASS, target_dat
             reads.append(read)
 
     rows, skipped = board_traces.build_rows(reads, order=order)
+    report_date = target_date or (reads[0].date if reads else None)
+    awaiting, stale = [], []
     # The tape beside the positioning, under the markets whatever the order. A
     # ratio the price store cannot serve yet is named in the caption, not drawn.
-    context_reads, awaiting = tape_context.context_reads(target_date)
-    context_rows, context_skipped = board_traces.build_context_rows(context_reads)
-    rows += context_rows
-    report_date = target_date or (reads[0].date if reads else None)
+    # The weekly email keeps it; the page dropped it on 2026-12-07 (`tape=False`),
+    # so the home board is positioning only. The daily breadth reads are on the
+    # Market Internals page.
+    if tape:
+        context_reads, awaiting = tape_context.context_reads(target_date)
+        context_rows, context_skipped = board_traces.build_context_rows(context_reads)
+        rows += context_rows
+        awaiting = sorted(set(awaiting) | set(context_skipped))
+        stale = tape_context.stale_notes(context_reads, report_date)
     return board_traces.Board(
         rows=rows,
         report_date=report_date,
         skipped=sorted(set(unreadable) | set(skipped)),
-        awaiting=sorted(set(awaiting) | set(context_skipped)),
-        stale=tape_context.stale_notes(context_reads, report_date),
+        awaiting=awaiting,
+        stale=stale,
         reads=reads,
     )
 
@@ -492,7 +491,8 @@ def render_board(asset_classes, order, palette_name, target_date):
 
     order = order if order in ORDER_LABELS else board_traces.ORDER_CLASS
 
-    board = build_board(asset_classes, model, order, target_date, verdicts=verdicts)
+    board = build_board(asset_classes, model, order, target_date, verdicts=verdicts,
+                        tape=False)
     if board is None:
         return (html.P("No data available.",
                        style={'textAlign': 'center', 'color': vc.TEXT_COLOR}),
