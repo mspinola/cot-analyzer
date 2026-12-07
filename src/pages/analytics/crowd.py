@@ -220,7 +220,6 @@ def warm_caches():
             _market_indices(record.get("Asset"), models.DEFAULT_MODEL.basis, newest)
         utils.cot_logger.info(
             f"crowd: warmed window indices for {len(df)} markets ({newest}).")
-        tape_context.warm()
     except Exception as e:
         utils.cot_logger.warning(f"crowd: cache warm failed, first render pays: {e}")
 
@@ -416,12 +415,12 @@ def layout(**kwargs):
 
 
 def build_board(asset_classes, model, order=board_traces.ORDER_CLASS, target_date=None,
-                verdicts=True, tape=True):
+                verdicts=True):
     """The board for one week, or None when the matrix has nothing for it.
 
     Split out of the render callback on 2026-10-29 for the weekly email, which
     prints the same rows. Everything that decides WHAT is on the board lives here
-    (the universe, the reads, the order, the tape-context block, what was dropped
+    (the universe, the reads, the order, what was dropped
     and why); the callback keeps only HOW it is drawn.
     """
     # The matrix drives the universe and carries the verdict. With verdicts, the
@@ -448,18 +447,10 @@ def build_board(asset_classes, model, order=board_traces.ORDER_CLASS, target_dat
 
     rows, skipped = board_traces.build_rows(reads, order=order)
     report_date = target_date or (reads[0].date if reads else None)
+    # No tape-context block. The four ETF ratio rows were dropped from the page and
+    # the weekly email on 2026-12-07, so the board is positioning only; the daily
+    # breadth reads are on the Market Internals page.
     awaiting, stale = [], []
-    # The tape beside the positioning, under the markets whatever the order. A
-    # ratio the price store cannot serve yet is named in the caption, not drawn.
-    # The weekly email keeps it; the page dropped it on 2026-12-07 (`tape=False`),
-    # so the home board is positioning only. The daily breadth reads are on the
-    # Market Internals page.
-    if tape:
-        context_reads, awaiting = tape_context.context_reads(target_date)
-        context_rows, context_skipped = board_traces.build_context_rows(context_reads)
-        rows += context_rows
-        awaiting = sorted(set(awaiting) | set(context_skipped))
-        stale = tape_context.stale_notes(context_reads, report_date)
     return board_traces.Board(
         rows=rows,
         report_date=report_date,
@@ -491,8 +482,7 @@ def render_board(asset_classes, order, palette_name, target_date):
 
     order = order if order in ORDER_LABELS else board_traces.ORDER_CLASS
 
-    board = build_board(asset_classes, model, order, target_date, verdicts=verdicts,
-                        tape=False)
+    board = build_board(asset_classes, model, order, target_date, verdicts=verdicts)
     if board is None:
         return (html.P("No data available.",
                        style={'textAlign': 'center', 'color': vc.TEXT_COLOR}),
