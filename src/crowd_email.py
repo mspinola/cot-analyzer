@@ -10,8 +10,8 @@ email client runs no script, so this prints the same rows as a table. What keeps
 the two from drifting apart is that nothing about WHAT is shown is decided here:
 
 * the rows come from `pages.analytics.crowd.build_board`, the function the page's
-  own callback calls, so the universe, the order, the tape-context block and the
-  dropped-market list are one join;
+  own callback calls, so the universe, the order and the dropped-market list
+  are one join;
 * every cell's fill is `board_traces.cell_fill` and every ink is
   `plot_colors.cell_text_colour`, the functions the figure is coloured with, run
   against the same background;
@@ -263,8 +263,7 @@ def render_html(edition, base_url, unsubscribe_url=None, spark_srcs=None):
         f"SETUP and NEAR are {escape(model.title)}'s verdict. "
         f"The {const.MOMENTUM_PERIOD}W column is the change in the 12M index; the "
         f"path is that index over the trailing year around a dotted line at 50, its "
-        f"end dot colored by the side it finished on. The tape-context rows at the "
-        f"bottom are ETF ratios, not positioning."
+        f"end dot colored by the side it finished on."
     )
     # Inside the body, on the board's own background, rather than the separate
     # trailing MIME part the Signal Matrix carried it in: some clients show a
