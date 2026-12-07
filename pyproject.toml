@@ -118,7 +118,10 @@ dependencies = [
     # 0.20.0 added `categories.category_profile`, which the category readout's hover
     # calls for each market's own record of who is usually long and short. Against
     # 0.19.0 the function does not exist and the category panel raises.
-    "cotmetrics[options]>=0.20.0",
+    #
+    # 0.21.0 added `CotIndexer.get_legacy_commercial_shares`, which the Categories
+    # page's Legacy split panel draws. Against 0.20.0 the page raises on load.
+    "cotmetrics[options]>=0.21.0",
 ]
 
 [project.optional-dependencies]

@@ -23,6 +23,7 @@ from dash import Input, Output, State, callback, clientside_callback, dcc, html,
 import app_utils
 import components.category_changes as cc
 import components.category_traces as ct
+import components.legacy_split as ls
 import components.plot_layout as layout_helpers
 import viz_config
 import viz_constants as vc
@@ -270,7 +271,43 @@ def layout(**kwargs):
                     children=html.Div(id='categories_stack'),
                     color=vc.BRIGHTER_TEXT_COLOR
                 )
-            ], justify='center')
+            ], justify='center'),
+
+            # Reference, so it sits below the charts: where each of this report's
+            # categories is counted in the Legacy report, for every market that has
+            # the report. The page's market is marked in it.
+            dbc.Card([
+                dbc.CardBody([
+                    dbc.Row([
+                        dbc.Col([
+                            controls.label("Legacy Split Over", marginBottom="0.25rem"),
+                            dbc.Select(
+                                id='categories_split_window',
+                                persistence='session',
+                                options=[{"label": label, "value": value}
+                                         for value, label in ls.WINDOW_CHOICES],
+                                value=ls.DEFAULT_WINDOW,
+                                size="sm",
+                                className="mb-1 bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '130px'}
+                            ),
+                        ], xs=12, md="auto"),
+                        dbc.Col(html.Small(
+                            "Each cell: the share of that category's weekly net moves "
+                            "that land in Legacy Commercial in that market (1 = counted "
+                            "as Commercial, 0 = Non-Commercial). Grey rows: the split "
+                            "explains under half of Commercial's moves, so it is not a "
+                            "stable property there. Counts of where positions are "
+                            "reported, not a forecast.",
+                            style={'color': vc.TEXT_COLOR}), className="d-flex align-items-center"),
+                    ]),
+                    dcc.Loading(
+                        type="default",
+                        children=html.Div(id='categories_split'),
+                        color=vc.BRIGHTER_TEXT_COLOR
+                    ),
+                ], className="py-2")
+            ], style={'backgroundColor': 'var(--card-color)', 'borderColor': vc.GRID_COLOR}, className="mt-2 mb-2"),
         ], fluid=True),
     ])
 
@@ -418,6 +455,40 @@ def render_category_changes(palette_name, asset, report, weeks, end):
     title = f"{asset} ({cot_categories.REPORT_LABELS[report]})"
     return dcc.Graph(figure=cc.build_changes_figure(interval, palette, title=title),
                      id='categories_changes_graph',
+                     config={'scrollZoom': False,
+                             'displayModeBar': False,
+                             'displaylogo': False,
+                             'responsive': True},
+                     style={'width': '100%'})
+
+
+@callback(
+    Output('categories_split', 'children'),
+    Input('session_palette_theme_asset_store', 'data'),
+    Input('categories_asset_selector', 'value'),
+    Input('categories_report_selector', 'value'),
+    Input('categories_split_window', 'value'),
+)
+def render_legacy_split(palette_name, asset, report, window):
+    """Every market with this report, and where its categories sit in the Legacy one.
+
+    The whole universe rather than the page's market alone: the point is that the
+    same category name is counted differently from market to market, and that only
+    shows across rows. The fit is cotmetrics'; this draws it.
+    """
+    if report not in cot_categories.REPORT_CHOICES:
+        return None
+    rows = get_indexer().get_legacy_commercial_shares(report, ls.window_weeks(window))
+    if not rows:
+        return html.P("Not enough shared history for this window.",
+                      style={'textAlign': 'center', 'color': vc.BRIGHTER_TEXT_COLOR})
+    fixed = ls.fixed_split(rows, report)
+    if fixed:
+        return html.P(fixed, className="mb-0 mt-1",
+                      style={'color': vc.BRIGHTER_TEXT_COLOR})
+    palette = viz_config.get_palette(palette_name)
+    fig = ls.build_split_figure(rows, report, palette, selected=asset, window=window)
+    return dcc.Graph(figure=fig, id='categories_split_graph',
                      config={'scrollZoom': False,
                              'displayModeBar': False,
                              'displaylogo': False,
