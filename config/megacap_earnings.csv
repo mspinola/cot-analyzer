@@ -4,6 +4,8 @@
 # is the announcement. Nasdaq's and other third-party calendars are not to be used: their
 # terms forbid automated capture and republication (checked 2026-11-21). Companies announce
 # a date two to four weeks ahead, so most rows are blank between reporting seasons.
+# Last checked against company announcements 2026-12-09. HPQ (reported Nov 24) and HPE (Nov 23)
+# are not megacaps; they are listed as reads on PC and server demand, next dates not announced.
 symbol,name,date,timing,source
 NVDA,NVIDIA,,,
 AAPL,Apple,,,
@@ -15,23 +17,25 @@ AVGO,Broadcom,2026-12-09,after close,https://investors.broadcom.com/ (release of
 TSLA,Tesla,,,
 BRK.B,Berkshire Hathaway,,,
 LLY,Eli Lilly,,,
-JPM,JPMorgan Chase,,,
+JPM,JPMorgan Chase,2027-01-14,before open,"https://www.jpmorganchase.com/ir/events (Q4 2026 call Jan 14, 2027; results about 6:45 am ET)"
 WMT,Walmart,,,
 V,Visa,,,
 MA,Mastercard,,,
-ORCL,Oracle,,,
+ORCL,Oracle,2026-12-14,after close,https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/default.aspx (call 4:00 pm CT)
 XOM,Exxon Mobil,,,
 NFLX,Netflix,,,
-COST,Costco,,,
+COST,Costco,2026-12-10,after close,https://investor.costco.com/events-and-presentations/default.aspx (Q1 2027 results and call listed for 12/10; Costco releases after the close)
 JNJ,Johnson & Johnson,,,
 HD,Home Depot,,,
 PG,Procter & Gamble,,,
 ABBV,AbbVie,,,
-BAC,Bank of America,,,
+BAC,Bank of America,2027-01-15,before open,"https://investor.bankofamerica.com/ (next quarterly earnings release Friday, January 15, 2027; BAC releases before the open)"
 UNH,UnitedHealth,,,
 PLTR,Palantir,,,
 AMD,AMD,,,
-CRM,Salesforce,2026-12-02,after close,https://investor.salesforce.com/news/news-details/2026/Salesforce-Announces-Date-of-Third-Quarter-Fiscal-2027-Earnings-Release-and-Webcast/default.aspx
-DELL,Dell Technologies,2026-11-24,after close,https://investors.delltechnologies.com/news-events/press-releases/detail/1661/dell-technologies-to-hold-conference-call-nov-24-to-discuss-third-quarter-fiscal-2027-financial-results
+CRM,Salesforce,,,
+DELL,Dell Technologies,,,
 ADBE,Adobe,2026-12-09,after close,https://www.adobe.com/investor-relations.html (call 2:00 pm PT)
-MU,Micron,,,
+MU,Micron,2026-12-17,after close,https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/default.aspx (call 2:30 pm MT)
+HPQ,HP Inc.,,,
+HPE,Hewlett Packard Enterprise,,,
