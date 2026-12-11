@@ -441,14 +441,15 @@ def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks):
     return lo, hi
 
 
-def _add_latest_net_readout(fig, df, cols, row, col, color_palette, band_note=None,
-                            value_format=None):
+def _add_latest_net_readout(fig, df, cols, row, col, color_palette, value_format=None):
     """The latest print of each group, in the panel's top-left corner.
 
     An annotation on this panel rather than values in the legend: the legend is
     figure-wide and its three entries toggle every panel of the stack, most of which
     are not drawing net positions. Each value takes its group's colour, so the line
-    reads without labels once the legend has taught them.
+    reads without labels once the legend has taught them. The band's lookback is
+    not named here (removed 2026-12-11): the window is the market's own, set
+    elsewhere, and the note crowded a line meant for the three prints.
     """
     if df.empty:
         return
@@ -458,8 +459,6 @@ def _add_latest_net_readout(fig, df, cols, row, col, color_palette, band_note=No
     for (name, c), color in zip(cols, color_palette[:3]):
         value = latest[c] if c in df.columns else None
         parts.append(f'<span style="color:{color}">{name} {value_format(value)}</span>')
-    if band_note:
-        parts.append(f'<span style="color:{vc.TEXT_COLOR}">{band_note}</span>')
     fig.add_annotation(
         row=row, col=col, xref="x domain", yref="y domain", x=0.01, y=0.98,
         xanchor="left", yanchor="top", showarrow=False, align="left",
@@ -568,14 +567,12 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
 
     band_cols = (comms_col, lrg_col, sml_col)
     band_names = vc.LEG_LABELS_BY_SLOT
-    band_note = None
     if range_weeks is not None and range_weeks > 0:
         slot = RANGE_BAND_GROUPS[range_group]
         band_col = band_cols[slot]
         if band_col in df.columns:
             lo, hi = _add_net_range_band(fig, df, band_col, band_names[slot], row, col,
                                          color_palette[slot], range_weeks)
-            band_note = f"band: {band_names[slot]} {range_weeks}-wk range"
             # The band's edges at the left of the view reflect bars before it, so
             # the axis fitted to the visible bars alone can clip them.
             band_lo, band_hi = lo.iloc[start_idx:].min(), hi.iloc[start_idx:].max()
@@ -648,8 +645,7 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
             )
 
     _add_latest_net_readout(fig, df, list(zip(band_names, band_cols)), row, col,
-                            color_palette, band_note=band_note,
-                            value_format=value_format)
+                            color_palette, value_format=value_format)
 
     showlegend = row == 1 and col == 1
     fig = update_legend(fig, showlegend, color_palette, show_price=False)
