@@ -121,7 +121,7 @@ def test_the_axis_covers_the_band_where_it_exceeds_the_visible_bars():
     assert y_range[1] > 500_000
 
 
-def test_the_readout_carries_each_groups_latest_print_and_names_the_band():
+def test_the_readout_carries_each_groups_latest_print_and_not_the_lookback():
     df = _frame()
     df.iloc[-1, df.columns.get_loc(const.COMM_NET)] = -45_420.0
     df.iloc[-1, df.columns.get_loc(const.LARGE_NET)] = 25_890.0
@@ -134,7 +134,7 @@ def test_the_readout_carries_each_groups_latest_print_and_names_the_band():
     assert "Commercial (45,420)" in text
     assert "Non-Commercial 25,890" in text
     assert "Non-Reportable 19,530" in text
-    assert f"Commercial {WEEKS}-wk range" in text
+    assert "wk range" not in text and "band:" not in text
     assert readout[0].xref == "x domain" and readout[0].yref == "y domain"
 
 
