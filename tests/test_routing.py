@@ -169,6 +169,7 @@ def test_the_beacon_logs_only_allowlisted_pages():
     allowlist names for it, never the value itself."""
     assert external_page_path('dbmf') == '/dbmf'
     assert external_page_path('orr') == '/orr'
+    assert external_page_path('roundhill') == '/roundhill'
     assert external_page_path('ahlt') == '/ahlt'
     assert external_page_path('surveys') == '/surveys'
     # internals.bluemagicai.com, counted under the old app page's own path.

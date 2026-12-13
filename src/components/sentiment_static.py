@@ -162,12 +162,14 @@ TREND = (("DBMF", "https://dbmf.bluemagicai.com/"),
 #: 2026-11-11.
 SITES = (("ALLW", "https://allw.bluemagicai.com/"),
          ("ORR", "https://orr.bluemagicai.com/"),
+         ("Roundhill", "https://roundhill.bluemagicai.com/"),
          ("Surveys", "https://surveys.bluemagicai.com/"),
          ("Market", "https://internals.bluemagicai.com/"),
          ("ETF", "https://etf.bluemagicai.com/"))
 #: Hover text per entry, and the entry the divider between the funds and the
 #: market-context sites is drawn before.
 SITE_TITLES = {"ALLW": "Risk parity", "ORR": "Equity long/short",
+               "Roundhill": "Roundhill DRAM and CHAT books",
                "Surveys": "Sentiment surveys", "Market": "Market internals",
                "ETF": "ETF flows and positioning"}
 CONTEXT_FROM = "Surveys"

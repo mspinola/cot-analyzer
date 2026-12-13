@@ -82,7 +82,7 @@ EXTRA_PATHS = frozenset({'/favicon.ico', '/_favicon.ico',
 #: Mac by npf's scripts/etf_flows_publish.sh through the same publisher.
 EXTERNAL_PAGES = {'dbmf': '/dbmf', 'orr': '/orr', 'ahlt': '/ahlt', 'surveys': '/surveys',
                   'internals': '/internals', 'allw': '/allw', 'kmlm': '/kmlm',
-                  'trend': '/trend', 'etf': '/etf'}
+                  'trend': '/trend', 'etf': '/etf', 'roundhill': '/roundhill'}
 
 #: A 1x1 transparent GIF, 43 bytes. Answering with a real image rather than a
 #: 204 keeps a plain <img> beacon from logging a broken-image error in the

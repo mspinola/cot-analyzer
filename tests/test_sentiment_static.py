@@ -183,6 +183,7 @@ def test_the_monitor_row_matches_the_fund_pages_and_marks_this_page():
     assert links == [("https://trend.bluemagicai.com/", "Trend following"),
                      ("https://allw.bluemagicai.com/", "ALLW"),
                      ("https://orr.bluemagicai.com/", "ORR"),
+                     ("https://roundhill.bluemagicai.com/", "Roundhill"),
                      ("https://surveys.bluemagicai.com/", "Surveys"),
                      ("https://internals.bluemagicai.com/", "Market"),
                      ("https://etf.bluemagicai.com/", "ETF"),
