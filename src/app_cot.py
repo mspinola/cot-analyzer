@@ -697,6 +697,7 @@ _MONITOR_EXTERNAL_PAGES = (
     ("KMLM Trend Index", "https://kmlm.bluemagicai.com/"),
     ("ORR Book", "https://orr.bluemagicai.com/"),
     ("ALLW All Weather", "https://allw.bluemagicai.com/"),
+    ("Roundhill DRAM and CHAT", "https://roundhill.bluemagicai.com/"),
     ("ETF Positioning", "https://etf.bluemagicai.com/"),
     ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
 )
