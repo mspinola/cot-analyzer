@@ -54,17 +54,11 @@ def layout(**kwargs):
                     dbc.Row([
                         dbc.Col([
                             controls.label("Class", marginBottom="0.5rem"),
-                            dbc.RadioItems(
-                                id='agg_asset_class_selector',
-                                persistence='session',
-                                options=[{'label': c, 'value': c} for c in asset_classes],
+                            controls.asset_class_select(
+                                'agg_asset_class_selector', asset_classes,
                                 value=get_indexer().get_default_asset_class(),
-                                inline=True,
-                                className="mb-3 p-1 rounded text-white",
-                                style={'backgroundColor': 'black', 'border': '1px solid #6c757d'},
-                                labelStyle={'color': 'white', 'marginRight': '10px', 'marginLeft': '0px', 'fontSize': '0.85rem'},
-                                inputStyle={'opacity': '0.6'}
-                            )
+                                className="mb-3 bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '190px'}),
                         ], xs=12, md="auto"),
 
                         dbc.Col([

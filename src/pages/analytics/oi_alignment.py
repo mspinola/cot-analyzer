@@ -194,16 +194,16 @@ def layout(**kwargs):
             dbc.Row([
                 dbc.Col([
                     controls.label("Asset Class"),
-                    dbc.RadioItems(
-                        id='oi_alignment_asset_class_selector',
-                        options=[{'label': c, 'value': c} for c in asset_classes],
+                    # persistence=False: this page's class has never been
+                    # remembered across visits (a ?asset= link or the default
+                    # decides it), and swapping the radio row for a select is not
+                    # the change that should start.
+                    controls.asset_class_select(
+                        'oi_alignment_asset_class_selector', asset_classes,
                         value=get_indexer().get_default_asset_class(),
-                        inline=True,
-                        className="mb-3 p-1 rounded text-white",
-                        style={'backgroundColor': 'black', 'border': '1px solid #6c757d'},
-                        labelStyle={'color': 'white', 'marginRight': '10px', 'marginLeft': '0px', 'fontSize': '0.85rem'},
-                        inputStyle={'opacity': '0.6'}
-                    )
+                        persistence=False,
+                        className="mb-3 bg-dark text-white border-secondary control-mobile-full",
+                        style={'width': '190px'}),
                 ], xs=12, md="auto"),
 
                 dbc.Col([

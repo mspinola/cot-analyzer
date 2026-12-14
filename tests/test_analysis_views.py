@@ -244,3 +244,43 @@ def test_the_model_note_stays_in_flow(monkeypatch):
     assert isinstance(note, html.Div)
     style = note.style or {}
     assert style.get("position") in (None, "static")
+
+
+def _find(node, wanted):
+    if isinstance(node, (list, tuple)):
+        for child in node:
+            hit = _find(child, wanted)
+            if hit is not None:
+                return hit
+        return None
+    if node is None or isinstance(node, str):
+        return None
+    if getattr(node, "id", None) == wanted:
+        return node
+    return _find(getattr(node, "children", None), wanted)
+
+
+def test_the_stacks_asset_class_is_a_single_choice_select(monkeypatch):
+    """One class at a time, so one select rather than a radio row listing every
+    class across the header. Same id, `value` and `options` as the radio it
+    replaced: update_analysis_asset_options reads and writes this id, and a class
+    the old control persisted in the session must still be honoured."""
+    control = _find(_layout(monkeypatch), "analysis_asset_class_selector")
+    assert isinstance(control, dbc.Select)
+    assert [o["value"] for o in control.options] == ["Equities", "Grains", "Metals"]
+    assert control.value == "Equities"
+    assert control.persistence == "session"
+    # A fixed width, so the header does not resize when the class changes, and the
+    # full-width rule the row's other selects follow on a phone.
+    assert control.style["width"].endswith("px")
+    assert "control-mobile-full" in control.className
+
+
+def test_the_class_select_still_drives_the_asset_list(monkeypatch):
+    """The callback is unchanged by the swap: a class in, that class's markets out."""
+    monkeypatch.setattr(analysis, "get_indexer", lambda: _StubIndexer())
+    monkeypatch.setattr(analysis.dash, "ctx",
+                        type("Ctx", (), {"triggered_id": "analysis_asset_class_selector"})())
+    _, options, asset = analysis.update_analysis_asset_options("", "Grains", "Russell")
+    assert [o["value"] for o in options] == ["DOW", "Russell"]
+    assert asset == "Russell"

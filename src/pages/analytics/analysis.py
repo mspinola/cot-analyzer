@@ -138,11 +138,11 @@ def layout(**kwargs):
                     # had room for one. Each view's set is a column of its own
                     # (hidden as a unit by the view callback) holding a nested
                     # Row, so once it is the thing that no longer fits it wraps
-                    # internally rather than overflowing. The g-1 gutters, the
-                    # 6px radio spacing and the 180px selectors are what let the
-                    # stack's set (its nine-class radio is the wide one) land
-                    # beside the shared controls on a 1920px display; at the
-                    # previous g-2 / 10px / 200px it missed by about 60px.
+                    # internally rather than overflowing. The stack's set used
+                    # to be the wide one (an inline radio of every asset class)
+                    # and only just landed beside the shared controls at 1920px;
+                    # with the class as a select it fits on one row from about
+                    # 1440px.
                     dbc.Row([
                         dbc.Col([
                             controls.label("View", marginBottom="0.5rem"),
@@ -198,17 +198,11 @@ def layout(**kwargs):
                              className="col-12 col-md-auto", children=dbc.Row([
                         dbc.Col([
                             controls.label("Asset Class", marginBottom="0.5rem"),
-                            dbc.RadioItems(
-                                id='analysis_asset_class_selector',
-                                persistence='session',
-                                options=[{'label': c, 'value': c} for c in asset_classes],
+                            controls.asset_class_select(
+                                'analysis_asset_class_selector', asset_classes,
                                 value=default_class,
-                                inline=True,
-                                className="p-1 rounded text-white",
-                                style={'backgroundColor': 'black', 'border': '1px solid #6c757d'},
-                                labelStyle={'color': 'white', 'marginRight': '6px', 'marginLeft': '0px', 'fontSize': '0.85rem'},
-                                inputStyle={'opacity': '0.6'}
-                            )
+                                className="bg-dark text-white border-secondary control-mobile-full",
+                                style={'width': '190px'}),
                         ], xs=12, md="auto"),
 
                         dbc.Col([

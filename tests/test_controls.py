@@ -10,6 +10,7 @@ import importlib
 import pathlib
 import sys
 
+import dash_bootstrap_components as dbc
 import pytest
 
 import viz_constants as vc
@@ -282,3 +283,18 @@ def test_a_public_lookback_in_a_link_is_kept(monkeypatch):
     monkeypatch.setattr(controls, "lookback_allowed", lambda: False)
     assert controls.deep_link_params("?lookback=26", dates=WEEKS) == \
         {"global_lookback_store": "26"}
+
+
+def test_asset_class_select_is_one_choice_under_the_pages_own_id():
+    control = controls.asset_class_select("x_class", ["Energies", "Metals"], value="Metals")
+    assert isinstance(control, dbc.Select)
+    assert control.id == "x_class"
+    assert control.options == [{"label": "Energies", "value": "Energies"},
+                               {"label": "Metals", "value": "Metals"}]
+    assert control.value == "Metals"
+    assert control.persistence == "session"
+
+
+def test_asset_class_select_leaves_geometry_to_the_page():
+    control = controls.asset_class_select("x_class", ["Metals"], style={"width": "190px"})
+    assert control.style == {"width": "190px"}
