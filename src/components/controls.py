@@ -125,6 +125,32 @@ def lookback_select(control_id, **overrides):
     ), overrides))
 
 
+# ── Asset class, one at a time ────────────────────────────────────────────────
+
+def asset_class_select(control_id, classes, value=None, **overrides):
+    """One asset class, as a native select. The single-choice twin of
+    `class_filter.control`, for a page that shows one market at a time.
+
+    It replaces an inline radio row that listed every class in the header: ten
+    options and about 700px of width to hold a single answer. A select states that
+    answer and costs the width of the longest class name.
+
+    A native select rather than class_filter's menu with a radio list inside,
+    because picking one closes it, which a menu holding form controls does not do,
+    and because it is the same control as the Asset Selector it sits beside. It
+    carries `value` and `options` like the radio it replaces, under the same id, so
+    the callbacks reading and writing that id are untouched and a class persisted
+    in the session by the old control is still honoured.
+    """
+    return dbc.Select(**_merged(dict(
+        id=control_id,
+        persistence='session',
+        options=[{'label': c, 'value': c} for c in classes],
+        value=value,
+        className="bg-dark text-white border-secondary",
+    ), overrides))
+
+
 def canon_lookback(value):
     """A control value this request may use, else the default. The server-side half of
     the gate: hiding an option is not gating, because every callback answers on the one
