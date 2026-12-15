@@ -626,12 +626,13 @@ def external_page_beacon():
     return routing.PIXEL_GIF, 200, {'Content-Type': 'image/gif'}
 
 
-#: The Views menu: the cross-market boards. Scorecard is login-gated, so its
-#: entry is hidden for a public request (show_private_nav).
+#: The Views menu: the cross-market boards. Scorecard leads. It is login-gated, so
+#: its entry is hidden for a public request (show_private_nav), whose menu then
+#: starts at Heatmap.
 _VIEW_PAGES = (
+    ("Scorecard", "/scorecard"),
     ("Heatmap", "/heatmap"),
     ("Strip", "/strip"),
-    ("Scorecard", "/scorecard"),
 )
 
 # The dropdown pages, as data, so the items and the active-state wiring below
@@ -679,27 +680,32 @@ _ANALYTICS_STATIC_PAGES = (
 #: because they are a different site, and losing this app's state to reach a
 #: holdings table is a poor trade.
 #:
-#: The trend books sit together, their side-by-side summary first (the entry the
-#: monitor pages' header row folds them into), and the long/short equity book after them:
-#: DBMF and AHLT answer the same question off different funds (what is a
-#: managed-futures program positioned in), so reading one after the other is the
-#: comparison; ORR is a different question entirely, and ALLW (Bridgewater's
-#: long-only risk parity book, sized not flipped) another again. ETF flows after the books: a
-#: read of fund share counts across 50 ETFs, not one fund's holdings. Surveys last: not a book but
-#: the published copy of the sentiment page, the same order the monitor pages'
-#: own header row uses, so the menu and the row agree. Market Internals leads,
-#: where it stood when it was a page of this app: the one daily read of the tape.
-_MONITOR_EXTERNAL_PAGES = (
-    ("Market Internals", routing.INTERNALS_URL),
-    ("Trend Following Summary", "https://trend.bluemagicai.com/"),
-    ("DBMF Positioning", "https://dbmf.bluemagicai.com/"),
-    ("AHLT Trend Book", "https://ahlt.bluemagicai.com/"),
-    ("KMLM Trend Index", "https://kmlm.bluemagicai.com/"),
-    ("ORR Book", "https://orr.bluemagicai.com/"),
-    ("ALLW All Weather", "https://allw.bluemagicai.com/"),
-    ("Roundhill Fund Books", "https://roundhill.bluemagicai.com/"),
-    ("ETF Positioning", "https://etf.bluemagicai.com/"),
-    ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
+#: Grouped into sub-menus (2026-12-15), because ten entries in one list hid which
+#: of them answer the same question. Market is the context reads, none of them one
+#: fund's book: the tape, fund share counts across 50 ETFs, and the surveys. The
+#: trend books sit together with their side-by-side summary first, since DBMF, AHLT
+#: and KMLM answer one question off different funds (what is a managed-futures
+#: program positioned in). Other Funds are each a question of their own: ORR is
+#: long/short equity, ALLW Bridgewater's long-only risk parity book (sized, not
+#: flipped), Roundhill a family of thematic funds. The monitor pages' own header row
+#: makes the same split between the trend group, the funds and the context sites.
+_MONITOR_GROUPS = (
+    ("Market", (
+        ("Market Internals", routing.INTERNALS_URL),
+        ("ETF Positioning", "https://etf.bluemagicai.com/"),
+        ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
+    )),
+    ("Trend Followers", (
+        ("Trend Following Summary", "https://trend.bluemagicai.com/"),
+        ("DBMF Positioning", "https://dbmf.bluemagicai.com/"),
+        ("AHLT Trend Book", "https://ahlt.bluemagicai.com/"),
+        ("KMLM Trend Index", "https://kmlm.bluemagicai.com/"),
+    )),
+    ("Other Funds", (
+        ("ORR Book", "https://orr.bluemagicai.com/"),
+        ("ALLW All Weather", "https://allw.bluemagicai.com/"),
+        ("Roundhill Fund Books", "https://roundhill.bluemagicai.com/"),
+    )),
 )
 
 _SYSTEM_PAGES = (
@@ -728,6 +734,22 @@ def _nav_dropdown_item(label, href, external=False, new_tab=False):
         label, href=href, external_link=external,
         target="_blank" if new_tab else None,
         id={'type': 'nav_dropdown_item', 'href': href})
+
+
+def _nav_submenu(label, pages):
+    """A named group of off-origin entries inside a dropdown.
+
+    Bootstrap has no nested dropdown, so the opening is CSS alone (`.nav-submenu` in
+    custom.css): beside the menu on hover or focus where the navbar is a row, and
+    always open, indented under its name, where it is the phone's stacked list.
+    toggle=False keeps a click or tap on the group's name from closing the menu.
+    """
+    return html.Div([
+        dbc.DropdownMenuItem(label, toggle=False, className="nav-submenu-label"),
+        html.Div([_nav_dropdown_item(name, href, external=True, new_tab=True)
+                  for name, href in pages],
+                 className="dropdown-menu nav-submenu-items"),
+    ], className="nav-submenu")
 
 
 navbar = dbc.Navbar(
@@ -791,9 +813,8 @@ navbar = dbc.Navbar(
                     ),
 
                     dbc.DropdownMenu(
-                        children=[_nav_dropdown_item(label, href,
-                                                     external=True, new_tab=True)
-                                  for label, href in _MONITOR_EXTERNAL_PAGES],
+                        children=[_nav_submenu(label, pages)
+                                  for label, pages in _MONITOR_GROUPS],
                         nav=True,
                         in_navbar=True,
                         label="Monitors"

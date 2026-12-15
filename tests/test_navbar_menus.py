@@ -19,24 +19,45 @@ def _items(menu_label):
     return menus[0].children
 
 
-def test_the_monitors_menu_carries_the_tape_read_and_every_fund_book():
-    assert [(i.children, i.href) for i in _items("Monitors")] == [
-        ("Market Internals", "https://internals.bluemagicai.com/"),
-        ("Trend Following Summary", "https://trend.bluemagicai.com/"),
-        ("DBMF Positioning", "https://dbmf.bluemagicai.com/"),
-        ("AHLT Trend Book", "https://ahlt.bluemagicai.com/"),
-        ("KMLM Trend Index", "https://kmlm.bluemagicai.com/"),
-        ("ORR Book", "https://orr.bluemagicai.com/"),
-        ("ALLW All Weather", "https://allw.bluemagicai.com/"),
-        ("Roundhill Fund Books", "https://roundhill.bluemagicai.com/"),
-        ("ETF Positioning", "https://etf.bluemagicai.com/"),
-        ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
-    ]
+def _groups():
+    """Monitors as {sub-menu name: [its link items]}, in menu order."""
+    return {g.children[0].children: g.children[1].children for g in _items("Monitors")}
+
+
+def _monitor_links():
+    return [i for links in _groups().values() for i in links]
+
+
+def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds():
+    assert {name: [(i.children, i.href) for i in links] for name, links in _groups().items()} == {
+        "Market": [
+            ("Market Internals", "https://internals.bluemagicai.com/"),
+            ("ETF Positioning", "https://etf.bluemagicai.com/"),
+            ("Sentiment Surveys", "https://surveys.bluemagicai.com/")],
+        "Trend Followers": [
+            ("Trend Following Summary", "https://trend.bluemagicai.com/"),
+            ("DBMF Positioning", "https://dbmf.bluemagicai.com/"),
+            ("AHLT Trend Book", "https://ahlt.bluemagicai.com/"),
+            ("KMLM Trend Index", "https://kmlm.bluemagicai.com/")],
+        "Other Funds": [
+            ("ORR Book", "https://orr.bluemagicai.com/"),
+            ("ALLW All Weather", "https://allw.bluemagicai.com/"),
+            ("Roundhill Fund Books", "https://roundhill.bluemagicai.com/")],
+    }
+    assert list(_groups()) == ["Market", "Trend Followers", "Other Funds"]
+
+
+def test_a_sub_menu_name_is_not_a_link_and_does_not_close_the_menu():
+    """Without toggle=False a tap on the name, the only way to open it on a tablet,
+    shuts the whole menu."""
+    for group in _items("Monitors"):
+        name = group.children[0]
+        assert name.toggle is False and getattr(name, "href", None) is None
 
 
 def test_the_menu_lists_the_trend_funds_the_header_row_folds_into_one_entry():
     from components import sentiment_static
-    hrefs = [i.href for i in _items("Monitors")]
+    hrefs = [i.href for i in _monitor_links()]
     for _, url in (sentiment_static.TREND_GROUP, *sentiment_static.TREND, *sentiment_static.SITES):
         assert url in hrefs
 
@@ -44,7 +65,7 @@ def test_the_menu_lists_the_trend_funds_the_header_row_folds_into_one_entry():
 def test_an_off_origin_entry_leaves_the_dash_router_alone():
     """Without external_link the click never reaches dbmf.bluemagicai.com: the SPA
     resolves the href itself and renders its page-not-found instead."""
-    for item in _items("Monitors"):
+    for item in _monitor_links():
         off_origin = item.href.startswith("http")
         assert item.external_link is off_origin
         assert (item.target == "_blank") is off_origin
@@ -53,7 +74,7 @@ def test_an_off_origin_entry_leaves_the_dash_router_alone():
 def test_market_internals_is_linked_once_and_only_at_its_own_site():
     """It left the app for internals.bluemagicai.com; an in-app entry would be a
     link to a redirect."""
-    hrefs = [i.href for menu in ("Analytics", "Monitors") for i in _items(menu)]
+    hrefs = [i.href for i in _items("Analytics") + _monitor_links()]
     assert "/internals" not in hrefs
     assert hrefs.count(routing.INTERNALS_URL) == 1
 
@@ -69,7 +90,7 @@ def test_the_old_internals_address_redirects_to_the_site():
 
 def test_the_views_menu_holds_the_boards_and_they_left_the_top_row():
     assert [(i.children, i.href) for i in _items("Views")] == [
-        ("Heatmap", "/heatmap"), ("Strip", "/strip"), ("Scorecard", "/scorecard")]
+        ("Scorecard", "/scorecard"), ("Heatmap", "/heatmap"), ("Strip", "/strip")]
     top = [getattr(c.children, 'href', None) for c in app_cot.navbar.children[2].children.children
            if not hasattr(c, 'label')]
     assert not {"/heatmap", "/strip", "/scorecard"} & set(top)
