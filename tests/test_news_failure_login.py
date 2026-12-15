@@ -65,7 +65,8 @@ def test_the_server_flag_registers_the_page_but_keeps_it_out_of_the_navbar(page)
     import app_cot
     menus = [c for c in app_cot.navbar.children[2].children.children
              if getattr(c, 'label', None) == "Monitors"]
-    hrefs = [i.href for i in menus[0].children]
+    hrefs = [i.href for group in menus[0].children for i in group.children[1].children]
+    assert hrefs
     assert PATH not in hrefs and "/sentiment" not in hrefs
 
 

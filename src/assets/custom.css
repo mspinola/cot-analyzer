@@ -88,6 +88,38 @@
     }
 }
 
+/* Sub-menus inside a navbar dropdown (app_cot._nav_submenu). The stacked phone menu
+   shows every group open, because there is no hover to open one with: the name reads as
+   a heading over its indented links. From md up the links fly out to the LEFT, since
+   the menus sit at the right edge and a right flyout would leave the window. The top
+   offset undoes the menu's own padding so the first link lines up with the name. */
+.nav-submenu { position: relative; }
+.nav-submenu > .nav-submenu-items {
+    display: block;
+    position: static;
+    border: 0;
+    margin: 0;
+    padding: 0 0 0.25rem 0.75rem;
+}
+.nav-submenu > .nav-submenu-label { opacity: 0.7; font-size: 0.85em; }
+@media (min-width: 768px) {
+    .nav-submenu > .nav-submenu-label { opacity: 1; font-size: inherit; }
+    .nav-submenu > .nav-submenu-label::before { content: "\2039"; margin-right: 0.5rem; }
+    .nav-submenu > .nav-submenu-items {
+        display: none;
+        position: absolute;
+        top: calc(-0.5rem - 1px);
+        right: 100%;
+        left: auto;
+        border: 1px solid var(--border-color);
+        padding: 0.5rem 0;
+    }
+    .nav-submenu:hover > .nav-submenu-items,
+    .nav-submenu:focus-within > .nav-submenu-items { display: block; }
+    /* One flyout at a time: a name left focused by a click gives way to the hovered one. */
+    .dropdown-menu:has(> .nav-submenu:hover) > .nav-submenu:not(:hover) > .nav-submenu-items { display: none; }
+}
+
 .theme-modern-web .navbar-custom {
     backdrop-filter: var(--card-backdrop-filter) !important;
     border-bottom: 1px solid var(--border-color) !important;

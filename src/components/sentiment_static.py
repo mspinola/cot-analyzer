@@ -152,7 +152,7 @@ HOME = "https://bluemagicai.com/"
 #: Hand-kept in step with dbmf-tracker's `dbmf_tracker/sites.py`, which draws the same
 #: header on the fund pages and cannot be imported here; its tests/test_site_nav.py pins
 #: that side and names this file. `market_internals_static` draws this row with itself
-#: current, and the app's own Monitors menu (`app_cot._MONITOR_EXTERNAL_PAGES`) follows it.
+#: current, and the app's own Monitors menu (`app_cot._MONITOR_GROUPS`) follows it.
 TREND_GROUP = ("Trend following", "https://trend.bluemagicai.com/")
 #: The group's pages, which the app's Monitors menu lists one by one.
 TREND = (("DBMF", "https://dbmf.bluemagicai.com/"),
