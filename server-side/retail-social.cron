@@ -4,9 +4,10 @@
 #
 # StockTwits every 3 hours (each pass keeps the newest ~90 messages per symbol, and a
 # symbol's stream is a sample, not a census). ApeWisdom once a day at 23:50 ET: its
-# counts are a trailing 24 hours, so one late snapshot a day covers the day. Wednesday 07:00
-# ET (snapshot weeks are dated Wednesday; early so the weekly job has it) writes the week's summary to /root/retail_social;
-# # (A 23:50 ET snapshot is filed under the next UTC day; harmless, the week still has 7.)
+# counts are a trailing 24 hours, so one late snapshot a day covers the day (it is filed
+# under the next UTC date, which is harmless). Wednesday 07:00 ET (snapshot weeks are
+# dated Wednesday; early so the weekly job has it) writes the week's summary to
+# /root/retail_social.
 #
 # Install (merge with the lines already there):
 #     crontab -l 2>/dev/null | cat - /root/trading_workspace/cot-analyzer/server-side/retail-social.cron | crontab -
