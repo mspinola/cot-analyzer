@@ -1,30 +1,30 @@
 """The consensus snapshot: what the average investor and the financial media think this week.
 
-A Monitors page served by this app at /consensus (newest week) and /consensus/<week>
-(an older one). The other monitors read a fund's book or the tape; this one reads the
-crowd: about 40 newsletters, mainstream outlets, YouTube channels, TV shows and retail
-surveys, scored once a week, so the page can say where the herd leans and which leg
-of it is most crowded.
+A monitor site of its own, consensus.bluemagicai.com, published like surveys. and
+internals.: this module renders static HTML, and dbmf-tracker's publish_pages.py pushes it
+to the public consensus-dashboard Pages repo (scripts/publish_consensus.sh, by cron on the
+VPS; docs/consensus-publishing.md). The app's /consensus only 301s there.
+
+The other monitors read a fund's book or the tape; this one reads the crowd: about 40
+newsletters, mainstream outlets, YouTube channels, TV shows and retail surveys, scored
+once a week, so the page can say where the herd leans and which leg of it is most crowded.
 
 **The data is one JSON file per week, in `consensus/` at the repo root**
 (`consensus/YYYY-MM-DD.json`, the week's end date in the name). The snapshot is
-assembled outside this app (reading transcripts, newsletters and survey releases is
-not something a web server should do), and the file is the whole contract between
-that weekly job and this page: a new week is a new file committed to the repo and
-pulled on the VPS, the way `components/bofa_fms.csv` is kept. The page reads the
-directory on each request, so a pull needs no restart. The schema is in
-docs/consensus-publishing.md.
+assembled outside this app, and the file is the whole contract between that weekly job
+and this page: a new week is a new file committed to the repo; the publish job renders
+every week and pushes when anything changed.
 
-What the page computes rather than reads: the agreement chart, the US-stocks chart and
+**The site's files.** `index.html` is the newest week; every older week is
+`week-YYYY-MM-DD.html` beside it. Each page carries a "Week N – date" dropdown over all of
+them (Week 1 the first published), which navigates with a one-line onchange and lists the
+same links in a <noscript> for a reader without script.
+
+What the page computes rather than reads: the agreement chart, the per-source chart and
 the camp heatmap all come from the file's `stances` rows (one per source and asset,
-scored -2 to +2), so the three cannot disagree with each other or with the table of
-counts. Everything else is prose and tables the weekly job wrote, rendered as given.
-
-Server-rendered, like the /weekly pages: tables, CSS bars and one inline grid, no
-plotly and no script beyond the history dropdown's one-line onchange (the dropdown is a
-plain GET form, /consensus?week=<date>, so it works without it). Weeks are numbered
-from the first published one ("Week 1 – Dec 16, 2026"). It wears the monitors' header and colours
-(`sentiment_static.base_css`), so it reads as one of the set.
+scored -2 to +2), so the three cannot disagree with each other. Everything else is prose
+and tables the weekly job wrote, rendered as given. No plotly. It wears the monitors'
+header and colours (`sentiment_static.base_css`, `site_nav`).
 """
 from __future__ import annotations
 
@@ -42,6 +42,8 @@ from components import sentiment_static as ss
 DEFAULT_DIR = Path(__file__).resolve().parent.parent / "consensus"
 WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SCHEMA = 1
+#: This site's name in the monitors row (`sentiment_static.SITES`).
+SITE_NAME = "Consensus"
 
 #: Stance colours: green for the bulls, red for the bears, the monitors' muted grey
 #: for neutral. Chosen to read on the monitors' dark surface at 4.5:1 or better.
@@ -262,18 +264,27 @@ def week_label(week, all_weeks):
     return f"Week {n} – {_pretty(week)}" if n else _pretty(week)
 
 
+def file_name(week, all_weeks):
+    """The week's file on the site: index.html for the newest, week-<date>.html else."""
+    return "index.html" if all_weeks and week == all_weeks[0] else f"week-{week}.html"
+
+
+def _href(week, all_weeks):
+    return "./" if file_name(week, all_weeks) == "index.html" else file_name(week, all_weeks)
+
+
 def _week_nav(week, all_weeks):
-    """The history dropdown, newest first. A plain GET form to /consensus?week=, so it
-    works without script; the one inline onchange only saves the click on Go."""
+    """The history dropdown, newest first."""
     if not all_weeks:
         return ""
     opts = "".join(
-        f'<option value="{w}"{" selected" if w == week else ""}>'
+        f'<option value="{_href(w, all_weeks)}"{" selected" if w == week else ""}>'
         f'{_e(week_label(w, all_weeks))}</option>' for w in all_weeks)
-    return ('<form class="weeks" method="get" action="/consensus">'
-            '<label for="week">Snapshot</label>'
-            f'<select id="week" name="week" onchange="this.form.submit()">{opts}</select>'
-            '<noscript><button type="submit">Go</button></noscript></form>')
+    links = " · ".join(f'<a href="{_href(w, all_weeks)}">{_e(week_label(w, all_weeks))}</a>'
+                       for w in all_weeks)
+    return ('<div class="weeks"><label for="week">Snapshot</label>'
+            f'<select id="week" onchange="location.href=this.value">{opts}</select>'
+            f'<noscript><p>{links}</p></noscript></div>')
 
 
 def _header(doc):
@@ -292,7 +303,7 @@ def render(doc, all_weeks=()):
     """One week's snapshot as a full HTML document."""
     week = doc["week"]
     st = doc.get("stances", [])
-    parts = [ss.site_nav(None), _header(doc), _week_nav(week, list(all_weeks))]
+    parts = [ss.site_nav(SITE_NAME), _header(doc), _week_nav(week, list(all_weeks))]
 
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
                  f'<p>{_e(doc["bottom_line"])}</p></section>')
@@ -386,17 +397,18 @@ def render(doc, all_weeks=()):
             f'<body><main>{"".join(parts)}</main></body></html>')
 
 
-def page(week=None):
-    """The HTML for `week` (None: the newest), or None when there is nothing to show."""
+def write_site(out_dir):
+    """Render every week into `out_dir`. Returns {file name: path}, newest first; empty
+    when there are no weeks, so a caller can refuse to publish nothing."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     all_weeks = weeks()
-    if week is None:
-        if not all_weeks:
-            return None
-        week = all_weeks[0]
-    doc = load(week)
-    if doc is None:
-        return None
-    return render(doc, all_weeks)
+    written = {}
+    for week in all_weeks:
+        path = out_dir / file_name(week, all_weeks)
+        path.write_text(render(load(week), all_weeks), encoding="utf-8", newline="")
+        written[path.name] = path
+    return written
 
 
 CSS = f"""
@@ -422,11 +434,13 @@ li b {{ color: var(--ink); }}
 .camp .more {{ font-size: 0.82rem; margin: 8px 0 0; }}
 .camp .more a {{ color: var(--ticker); text-decoration: none; }}
 .lean {{ font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-left: 6px; }}
-form.weeks {{ display: flex; align-items: center; gap: 8px; font-size: 13px; margin: -4px 0 12px; }}
-form.weeks label {{ color: var(--muted); }}
-form.weeks select, form.weeks button {{ background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+div.weeks {{ display: flex; align-items: center; gap: 8px; font-size: 13px; margin: -4px 0 12px; }}
+div.weeks label {{ color: var(--muted); }}
+div.weeks select {{ background: var(--surface); color: var(--ink); border: 1px solid var(--line);
   border-radius: 6px; padding: 4px 8px; font: inherit; }}
-form.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
+div.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
+div.weeks noscript p {{ margin: 0; }}
+div.weeks a {{ color: var(--ink-2); }}
 /* Agreement: one stacked bar per asset. */
 .agree .ar {{ display: grid; grid-template-columns: 120px 1fr 110px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
 .agree .an {{ color: var(--ink); }}

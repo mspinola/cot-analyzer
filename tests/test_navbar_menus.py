@@ -35,7 +35,7 @@ def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds()
             ("ETF Positioning", "https://etf.bluemagicai.com/"),
             ("Sentiment Surveys", "https://surveys.bluemagicai.com/")],
         "Consensus": [
-            ("Consensus Snapshot", "/consensus")],
+            ("Consensus Snapshot", "https://consensus.bluemagicai.com/")],
         "Trend Followers": [
             ("Trend Following Summary", "https://trend.bluemagicai.com/"),
             ("DBMF Positioning", "https://dbmf.bluemagicai.com/"),
@@ -66,12 +66,10 @@ def test_the_menu_lists_the_trend_funds_the_header_row_folds_into_one_entry():
 
 def test_an_off_origin_entry_leaves_the_dash_router_alone():
     """Without external_link the click never reaches dbmf.bluemagicai.com: the SPA
-    resolves the href itself and renders its page-not-found instead. The one in-app
-    entry, /consensus, is a Flask route the router does not know either, so it is
-    external too, but stays in this tab."""
+    resolves the href itself and renders its page-not-found instead."""
     for item in _monitor_links():
         off_origin = item.href.startswith("http")
-        assert item.external_link is True
+        assert item.external_link is off_origin
         assert (item.target == "_blank") is off_origin
 
 
@@ -98,3 +96,10 @@ def test_the_views_menu_holds_the_boards_and_they_left_the_top_row():
     top = [getattr(c.children, 'href', None) for c in app_cot.navbar.children[2].children.children
            if not hasattr(c, 'label')]
     assert not {"/heatmap", "/strip", "/scorecard"} & set(top)
+
+
+def test_the_short_consensus_address_redirects_to_the_site():
+    assert "/consensus" in routing.EXTRA_PATHS
+    response = app_cot.app.server.test_client().get("/consensus")
+    assert response.status_code == 301
+    assert response.headers["Location"] == "https://consensus.bluemagicai.com/"

@@ -39,6 +39,10 @@ BEACON_PATH = '/seen.gif'
 #: /internals 301s here, and the Monitors menu links it.
 INTERNALS_URL = 'https://internals.bluemagicai.com/'
 
+#: Where the consensus snapshot is published (docs/consensus-publishing.md). /consensus
+#: on this app 301s there, so the short address works.
+CONSENSUS_URL = 'https://consensus.bluemagicai.com/'
+
 #: Real paths belonging to no page: the browser's automatic favicon request, Dash's
 #: own copy of it, the email-link and crawler endpoints (plain Flask routes in
 #: app_cot, which `app.routes` does not list because it only knows Dash's own),
@@ -49,7 +53,7 @@ INTERNALS_URL = 'https://internals.bluemagicai.com/'
 #: has to be admitted HERE or this guard 404s it before the route ever runs,
 #: which turns a working redirect into a dead bookmark.
 EXTRA_PATHS = frozenset({'/favicon.ico', '/_favicon.ico',
-                         '/confirm', '/unsubscribe', '/graphs', '/crowd', '/internals',
+                         '/confirm', '/unsubscribe', '/graphs', '/crowd', '/internals', '/consensus',
                          '/robots.txt', '/sitemap.xml',
                          '/manifest.webmanifest', '/sw.js',
                          BEACON_PATH})
@@ -82,7 +86,8 @@ EXTRA_PATHS = frozenset({'/favicon.ico', '/_favicon.ico',
 #: Mac by npf's scripts/etf_flows_publish.sh through the same publisher.
 EXTERNAL_PAGES = {'dbmf': '/dbmf', 'orr': '/orr', 'ahlt': '/ahlt', 'surveys': '/surveys',
                   'internals': '/internals', 'allw': '/allw', 'kmlm': '/kmlm',
-                  'trend': '/trend', 'etf': '/etf', 'roundhill': '/roundhill'}
+                  'trend': '/trend', 'etf': '/etf', 'roundhill': '/roundhill',
+                  'consensus': '/consensus'}
 
 #: A 1x1 transparent GIF, 43 bytes. Answering with a real image rather than a
 #: 204 keeps a plain <img> beacon from logging a broken-image error in the
@@ -113,10 +118,6 @@ NOINDEX_PATHS = frozenset({'/admin', '/raw_data', '/citpy', '/citpy/view', '/new
 #: /weekly/anything-else must never fall through to the Dash catch-all and come
 #: back as a 200 app shell.
 WEEKLY_RE = re.compile(r'^/weekly(/\d{4}-\d{2}-\d{2})?$')
-
-#: The consensus snapshot (`consensus_page`): /consensus and /consensus/<week>, admitted
-#: in date shape only, as the weekly pages are. The route 404s a week with no file.
-CONSENSUS_RE = re.compile(r'^/consensus(/\d{4}-\d{2}-\d{2})?$')
 
 #: The private timeline dashboard (`timeline_site`): the page and its data files,
 #: in file-name SHAPE only. The route itself decides whether this request may
@@ -187,7 +188,7 @@ def is_known_path(path: str, page_paths, dash_routes) -> bool:
     normalized = _normalize(path)
     if normalized in EXTRA_PATHS:
         return True
-    if WEEKLY_RE.match(normalized) or CONSENSUS_RE.match(normalized):
+    if WEEKLY_RE.match(normalized):
         return True
     if TIMELINE_RE.match(path) or WATCHLIST_RE.match(path):
         return True

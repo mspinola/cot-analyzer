@@ -160,19 +160,22 @@ TREND = (("DBMF", "https://dbmf.bluemagicai.com/"),
          ("AHLT", "https://ahlt.bluemagicai.com/"),
          ("KMLM", "https://kmlm.bluemagicai.com/"))
 #: Row one after the group. Market is the market internals page, a site of its own since
-#: 2026-11-11.
+#: 2026-11-11. Consensus is the weekly consensus snapshot (`consensus_page`), since
+#: 2026-12-16.
 SITES = (("ALLW", "https://allw.bluemagicai.com/"),
          ("ORR", "https://orr.bluemagicai.com/"),
          ("Roundhill", "https://roundhill.bluemagicai.com/"),
          ("Surveys", "https://surveys.bluemagicai.com/"),
          ("Market", "https://internals.bluemagicai.com/"),
-         ("ETF", "https://etf.bluemagicai.com/"))
+         ("ETF", "https://etf.bluemagicai.com/"),
+         ("Consensus", "https://consensus.bluemagicai.com/"))
 #: Hover text per entry, and the entry the divider between the funds and the
 #: market-context sites is drawn before.
 SITE_TITLES = {"ALLW": "Risk parity", "ORR": "Equity long/short",
                "Roundhill": "Roundhill fund books: DRAM, CHAT, LYTE, HUMN, MARS",
                "Surveys": "Sentiment surveys", "Market": "Market internals",
-               "ETF": "ETF flows and positioning"}
+               "ETF": "ETF flows and positioning",
+               "Consensus": "What newsletters, media, YouTube and TV think this week"}
 CONTEXT_FROM = "Surveys"
 CURRENT = "Surveys"
 SOURCES = ("Sources: NAAIM Exposure Index (naaim.org), AAII Sentiment Survey (aaii.com), "

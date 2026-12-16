@@ -65,9 +65,6 @@ else
     FAIL=$((FAIL+1))
 fi
 
-# The consensus snapshot (consensus_page): the newest week's file in consensus/.
-check "consensus snapshot serves"      "$BASE/consensus"   200 "Bottom line"
-
 # The install surface (Add to Home screen on Android needs both).
 check "manifest serves"                "$BASE/manifest.webmanifest" 200 '"display": "standalone"'
 check "service worker serves"          "$BASE/sw.js"       200 "addEventListener('fetch'"

@@ -1,17 +1,18 @@
-# The consensus snapshot page (/consensus)
+# The consensus snapshot site (consensus.bluemagicai.com)
 
-A Monitors page (Monitors → Consensus → Consensus Snapshot) that answers, once a week:
-what do the average investor and the financial media think, and what is driving that
-story? It reads about 40 voices in five camps: newsletters (42 Macro included),
-mainstream media, popular YouTube, TV and podcasts (CNBC Fast Money first), and retail
-surveys and social. Three of them are also called out as fades (Dan Nathan, Anthony
-Pompliano, Gareth Soloway).
+A monitor site (Monitors → Consensus → Consensus Snapshot, and "Consensus" in every
+monitor page's header row) that answers, once a week: what do the average investor and
+the financial media think, and what is driving that story? It reads about 40 voices in
+five camps: newsletters (42 Macro included), mainstream media, popular YouTube, TV and
+podcasts (CNBC Fast Money first), and retail surveys and social. Three of them are also
+called out as fades (Dan Nathan, Anthony Pompliano, Gareth Soloway).
 
-Unlike the other monitors it is not a static site on its own subdomain. It is a Flask
-route of this app (`src/consensus_page.py`), because its input is one small JSON file a
-week and the app's ordinary deploy already carries the repo to the VPS.
+Like surveys. and internals., it is a static site of its own: this repo renders it
+(`src/consensus_page.py`), dbmf-tracker's `deploy/publish_pages.py --key consensus`
+pushes it to the public `mspinola/consensus-dashboard` GitHub Pages repo, and the app's
+`/consensus` 301s there.
 
-## How a week gets onto the page
+## How a week gets onto the site
 
 ```mermaid
 flowchart LR
@@ -23,22 +24,51 @@ flowchart LR
     X[Read and score each source<br/>stance -2..+2 per asset]
   end
   X --> J[consensus/YYYY-MM-DD.json]
-  J --> PR[Pull request]
-  PR -->|merge| M[main]
-  M -->|git pull on the VPS| P["/consensus page<br/>(read per request, no restart)"]
+  J --> PR[Pull request to cot-analyzer]
+  PR -->|merge, git pull on the VPS| V[VPS checkout]
+  V -->|cron :25 hourly<br/>publish_consensus.sh| R[export_consensus_page.py<br/>index.html + week-DATE.html]
+  R -->|publish_pages.py --key consensus| G[consensus-dashboard repo<br/>GitHub Pages]
+  G --> S[consensus.bluemagicai.com]
 ```
 
 1. The weekly job writes `consensus/<week>.json`, where `<week>` is the date the week
-   ends (the snapshot's own date), and opens a pull request with that one file.
-2. The PR's tests render every committed week (`test_the_committed_weeks_render`), so a
-   malformed file fails CI rather than the live page.
-3. After merge, `git pull` on the VPS. The page reads the directory on every request:
-   the newest file is `/consensus`, older ones `/consensus/<week>`, and a dropdown at
-   the top ("Week N – Dec 16, 2026", Week 1 being the first published) reaches every
-   week. Nothing is ever deleted, so the history keeps itself.
+   ends, and opens a pull request with that one file. The PR's tests render every
+   committed week (`test_the_committed_weeks_render`), so a malformed file fails CI.
+2. After merge, `git pull` on the VPS. Within the hour the cron job renders the site and
+   publishes it; run `scripts/publish_consensus.sh` by hand to skip the wait.
+3. The site: `index.html` is the newest week, `week-<date>.html` each older one, and a
+   "Week N – Dec 16, 2026" dropdown on every page (Week 1 the first published) reaches all
+   of them. Every run publishes every week (the publisher force-pushes exactly the files
+   it is given), and old week files are never deleted, so the history keeps itself.
 
-**The repo is public**, so the JSON and the page are both public. Paid sources are
-paraphrased in a line or two, never quoted at length or attached.
+The publish adds what it adds to every monitor: noindex and robots.txt, GoatCounter under
+`/consensus`, and the view beacon `p=consensus` (allowlisted in `routing.EXTERNAL_PAGES`;
+the older-week pages report under their own file names, which the allowlist does not
+know, so only the newest week is counted).
+
+**The repo and the site are public.** Paid sources are paraphrased in a line or two,
+never quoted at length or attached.
+
+## One-time setup
+
+On GitHub: create the PUBLIC repo `mspinola/consensus-dashboard` (empty), then in
+Settings → Pages serve the `main` branch root. The first publish writes the `CNAME`
+(`consensus.bluemagicai.com`, which the DNS record already points at GitHub Pages);
+then tick "Enforce HTTPS" once the certificate is issued.
+
+On the VPS:
+
+    cd /root/trading_workspace
+    git -C cot-analyzer pull --ff-only
+    git -C dbmf-tracker pull --ff-only          # the header row with Consensus in it
+    cd /root && git clone git@github.com:mspinola/consensus-dashboard.git
+    /root/trading_workspace/cot-analyzer/scripts/publish_consensus.sh --dry-run
+    /root/trading_workspace/cot-analyzer/scripts/publish_consensus.sh
+    crontab -l 2>/dev/null | cat - /root/trading_workspace/cot-analyzer/server-side/publish-consensus.cron | crontab -
+    systemctl restart cot-analyzer               # the menu entry, the /consensus redirect, the beacon key
+
+Log: `/var/log/publish_consensus.log`. `export-consensus: no weeks` means `consensus/` is
+empty on the checkout; the published site is left as it was.
 
 ## The file
 
@@ -79,6 +109,11 @@ label in bold.
 `group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,
 `TV and podcasts`, `Retail social` (that is the display order; any other camp name
 is drawn last).
+
+## Previewing a week by hand
+
+    PYTHONPATH=src .venv/bin/python scripts/export_consensus_page.py /tmp/consensus
+    open /tmp/consensus/index.html
 
 ## The first week
 

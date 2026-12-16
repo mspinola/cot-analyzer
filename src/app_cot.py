@@ -285,11 +285,6 @@ def sitemap_xml():
     weeks = weekly_reports.published_weeks()
     extra = ([('/weekly', lastmod)] if weeks else []) + \
         [(f'/weekly/{week}', week) for week in weeks]
-    # The consensus snapshot's index, dated with its newest week (consensus_page).
-    import consensus_page
-    snapshots = consensus_page.weeks()
-    if snapshots:
-        extra.append(('/consensus', snapshots[0]))
     return (routing.sitemap_xml(subscribers.base_url(), paths, lastmod, extra),
             200, {'Content-Type': 'application/xml; charset=utf-8'})
 
@@ -317,29 +312,13 @@ def weekly_report(week):
     return page, 200, {'Content-Type': 'text/html; charset=utf-8'}
 
 
-# The consensus snapshot, a Monitors page drawn by this app (consensus_page): one JSON
-# file per week in consensus/, read on each request, so a new week needs a pull and no
-# restart. The unknown-path guard admits it via routing.CONSENSUS_RE.
-
 @app.server.route('/consensus')
-@app.server.route('/consensus/<week>')
-def consensus_snapshot(week=None):
-    import consensus_page
-    # The history dropdown submits ?week=<date>; send it to the dated address so the
-    # page a reader lands on is the one they can bookmark.
-    picked = request.args.get('week')
-    if week is None and picked:
-        from flask import redirect
-        if picked == (consensus_page.weeks() or [None])[0]:
-            return redirect('/consensus', code=302)
-        if consensus_page.WEEK_RE.match(picked):
-            return redirect(f'/consensus/{picked}', code=302)
-    page = consensus_page.page(week)
-    if page is None:
-        return _link_page("Not published",
-                          "No consensus snapshot is published for this week.",
-                          status=404)
-    return page, 200, {'Content-Type': 'text/html; charset=utf-8'}
+def consensus_redirect():
+    """The short address of the consensus snapshot, which is a static site of its own
+    (consensus.bluemagicai.com, docs/consensus-publishing.md), published by cron like the
+    other monitors. Admitted by routing.EXTRA_PATHS."""
+    from flask import redirect
+    return redirect(routing.CONSENSUS_URL, code=301)
 
 
 @app.server.route('/graphs')
@@ -695,10 +674,10 @@ _ANALYTICS_STATIC_PAGES = (
 #: are doing, as against the weekly CFTC positioning the rest of the app is
 #: built on. They are not under Analytics because Analytics is the COT data cut
 #: several ways, and a managed-futures ETF's holdings table is not that cut.
-#: Every entry but one is off-origin: Market Internals was the last in-app one
-#: until it became a site of its own on 2026-11-11 (first in the list below;
-#: /internals 301s to it). The exception is the consensus snapshot (/consensus,
-#: 2026-12-16), a Flask route of this app's, so it opens in the same tab. The local and login-gated pages (/sentiment, /news-failure) are
+#: Every entry is off-origin now: Market Internals was the last in-app one, and
+#: it is a site of its own since 2026-11-11 (first in the list below; /internals
+#: 301s to it). The consensus snapshot (2026-12-16) is one too, and /consensus
+#: 301s to it the same way. The local and login-gated pages (/sentiment, /news-failure) are
 #: deliberately not listed: they are reached from their own header row once
 #: logged in, not advertised in the menu (2026-12-02).
 
@@ -730,7 +709,7 @@ _MONITOR_GROUPS = (
     # TV and retail surveys, scored weekly (consensus_page). Its own group so later
     # crowd reads (a narrative tracker, a fades page) have somewhere to go.
     ("Consensus", (
-        ("Consensus Snapshot", "/consensus"),
+        ("Consensus Snapshot", routing.CONSENSUS_URL),
     )),
     ("Trend Followers", (
         ("Trend Following Summary", "https://trend.bluemagicai.com/"),
@@ -774,9 +753,7 @@ def _nav_dropdown_item(label, href, external=False, new_tab=False):
 
 
 def _nav_submenu(label, pages):
-    """A named group of entries inside a dropdown, each one the Dash router must
-    leave alone: another origin (opened in a new tab) or one of this app's Flask
-    routes (/consensus, same tab).
+    """A named group of off-origin entries inside a dropdown.
 
     Bootstrap has no nested dropdown, so the opening is CSS alone (`.nav-submenu` in
     custom.css): beside the menu on hover or focus where the navbar is a row, and
@@ -785,8 +762,7 @@ def _nav_submenu(label, pages):
     """
     return html.Div([
         dbc.DropdownMenuItem(label, toggle=False, className="nav-submenu-label"),
-        html.Div([_nav_dropdown_item(name, href, external=True,
-                                     new_tab=href.startswith("http"))
+        html.Div([_nav_dropdown_item(name, href, external=True, new_tab=True)
                   for name, href in pages],
                  className="dropdown-menu nav-submenu-items"),
     ], className="nav-submenu")

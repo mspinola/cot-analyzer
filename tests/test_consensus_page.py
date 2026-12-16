@@ -4,7 +4,6 @@ import json
 import pytest
 
 import consensus_page as cp
-import routing
 
 ROWS = [
     {"source": "A", "group": "Newsletters", "asset": "US equities", "stance": -2, "fade": False},
@@ -71,40 +70,38 @@ def test_a_camp_can_link_out():
     assert 'href="https://surveys.bluemagicai.com/"' in out
 
 
-def test_the_page_is_script_free_and_wears_the_monitors_header():
+def test_the_page_wears_the_monitors_header_with_itself_current():
     out = cp.render(_doc())
-    assert "<script" not in out
     assert 'aria-label="Monitors"' in out
+    assert 'href="https://consensus.bluemagicai.com/" title="' in out
+    assert 'aria-current="page">Consensus</a>' in out
 
 
-def test_the_newest_week_is_the_default_and_the_dropdown_holds_every_week(store):
+def test_the_site_is_index_for_the_newest_week_and_a_file_per_older_one(store, tmp_path):
     assert cp.weeks() == ["2026-12-16", "2026-12-09"]
-    out = cp.page()
-    assert '<option value="2026-12-16" selected>Week 2 – Dec 16, 2026</option>' in out
-    assert '<option value="2026-12-09">Week 1 – Dec 9, 2026</option>' in out
-    assert 'action="/consensus"' in out and 'name="week"' in out
-    assert '<option value="2026-12-09" selected>' in cp.page("2026-12-09")
+    files = cp.write_site(tmp_path / "out")
+    assert list(files) == ["index.html", "week-2026-12-09.html"]
+    newest = files["index.html"].read_text(encoding="utf-8")
+    assert '<option value="./" selected>Week 2 – Dec 16, 2026</option>' in newest
+    assert '<option value="week-2026-12-09.html">Week 1 – Dec 9, 2026</option>' in newest
+    older = files["week-2026-12-09.html"].read_text(encoding="utf-8")
+    assert '<option value="week-2026-12-09.html" selected>' in older
+    assert '<noscript><p><a href="./">' in older  # reachable without script
 
 
-def test_a_missing_or_malformed_week_is_none(store):
-    assert cp.page("2026-01-01") is None
-    assert cp.page("../etc/passwd") is None
-
-
-def test_no_files_means_no_page(tmp_path, monkeypatch):
+def test_no_weeks_writes_nothing(tmp_path, monkeypatch):
     monkeypatch.setenv("CONSENSUS_DIR", str(tmp_path / "missing"))
-    assert cp.weeks() == [] and cp.page() is None
+    assert cp.weeks() == [] and cp.write_site(tmp_path / "out") == {}
 
 
-def test_the_guard_admits_the_page_in_date_shape_only():
-    assert routing.CONSENSUS_RE.match("/consensus")
-    assert routing.CONSENSUS_RE.match("/consensus/2026-12-16")
-    assert not routing.CONSENSUS_RE.match("/consensus/anything")
+def test_a_malformed_week_does_not_load(store):
+    assert cp.load("2026-01-01") is None
+    assert cp.load("../etc/passwd") is None
 
 
 def test_the_committed_weeks_render():
-    """Every file in consensus/ must load and render: a bad commit there is a 500 on the
-    live page, and nothing else checks it."""
+    """Every file in consensus/ must load and render: a bad commit there breaks the
+    publish, and nothing else checks it."""
     weeks = cp.weeks()
     assert weeks, "consensus/ holds no weeks"
     for week in weeks:
@@ -113,13 +110,14 @@ def test_the_committed_weeks_render():
         assert "<table" in cp.render(doc, weeks)
 
 
-def test_the_route_serves_the_newest_week_and_404s_a_missing_one(store):
-    import app_cot
-    client = app_cot.app.server.test_client()
-    ok = client.get("/consensus")
-    assert ok.status_code == 200 and b"Bottom line" in ok.data
-    assert client.get("/consensus/2026-12-09").status_code == 200
-    assert client.get("/consensus/2020-01-03").status_code == 404
-    picked = client.get("/consensus?week=2026-12-09")
-    assert picked.status_code == 302 and picked.headers["Location"].endswith("/consensus/2026-12-09")
-    assert client.get("/consensus?week=2026-12-16").headers["Location"].endswith("/consensus")
+def test_the_export_script_refuses_to_write_nothing(tmp_path, monkeypatch, capsys):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "export_consensus_page",
+        Path(__file__).resolve().parent.parent / "scripts" / "export_consensus_page.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setenv("CONSENSUS_DIR", str(tmp_path / "missing"))
+    assert mod.main([str(tmp_path / "out")]) == 1
+    assert not (tmp_path / "out").exists()
