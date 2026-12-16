@@ -325,6 +325,15 @@ def weekly_report(week):
 @app.server.route('/consensus/<week>')
 def consensus_snapshot(week=None):
     import consensus_page
+    # The history dropdown submits ?week=<date>; send it to the dated address so the
+    # page a reader lands on is the one they can bookmark.
+    picked = request.args.get('week')
+    if week is None and picked:
+        from flask import redirect
+        if picked == (consensus_page.weeks() or [None])[0]:
+            return redirect('/consensus', code=302)
+        if consensus_page.WEEK_RE.match(picked):
+            return redirect(f'/consensus/{picked}', code=302)
     page = consensus_page.page(week)
     if page is None:
         return _link_page("Not published",

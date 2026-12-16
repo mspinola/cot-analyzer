@@ -77,11 +77,13 @@ def test_the_page_is_script_free_and_wears_the_monitors_header():
     assert 'aria-label="Monitors"' in out
 
 
-def test_the_newest_week_is_the_default_and_older_weeks_are_linked(store):
+def test_the_newest_week_is_the_default_and_the_dropdown_holds_every_week(store):
     assert cp.weeks() == ["2026-12-16", "2026-12-09"]
     out = cp.page()
-    assert 'href="/consensus/2026-12-09"' in out
-    assert cp.page("2026-12-09") is not None
+    assert '<option value="2026-12-16" selected>Week 2 – Dec 16, 2026</option>' in out
+    assert '<option value="2026-12-09">Week 1 – Dec 9, 2026</option>' in out
+    assert 'action="/consensus"' in out and 'name="week"' in out
+    assert '<option value="2026-12-09" selected>' in cp.page("2026-12-09")
 
 
 def test_a_missing_or_malformed_week_is_none(store):
@@ -118,3 +120,6 @@ def test_the_route_serves_the_newest_week_and_404s_a_missing_one(store):
     assert ok.status_code == 200 and b"Bottom line" in ok.data
     assert client.get("/consensus/2026-12-09").status_code == 200
     assert client.get("/consensus/2020-01-03").status_code == 404
+    picked = client.get("/consensus?week=2026-12-09")
+    assert picked.status_code == 302 and picked.headers["Location"].endswith("/consensus/2026-12-09")
+    assert client.get("/consensus?week=2026-12-16").headers["Location"].endswith("/consensus")

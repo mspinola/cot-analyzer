@@ -33,8 +33,9 @@ flowchart LR
 2. The PR's tests render every committed week (`test_the_committed_weeks_render`), so a
    malformed file fails CI rather than the live page.
 3. After merge, `git pull` on the VPS. The page reads the directory on every request:
-   the newest file is `/consensus`, older ones `/consensus/<week>`, and a row of week
-   links at the top reaches the last twelve.
+   the newest file is `/consensus`, older ones `/consensus/<week>`, and a dropdown at
+   the top ("Week N – Dec 16, 2026", Week 1 being the first published) reaches every
+   week. Nothing is ever deleted, so the history keeps itself.
 
 **The repo is public**, so the JSON and the page are both public. Paid sources are
 paraphrased in a line or two, never quoted at length or attached.

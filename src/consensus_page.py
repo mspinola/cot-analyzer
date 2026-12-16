@@ -20,8 +20,10 @@ the camp heatmap all come from the file's `stances` rows (one per source and ass
 scored -2 to +2), so the three cannot disagree with each other or with the table of
 counts. Everything else is prose and tables the weekly job wrote, rendered as given.
 
-Server-rendered and script-free, like the /weekly pages: tables, CSS bars and one
-inline grid, no plotly. It wears the monitors' header and colours
+Server-rendered, like the /weekly pages: tables, CSS bars and one inline grid, no
+plotly and no script beyond the history dropdown's one-line onchange (the dropdown is a
+plain GET form, /consensus?week=<date>, so it works without it). Weeks are numbered
+from the first published one ("Week 1 – Dec 16, 2026"). It wears the monitors' header and colours
 (`sentiment_static.base_css`), so it reads as one of the set.
 """
 from __future__ import annotations
@@ -254,15 +256,24 @@ def _pretty(week):
     return f"{d:%b} {d.day}, {d:%Y}"
 
 
+def week_label(week, all_weeks):
+    """'Week N – Dec 16, 2026', N counting from the first published week as 1."""
+    n = len(all_weeks) - list(all_weeks).index(week) if week in all_weeks else None
+    return f"Week {n} – {_pretty(week)}" if n else _pretty(week)
+
+
 def _week_nav(week, all_weeks):
-    if len(all_weeks) < 2:
+    """The history dropdown, newest first. A plain GET form to /consensus?week=, so it
+    works without script; the one inline onchange only saves the click on Go."""
+    if not all_weeks:
         return ""
-    links = []
-    for w in all_weeks[:12]:
-        mark = ' aria-current="page"' if w == week else ""
-        href = "/consensus" if w == all_weeks[0] else f"/consensus/{w}"
-        links.append(f'<a href="{href}"{mark}>{_e(_pretty(w))}</a>')
-    return '<nav class="weeks" aria-label="Weeks">' + "".join(links) + "</nav>"
+    opts = "".join(
+        f'<option value="{w}"{" selected" if w == week else ""}>'
+        f'{_e(week_label(w, all_weeks))}</option>' for w in all_weeks)
+    return ('<form class="weeks" method="get" action="/consensus">'
+            '<label for="week">Snapshot</label>'
+            f'<select id="week" name="week" onchange="this.form.submit()">{opts}</select>'
+            '<noscript><button type="submit">Go</button></noscript></form>')
 
 
 def _header(doc):
@@ -411,9 +422,11 @@ li b {{ color: var(--ink); }}
 .camp .more {{ font-size: 0.82rem; margin: 8px 0 0; }}
 .camp .more a {{ color: var(--ticker); text-decoration: none; }}
 .lean {{ font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-left: 6px; }}
-nav.weeks {{ display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; margin: -4px 0 12px; }}
-nav.weeks a {{ color: var(--ink-2); text-decoration: none; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); }}
-nav.weeks a[aria-current] {{ color: var(--ink); background: var(--surface); font-weight: 600; }}
+form.weeks {{ display: flex; align-items: center; gap: 8px; font-size: 13px; margin: -4px 0 12px; }}
+form.weeks label {{ color: var(--muted); }}
+form.weeks select, form.weeks button {{ background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 8px; font: inherit; }}
+form.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
 /* Agreement: one stacked bar per asset. */
 .agree .ar {{ display: grid; grid-template-columns: 120px 1fr 110px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
 .agree .an {{ color: var(--ink); }}
