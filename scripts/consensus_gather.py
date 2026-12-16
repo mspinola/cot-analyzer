@@ -12,7 +12,7 @@ What it collects, per voice in config/consensus_sources.toml:
 - youtube: the channel's latest uploads inside the week (title, date, link, description)
 - local:   paths of the paid files on the Mac that are new this week (42 Macro, Howell);
            the job reads them itself, nothing is copied
-- retail_social: the VPS collector's Wednesday summary, over ssh
+- retail_social: the VPS collector's weekly summary, over ssh
 
 plus the AAII and NAAIM readings from the marketdata store and the previous week's
 snapshot. Voices with `browser` or `search` entries are listed as to-dos for the job.
@@ -27,7 +27,7 @@ Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public re
 
 Usage, from the repo root:
 
-    .venv/bin/python scripts/consensus_gather.py                 # this week (Wednesday)
+    .venv/bin/python scripts/consensus_gather.py                 # this week (the Sunday on or before today)
     .venv/bin/python scripts/consensus_gather.py --week 2026-12-23 --vps root@my-vps
 
 Environment (flags win): CONSENSUS_VPS (ssh target for the retail summary; unset skips
@@ -81,16 +81,16 @@ YT = "{http://www.youtube.com/xml/schemas/2015}"
 # --- the week -------------------------------------------------------------------
 
 def week_of(day: dt.date) -> dt.date:
-    """The snapshot's week-end date: the Wednesday on or before `day`.
+    """The snapshot's week-end date: the Sunday on or before `day`.
 
-    A catch-up run on Thursday through Tuesday still files under the Wednesday just gone,
+    A catch-up run on Monday through Saturday still files under the Sunday just gone,
     so a late run never invents a new week."""
-    return day - dt.timedelta(days=(day.weekday() - 2) % 7)
+    return day - dt.timedelta(days=(day.weekday() - 6) % 7)
 
 
 def window(week: dt.date) -> tuple[dt.datetime, dt.datetime]:
-    """Thursday 00:00 UTC of the week before through the end of Wednesday, plus a day's
-    grace on each side for time zones and late-dated feeds."""
+    """Monday through the end of the week-end Sunday (UTC), plus a day's grace on each
+    side for time zones and late-dated feeds."""
     start = dt.datetime.combine(week - dt.timedelta(days=7), dt.time(), dt.timezone.utc)
     end = dt.datetime.combine(week + dt.timedelta(days=1), dt.time(23, 59), dt.timezone.utc)
     return start, end
@@ -318,7 +318,7 @@ def previous_week(week: dt.date) -> Path | None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--week", help="week-end Wednesday, YYYY-MM-DD (default: the Wednesday on or before today)")
+    ap.add_argument("--week", help="week-end Sunday, YYYY-MM-DD (default: the Sunday on or before today)")
     ap.add_argument("--out", help="output folder (default: $CONSENSUS_GATHER_OUT/<week>)")
     ap.add_argument("--vps", default=os.environ.get("CONSENSUS_VPS"))
     ap.add_argument("--paid-dir", default=os.environ.get("CONSENSUS_PAID_DIR", "~/Downloads/trading-stuff"))
@@ -327,8 +327,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     week = dt.date.fromisoformat(args.week) if args.week else week_of(dt.date.today())
-    if week.weekday() != 2:
-        print(f"note: {week} is not a Wednesday; using it anyway", file=sys.stderr)
+    if week.weekday() != 6:
+        print(f"note: {week} is not a Sunday; using it anyway", file=sys.stderr)
     start, end = window(week)
     out = Path(args.out or Path(os.environ.get("CONSENSUS_GATHER_OUT", "~/.cache/consensus-weekly")).expanduser()
                / week.isoformat()).expanduser()

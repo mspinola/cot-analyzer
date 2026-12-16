@@ -25,7 +25,7 @@ VOICES = {"A": {"name": "A"}, "B": {"name": "B"}, "F": {"name": "F", "callout": 
 
 
 def _week(tmp_path, **kw):
-    doc = {"schema": 1, "week": "2026-12-23", "bottom_line": "Split.",
+    doc = {"schema": 1, "week": "2026-12-27", "bottom_line": "Split.",
            "stances": [
                {"source": "A", "group": "Newsletters", "asset": "Gold", "stance": -2},
                {"source": "B", "group": "Newsletters", "asset": "Gold", "stance": -1},
@@ -91,7 +91,7 @@ def test_html_and_private_links_are_errors(tmp_path):
 
 def test_a_ragged_table_and_a_misnamed_file_are_errors(tmp_path):
     p = _week(tmp_path, numbers={"columns": ["a", "b"], "rows": [["1"]]})
-    p2 = p.with_name("2026-12-30.json")
+    p2 = p.with_name("2027-01-03.json")
     p.rename(p2)
     errors, _ = check.check(p2, VOICES)
     assert any("1 cells for 2 columns" in e for e in errors)
@@ -116,12 +116,12 @@ def test_every_committed_stance_source_is_in_the_source_list():
 # --- the gatherer ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("day, week", [
-    ("2026-12-16", "2026-12-16"),  # Wednesday: itself
-    ("2026-12-17", "2026-12-16"),  # a Thursday catch-up run files under the week just gone
-    ("2026-12-22", "2026-12-16"),  # Tuesday too
-    ("2026-12-23", "2026-12-23"),
+    ("2026-12-20", "2026-12-20"),  # Sunday: itself
+    ("2026-12-21", "2026-12-20"),  # a Monday catch-up run files under the week just gone
+    ("2026-12-26", "2026-12-20"),  # Saturday too
+    ("2026-12-27", "2026-12-27"),
 ])
-def test_the_week_is_the_wednesday_on_or_before(day, week):
+def test_the_week_is_the_sunday_on_or_before(day, week):
     assert gather.week_of(dt.date.fromisoformat(day)).isoformat() == week
 
 
@@ -140,7 +140,7 @@ ATOM = b"""<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"
 
 
 def test_rss_items_are_parsed_and_windowed():
-    start, end = gather.window(dt.date(2026, 12, 16))
+    start, end = gather.window(dt.date(2026, 12, 20))
     items = gather.in_window(gather.parse_feed(RSS), start, end)
     assert [i["title"] for i in items] == ["Fed hikes"]
     assert items[0]["text"] == "Stay defensive & long the dollar."
@@ -153,7 +153,7 @@ def test_youtube_atom_entries_carry_the_description():
 
 
 def test_a_voice_with_only_browser_reads_is_a_manual_todo(tmp_path):
-    start, end = gather.window(dt.date(2026, 12, 16))
+    start, end = gather.window(dt.date(2026, 12, 20))
     r = gather.gather_voice({"name": "Kobeissi", "group": "Newsletters",
                              "browser": ["https://x.com/KobeissiLetter"]},
                             start, end, tmp_path, {})
@@ -170,7 +170,7 @@ def test_local_files_count_only_when_new_this_week(tmp_path):
     ts = lambda d: dt.datetime(*d, tzinfo=dt.timezone.utc).timestamp()  # noqa: E731
     os.utime(new, (ts((2026, 12, 12)), ts((2026, 12, 12))))
     os.utime(old, (ts((2026, 11, 7)), ts((2026, 11, 7))))
-    start, end = gather.window(dt.date(2026, 12, 16))
+    start, end = gather.window(dt.date(2026, 12, 20))
     r = gather.gather_voice({"name": "42 Macro", "group": "Newsletters", "local": ["42macro_ath"]},
                             start, end, tmp_path, {})
     assert r["local_files"] == [str(new)] and r["status"] == "fetched"
@@ -192,7 +192,7 @@ def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypa
         for h in range(gather.YT_FEED_CAP))
     feed = f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>'.encode()
     monkeypatch.setattr(gather, "fetch", lambda url, timeout=20: feed)
-    start, end = gather.window(dt.date(2026, 12, 16))
+    start, end = gather.window(dt.date(2026, 12, 20))
     r = gather.gather_voice({"name": "Busy", "group": "YouTube",
                              "youtube": ["UC" + "a" * 22]}, start, end, tmp_path, {})
     assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])
