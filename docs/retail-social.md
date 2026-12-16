@@ -1,0 +1,65 @@
+# Retail social collector (Reddit and StockTwits)
+
+Feeds the "Retail social" camp of the weekly consensus snapshot
+([consensus-publishing.md](consensus-publishing.md)) with numbers instead of news
+write-ups about Reddit.
+
+## Why not Reddit's own API
+
+Reddit closed its Data API to new apps: it took no new access requests after
+Oct 31, 2026, starts cutting off unregistered apps on Jan 12, 2027, and ends public access
+in March 2027. Keyless `.json` reads return 403. So this reads two free feeds that need no
+keys:
+
+| Feed | What it gives | Lean? |
+|---|---|---|
+| [ApeWisdom](https://apewisdom.io/) `api/v1.0/filter/<subreddit>/page/<n>` | ticker mentions and upvotes per subreddit, trailing 24 hours | only indirectly: bull vs bear leveraged-ETF mentions |
+| [StockTwits](https://stocktwits.com/) `api/2/streams/symbol/<SYM>.json` | the newest 30 messages per symbol, each optionally tagged Bullish or Bearish by its poster | yes, from the tags |
+
+## Flow
+
+```mermaid
+flowchart LR
+  A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 UTC| DB[(retail_social.sqlite<br/>on the VPS)]
+  B[StockTwits streams<br/>SPY QQQ IWM NVDA SMH SOXL<br/>GLD TLT UUP USO BTC.X IBIT] -->|every 3 hours| DB
+  DB -->|Wednesday 12:00 UTC<br/>summarize| J[/root/retail_social/WEEK.json/]
+  J --> W[Weekly snapshot job<br/>folds it into consensus/WEEK.json]
+```
+
+## What the summary holds
+
+`scripts/retail_social.py summarize --week 2026-12-16` prints one JSON object:
+
+- `stances`: rows ready for the snapshot's `stances` list, `group` "Retail social":
+  - **StockTwits** per asset, from tagged messages. StockTwits leans bullish in an ordinary
+    week (about two thirds of tags), so the score is measured from a net
+    (bull − bear) / tagged of +0.30: within ±0.12 is 0, within ±0.35 is ±1, beyond is ±2.
+    Fewer than 20 tagged messages: no row.
+  - **Reddit** for US equities and AI / semis, from bull-ETF vs bear-ETF mentions (TQQQ,
+    UPRO, SPXL vs SQQQ, SPXU, SPXS; SOXL, NVDL vs SOXS, NVDS). Bull share 85%+ is +2,
+    70%+ is +1, over 50% is 0, over 35% is −1, else −2. Needs 15 mentions and 3 days.
+- `bullets`: the retail box's Reddit lines (where attention went, what is rising, any
+  non-neutral lean).
+- `details`: three tables for the folded Details section (most-mentioned tickers with the
+  change on last week, attention by asset, the lean table).
+- `coverage`, `sources`: days and counts read, and the two source links.
+
+The thresholds are constants at the top of `src/retail_social.py`; the summary shows the
+raw counts next to each call, so a week's scorer can overrule a call that looks wrong.
+
+Limits worth knowing: StockTwits keeps only what each poll sees (about 90 messages per
+symbol per pass), so busy symbols like SPY are sampled, not counted. ApeWisdom's ticker
+matching has false positives on words (ALL, IT, ON, YOU, DTE).
+
+## Setup on the VPS
+
+Stdlib only; the system `python3` runs it. The DB defaults to
+`~/.local/share/consensus/retail_social.sqlite` (`RETAIL_SOCIAL_DB` overrides) and stays
+out of this public repo.
+
+    cd /root/trading_workspace/cot-analyzer && git pull --ff-only
+    python3 scripts/retail_social.py collect          # first pass; check both counts are > 0
+    crontab -l 2>/dev/null | cat - server-side/retail-social.cron | crontab -
+
+Log: `/var/log/retail_social.log`. A `403` line for StockTwits means it is blocking the
+VPS's address; run the collector from the Mac instead (same commands, launchd or cron).

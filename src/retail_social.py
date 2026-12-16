@@ -1,0 +1,344 @@
+"""Retail social collector for the consensus snapshot's "Retail social" camp.
+
+Reddit closed its Data API to new apps (no new access requests after Oct 31, 2026, all
+public access ends March 2027) and keyless ``.json`` reads now return 403, so this reads
+two free feeds that need no keys instead:
+
+* **ApeWisdom** (apewisdom.io) counts ticker mentions and upvotes per subreddit over the
+  trailing 24 hours. Polled once a day, seven snapshots make a week of Reddit attention.
+* **StockTwits** lets posters tag a message Bullish or Bearish. Polling each watched
+  symbol's stream a few times a day and keeping the tags gives a bull/bear lean per asset.
+
+``collect()`` appends to a SQLite file; ``summarize()`` turns one week of it into a dict the
+weekly snapshot job folds into ``consensus/<week>.json`` (stance rows, camp bullets, a
+details table). Stdlib only, so it runs from any python3 on the VPS.
+
+docs/retail-social.md has the setup and the cron lines.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sqlite3
+import time
+import urllib.error
+import urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+USER_AGENT = "consensus-tracker/0.1 (personal research; weekly summary)"
+
+# ApeWisdom filter names (the subreddit as ApeWisdom spells it).
+SUBREDDITS = ["wallstreetbets", "stocks", "investing", "options", "StockMarket"]
+APE_URL = "https://apewisdom.io/api/v1.0/filter/{sub}/page/{page}"
+APE_PAGES = 2  # 100 tickers a page; the long tail is noise
+
+# StockTwits symbol -> consensus asset (the `asset` names the snapshot's stances use).
+ST_SYMBOLS = {
+    "SPY": "US equities", "QQQ": "US equities", "IWM": "US equities",
+    "NVDA": "AI / semis", "SMH": "AI / semis", "SOXL": "AI / semis",
+    "GLD": "Gold", "TLT": "Treasuries", "UUP": "US dollar",
+    "USO": "Oil", "BTC.X": "Bitcoin", "IBIT": "Bitcoin",
+}
+ST_URL = "https://api.stocktwits.com/api/2/streams/symbol/{sym}.json"
+ST_PAGES = 3  # 30 messages a page; unauthenticated limit is about 200 requests an hour
+
+# Reddit tickers -> consensus asset, for "where is Reddit's attention". Unlisted tickers
+# count as single stocks.
+TICKER_ASSET = {
+    **{t: "US equities" for t in ("SPY", "VOO", "QQQ", "IWM", "VTI", "TQQQ", "SQQQ", "UPRO",
+                                   "SPXL", "SPXU", "SPXS", "DIA")},
+    **{t: "AI / semis" for t in ("NVDA", "AMD", "MU", "AVGO", "TSM", "SMH", "SOXX", "SOXL",
+                                  "SOXS", "ASML", "INTC", "MRVL", "ARM", "SMCI", "NVDL",
+                                  "NVDS", "CRWV", "NBIS")},
+    **{t: "Gold" for t in ("GLD", "IAU", "GDX", "GDXJ", "NEM", "AEM", "SLV")},
+    **{t: "Bitcoin" for t in ("IBIT", "MSTR", "BITO", "COIN", "FBTC")},
+    **{t: "Treasuries" for t in ("TLT", "TMF", "TBT", "IEF", "SGOV", "BIL")},
+    **{t: "Oil" for t in ("USO", "XLE", "XOM", "CVX", "OXY")},
+}
+
+# Leveraged ETF pairs: on Reddit, bull-ETF mentions vs bear-ETF mentions is the one lean
+# a mention count carries.
+LEVERED = {
+    "US equities": (("TQQQ", "UPRO", "SPXL"), ("SQQQ", "SPXU", "SPXS")),
+    "AI / semis": (("SOXL", "NVDL"), ("SOXS", "NVDS")),
+}
+LEVERED_MIN = 15  # fewer combined mentions in the week: no call
+
+# StockTwits tags skew bullish (roughly two thirds Bullish in an ordinary week), so the
+# neutral point is a net (bull - bear) / (bull + bear) of about +0.3, not 0.
+ST_NEUTRAL_NET = 0.30
+ST_MIN_TAGGED = 20
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS ape (
+    day TEXT, sub TEXT, ticker TEXT, name TEXT, rank INTEGER,
+    mentions INTEGER, upvotes INTEGER, fetched_at TEXT,
+    PRIMARY KEY (day, sub, ticker)
+);
+CREATE TABLE IF NOT EXISTS st (
+    id INTEGER, symbol TEXT, created_at TEXT, sentiment TEXT,
+    PRIMARY KEY (id, symbol)
+);
+"""
+
+
+# --- fetching ---------------------------------------------------------------------------
+
+def _get_json(url: str, tries: int = 3) -> dict | None:
+    for attempt in range(tries):
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
+                                                   "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 403):
+                print(f"retail_social: {e.code} {url}")
+                return None
+            if attempt == tries - 1:
+                print(f"retail_social: {e.code} {url}, giving up")
+                return None
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            if attempt == tries - 1:
+                print(f"retail_social: {e!r} {url}, giving up")
+                return None
+        time.sleep(5 * (attempt + 1))
+    return None
+
+
+def connect(path: str | Path) -> sqlite3.Connection:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(path))
+    con.executescript(SCHEMA)
+    return con
+
+
+def store_ape(con, day: str, sub: str, results: list[dict], fetched_at: str) -> int:
+    rows = [(day, sub, r["ticker"], r.get("name"), r.get("rank"), int(r.get("mentions") or 0),
+             int(r.get("upvotes") or 0), fetched_at) for r in results if r.get("ticker")]
+    con.executemany("INSERT OR REPLACE INTO ape VALUES (?,?,?,?,?,?,?,?)", rows)
+    return len(rows)
+
+
+def store_st(con, symbol: str, messages: list[dict]) -> int:
+    rows = []
+    for m in messages:
+        sent = ((m.get("entities") or {}).get("sentiment") or {}) or {}
+        rows.append((int(m["id"]), symbol, m.get("created_at"), sent.get("basic")))
+    before = con.total_changes
+    con.executemany("INSERT OR IGNORE INTO st VALUES (?,?,?,?)", rows)
+    return con.total_changes - before
+
+
+def collect(con, now: dt.datetime | None = None, fetch=_get_json,
+            ape: bool = True, stocktwits: bool = True, pause: float = 1.0) -> dict:
+    """One polling pass. ApeWisdom rows are keyed by UTC day, so a later run the same day
+    replaces that day's snapshot; StockTwits messages are kept once by id."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    day, stamp = now.date().isoformat(), now.isoformat(timespec="seconds")
+    counts = {"ape": 0, "st": 0}
+    if ape:
+        for sub in SUBREDDITS:
+            for page in range(1, APE_PAGES + 1):
+                data = fetch(APE_URL.format(sub=sub, page=page))
+                if not data or not data.get("results"):
+                    break
+                counts["ape"] += store_ape(con, day, sub, data["results"], stamp)
+                if page >= int(data.get("pages") or 1):
+                    break
+                time.sleep(pause)
+    if stocktwits:
+        for sym in ST_SYMBOLS:
+            url, max_id = ST_URL.format(sym=sym), None
+            for _ in range(ST_PAGES):
+                data = fetch(url + (f"?max={max_id}" if max_id else ""))
+                msgs = (data or {}).get("messages") or []
+                if not msgs:
+                    break
+                new = store_st(con, sym, msgs)
+                counts["st"] += new
+                if new < len(msgs):  # reached messages an earlier run already kept
+                    break
+                max_id = min(int(m["id"]) for m in msgs) - 1
+                time.sleep(pause)
+    con.commit()
+    return counts
+
+
+# --- weekly summary ---------------------------------------------------------------------
+
+def _window(week_end: dt.date) -> tuple[str, str]:
+    return (week_end - dt.timedelta(days=6)).isoformat(), week_end.isoformat()
+
+
+def reddit_mentions(con, week_end: dt.date) -> dict[str, dict]:
+    """Ticker -> {name, mentions, upvotes, days, subs}: each day's 24h snapshot summed."""
+    lo, hi = _window(week_end)
+    out: dict[str, dict] = {}
+    for day, sub, ticker, name, mentions, upvotes in con.execute(
+            "SELECT day, sub, ticker, name, mentions, upvotes FROM ape "
+            "WHERE day BETWEEN ? AND ?", (lo, hi)):
+        t = out.setdefault(ticker, {"name": name, "mentions": 0, "upvotes": 0,
+                                    "days": set(), "subs": defaultdict(int)})
+        t["mentions"] += mentions
+        t["upvotes"] += upvotes
+        t["days"].add(day)
+        t["subs"][sub] += mentions
+    return out
+
+
+def snapshot_days(con, week_end: dt.date) -> int:
+    lo, hi = _window(week_end)
+    return con.execute("SELECT COUNT(DISTINCT day) FROM ape WHERE day BETWEEN ? AND ?",
+                       (lo, hi)).fetchone()[0]
+
+
+def stocktwits_tags(con, week_end: dt.date) -> dict[str, dict]:
+    """Symbol -> {bull, bear, untagged} for messages posted in the week (UTC)."""
+    lo, hi = _window(week_end)
+    out: dict[str, dict] = {s: {"bull": 0, "bear": 0, "untagged": 0} for s in ST_SYMBOLS}
+    for symbol, sent, n in con.execute(
+            "SELECT symbol, sentiment, COUNT(*) FROM st "
+            "WHERE substr(created_at, 1, 10) BETWEEN ? AND ? GROUP BY symbol, sentiment",
+            (lo, hi)):
+        c = out.setdefault(symbol, {"bull": 0, "bear": 0, "untagged": 0})
+        key = {"Bullish": "bull", "Bearish": "bear"}.get(sent, "untagged")
+        c[key] += n
+    return out
+
+
+def st_stance(bull: int, bear: int) -> int | None:
+    """-2..+2 from tagged counts, measured from StockTwits' usual bullish tilt."""
+    if bull + bear < ST_MIN_TAGGED:
+        return None
+    rel = (bull - bear) / (bull + bear) - ST_NEUTRAL_NET
+    if rel >= 0.35:
+        return 2
+    if rel >= 0.12:
+        return 1
+    if rel > -0.12:
+        return 0
+    if rel > -0.35:
+        return -1
+    return -2
+
+
+def levered_stance(bull: int, bear: int) -> int | None:
+    """-2..+2 from bull-ETF vs bear-ETF mentions; bull ETFs usually dominate 2-3 to 1."""
+    if bull + bear < LEVERED_MIN:
+        return None
+    share = bull / (bull + bear)
+    if share >= 0.85:
+        return 2
+    if share >= 0.70:
+        return 1
+    if share > 0.50:
+        return 0
+    if share > 0.35:
+        return -1
+    return -2
+
+
+LEAN = {2: "Bullish", 1: "Leaning bullish", 0: "Neutral", -1: "Leaning bearish", -2: "Bearish"}
+
+
+def _pct(x: float) -> str:
+    return f"{x:+.0%}" if x else "0%"
+
+
+def summarize(con, week_end: dt.date, top: int = 15) -> dict:
+    """One week as consensus-snapshot fragments. Keys:
+
+    * ``stances``: rows for the snapshot's ``stances`` list (group "Retail social").
+    * ``bullets``: camp bullets for the retail box.
+    * ``details``: tables for the folded "Details" section.
+    * ``coverage``: what was read, for the coverage table and the note.
+    """
+    this = reddit_mentions(con, week_end)
+    prev = reddit_mentions(con, week_end - dt.timedelta(days=7))
+    days = snapshot_days(con, week_end)
+    total = sum(t["mentions"] for t in this.values()) or 1
+
+    ranked = sorted(this.items(), key=lambda kv: -kv[1]["mentions"])
+    top_rows = []
+    for ticker, t in ranked[:top]:
+        before = prev.get(ticker, {}).get("mentions", 0)
+        change = "new" if not before else _pct(t["mentions"] / before - 1)
+        lead_sub = max(t["subs"], key=t["subs"].get)
+        top_rows.append([ticker, t["name"] or "", f"{t['mentions']:,}",
+                         f"{t['mentions'] / total:.1%}", change, f"r/{lead_sub}"])
+
+    rising = []
+    for ticker, t in this.items():
+        before = prev.get(ticker, {}).get("mentions", 0)
+        if t["mentions"] >= 50 and before and t["mentions"] >= 2 * before:
+            rising.append((t["mentions"] / before, ticker, t["mentions"], before))
+    rising.sort(reverse=True)
+
+    by_asset: dict[str, int] = defaultdict(int)
+    for ticker, t in this.items():
+        by_asset[TICKER_ASSET.get(ticker, "Single stocks")] += t["mentions"]
+    asset_rows = [[a, f"{n:,}", f"{n / total:.0%}"]
+                  for a, n in sorted(by_asset.items(), key=lambda kv: -kv[1])]
+
+    stances, lean_rows = [], []
+    for asset, (bulls, bears) in LEVERED.items():
+        b = sum(this.get(t, {}).get("mentions", 0) for t in bulls)
+        s = sum(this.get(t, {}).get("mentions", 0) for t in bears)
+        stance = levered_stance(b, s)
+        lean_rows.append(["Reddit, bull vs bear ETF mentions", asset,
+                          f"{b:,} vs {s:,}", LEAN.get(stance, "Too few")])
+        if stance is not None and days >= 3:
+            stances.append({"source": "Reddit (WSB, r/stocks, r/investing)",
+                            "group": "Retail social", "asset": asset, "stance": stance,
+                            "fade": False})
+
+    tags = stocktwits_tags(con, week_end)
+    per_asset: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for sym, c in tags.items():
+        a = per_asset[ST_SYMBOLS.get(sym, sym)]
+        for i, key in enumerate(("bull", "bear", "untagged")):
+            a[i] += c[key]
+    for asset, (bull, bear, _untagged) in sorted(per_asset.items()):
+        stance = st_stance(bull, bear)
+        share = f"{bull / (bull + bear):.0%} bullish" if bull + bear else "no tags"
+        lean_rows.append(["StockTwits, tagged posts", asset,
+                          f"{bull + bear:,} tagged ({share})", LEAN.get(stance, "Too few")])
+        if stance is not None:
+            stances.append({"source": "StockTwits", "group": "Retail social",
+                            "asset": asset, "stance": stance, "fade": False})
+
+    bullets = []
+    if ranked:
+        names = ", ".join(f"{t} {d['mentions'] / total:.0%}" for t, d in ranked[:5])
+        bullets.append(f"Reddit attention: the top five tickers took {names} of "
+                       f"{total:,} mentions across {len(SUBREDDITS)} subreddits.")
+    if rising:
+        bullets.append("Rising on Reddit: " + ", ".join(
+            f"{t} ({n:,}, from {b:,})" for _, t, n, b in rising[:5]) + ".")
+    for row in lean_rows:
+        if row[3] not in ("Too few", "Neutral") and row[1] in ("US equities", "AI / semis"):
+            bullets.append(f"{row[0].split(',')[0]} on {row[1]}: {row[3].lower()} "
+                           f"({row[2]}).")
+
+    details = [
+        {"title": "Reddit: most-mentioned tickers",
+         "columns": ["Ticker", "Name", "Mentions", "Share", "vs last week", "Most in"],
+         "rows": top_rows},
+        {"title": "Reddit: attention by asset", "columns": ["Asset", "Mentions", "Share"],
+         "rows": asset_rows},
+        {"title": "Retail social lean", "columns": ["Read", "Asset", "Count", "Lean"],
+         "rows": lean_rows},
+    ]
+    return {
+        "week": week_end.isoformat(),
+        "stances": stances,
+        "bullets": bullets,
+        "details": details,
+        "coverage": {"reddit_days": days, "reddit_mentions": total if this else 0,
+                     "stocktwits_tagged": sum(c["bull"] + c["bear"] for c in tags.values()),
+                     "subreddits": SUBREDDITS, "stocktwits_symbols": list(ST_SYMBOLS)},
+        "sources": [{"label": "ApeWisdom (Reddit ticker mentions)", "url": "https://apewisdom.io/"},
+                    {"label": "StockTwits", "url": "https://stocktwits.com/"}],
+    }
