@@ -15,6 +15,9 @@ Errors (exit 1)
 - a scoreboard camp cell whose written call points the other way from that camp's
   average score (written "bullish" over a mean of -0.5 or lower, or the reverse): the
   page tints the cell by the mean, so the words and the colour would disagree
+- a scoreboard agreement level (High / Medium / Low) that is not the one the stance rows
+  give, on an asset with five or more sources
+- malformed `beside` tiles or `source_links`
 - the page does not render
 
 Warnings
@@ -22,6 +25,8 @@ Warnings
 - a stance row that still carries the retired `fade` key
 - a written "neutral" camp cell over a mean of ±1.25 or more
 - a consensus call on the opposite side of the agreement chart's majority
+- a scored asset with no scoreboard row, High or Medium agreement written on fewer than
+  five sources, a week with no `beside` tiles
 - a week that is not a Sunday (weeks before 2026-12-20 ended on Wednesday), an empty camp, fewer than 30 sources scored
 
 Usage, from the repo root:
@@ -190,6 +195,17 @@ def check(path: Path, voices: dict | None = None) -> tuple[list[str], list[str]]
                 elif side == 0 and abs(mean) >= 1.25:
                     warnings.append(f"scoreboard {asset} / {col}: written {row[i]!r} but the "
                                     f"camp's mean is {mean:+.1f}")
+            if "Agreement" in cols and asset in majority:
+                n = sum(majority[asset])
+                share = max(majority[asset]) / n
+                want = "High" if share >= 0.70 else "Medium" if share >= 0.55 else "Low"
+                got = str(row[cols.index("Agreement")]).strip()
+                if n >= 5 and got in ("High", "Medium", "Low") and got != want:
+                    errors.append(f"scoreboard {asset}: agreement written {got!r} but "
+                                  f"{round(100 * share)}% of {n} sources is {want}")
+                if n < 5 and got in ("High", "Medium"):
+                    warnings.append(f"scoreboard {asset}: agreement {got!r} on only {n} "
+                                    "sources; write it as thin")
             if "Consensus call" in cols and asset in majority:
                 side = written_side(row[cols.index("Consensus call")])
                 bull, _, bear = majority[asset]
@@ -197,6 +213,23 @@ def check(path: Path, voices: dict | None = None) -> tuple[list[str], list[str]]
                     warnings.append(f"scoreboard {asset}: consensus call "
                                     f"{row[cols.index('Consensus call')]!r} but the rows are "
                                     f"{bull} bullish to {bear} bearish")
+
+    # every scored asset is written up, and the side-by-side tiles are well formed
+    if isinstance(sb, dict) and sb.get("row_assets"):
+        for asset in sorted({r.get("asset") for r in stances} - set(sb["row_assets"])):
+            warnings.append(f"scoreboard: {asset} is scored but has no written row")
+    beside = doc.get("beside")
+    if beside is not None:
+        tiles = beside.get("tiles") if isinstance(beside, dict) else None
+        if not isinstance(tiles, list) or not all(
+                isinstance(t, dict) and t.get("name") and t.get("read") for t in tiles):
+            errors.append("beside.tiles must be a list of {name, read, note}")
+    elif stances:
+        warnings.append("no `beside` tiles (retail surveys, Wall Street targets)")
+    links = doc.get("source_links")
+    if links is not None and not (isinstance(links, dict) and all(
+            isinstance(u, str) and u.startswith("https://") for u in links.values())):
+        errors.append("source_links must map source names to https URLs")
 
     # it renders
     if not errors:

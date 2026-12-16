@@ -119,7 +119,14 @@ One `stances` row per source per asset it **addressed this week**:
 | −1 | leans bearish | "cautious", "trim", "hedge", "underweight", "rally to sell" |
 | −2 | clear bearish call or position | "sell", "short", "crash", "bubble", owns puts |
 
-- Silence is not 0: no row for an asset the voice did not discuss.
+- Silence is not 0: no row for an asset the voice did not discuss. A news headline with
+  no opinion is silence too; 0 is for a voice that weighed the asset and came out balanced.
+- A disclosed position sets the score: owning puts or a short is −2, owning calls or the
+  asset outright is +2, whatever the tone of the talk.
+- A panel show (Fast Money, Halftime) is scored on what most of the panel said. One
+  panelist's view is not the show's: no row.
+- **Nobody is counted twice.** Dan Nathan is scored once, under RiskReversal; the Fast
+  Money row reflects the other panelists.
 - Positions beat words (Nathan's disclosures, final trades, 42 Macro's KISS weights).
 - Fed policy is not an asset row; it goes in drivers and the scoreboard's Fed line.
 - Assets, spelled exactly, so weeks compare: `US equities`, `AI / semis`, `Defensives`,
@@ -154,16 +161,30 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
   reacting); its `intro` says what changed since last week.
+- `beside`: the reads that are NOT in the score, shown beside the headline (Matt's call,
+  Dec 16: beside it, never inside it). `{intro, tiles: [{name, read, note}], note}`. The
+  page adds the first tile itself (media and commentary on US equities, from the stance
+  rows). Write three more: **retail surveys** (AAII bulls, bears, spread against its
+  long-run average of about +6.5), **active managers** (NAAIM exposure and its change)
+  and **Wall Street targets** (the average strategist S&P target against the index, from
+  a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
+  is coloured. The `note` under the tiles says what the gap between them means. These are
+  never stance rows.
 - `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
 - `stances`, then `agreement_note` when one camp dominates the row count.
-- `scoreboard`: one row per asset with `row_assets` and `camp_groups` filled in. **Each
+- `scoreboard`: one row per **every** scored asset with `row_assets` and `camp_groups`
+  filled in. `Agreement` is High at 70% or more on one side, Medium from 55%, Low under
+  it (then the call is "Split"); with fewer than five sources write "Thin (N sources)". **Each
   camp cell's words must match that camp's average score** (the page tints the cell by
   the average; the checker fails a contradiction).
 - `camps`: one box per camp; Fast Money gets a trader table; the retail box uses the
   summary's bullets and links surveys.bluemagicai.com.
 - `fades`: intro, table (source, their lean this week, fade says), bullets; say which fade
   is new information and which just agrees with the herd.
-- `numbers`, `catalysts` (next week's dated events), `details` (voices table, Fast Money
+- `source_links`: `{source: url}` for every scored source, copied from each voice's `url`
+  in the source list; the page links the "Every score, by source" table with it.
+- `numbers` (same-day closes where possible, each with its date), `catalysts` (dated
+  events AFTER the week's end only), `details` (voices table, Fast Money
   final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
   retail summary's tables, and "What moved since last week": sources and camp averages
   that changed by a point or more), `coverage` (read / stale / not covered per camp, and a

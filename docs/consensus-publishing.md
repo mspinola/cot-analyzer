@@ -119,6 +119,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `week` | `"2026-12-16"`, equal to the file name | the archive link |
 | `period`, `built_from` | text | header, right side |
 | `bottom_line` | text | first card |
+| `beside` | `{intro, tiles: [{name, read, note}], note}` | "What they say and what investors do": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets). Beside the headline, never in the score |
 | `drivers` | `{intro, table}` | "What's driving the story" |
 | `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2 | three charts, below |
@@ -130,6 +131,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `numbers` | table | key numbers |
 | `catalysts` | list of text | next week's catalysts |
 | `details` | list of tables with `title` | folded supporting tables |
+| `source_links` | `{source: url}` | links the names in the computed "Every score, by source" fold, first under Details |
 | `coverage` | table, optional `note` | which voices were read |
 | `sources` | list of `{label, url?}` | footer |
 
@@ -140,10 +142,13 @@ label in bold.
 **What the page computes** from `stances`, so the charts and the scoreboard always agree:
 
 - *How much the herd agrees*: per asset, bull / neutral / bear counts as a stacked bar
-  and the majority side's share. Every source counts at its own stated view.
+  and the majority side's share. Under 55% on one side reads "Split"; an asset with fewer
+  than five sources is greyed and listed last. Every source counts at its own stated view.
 - *Who is bullish on* `focus_asset`: one bar per source from the centre line, grouped
   by camp.
-- *Scoreboard camp cells*: the mean stance per asset and camp tints each written call,
+- *Every score, by source*: one row per source with each asset's score, so any call on
+  the page can be checked.
+- *Scoreboard camp cells* (tinted only from three sources): the mean stance per asset and camp tints each written call,
   with the score and source count under it (this replaced a separate heatmap, 2026-12-16).
 
 `group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,

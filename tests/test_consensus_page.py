@@ -35,7 +35,57 @@ def test_agreement_counts_each_side_and_names_the_majority():
     by = {a["asset"]: a for a in cp.agreement(ROWS)}
     eq = by["US equities"]
     assert (eq["n"], eq["bull"], eq["neutral"], eq["bear"]) == (4, 1, 1, 2)
-    assert eq["majority"] == "Bearish" and eq["share"] == 0.5
+    assert eq["share"] == 0.5
+    assert eq["majority"] == "Split"      # half is under the 55% line, so no side is named
+    assert eq["thin"]                     # four sources
+
+
+def _rows(asset, *stances, group="Newsletters"):
+    return [{"source": f"{asset}{i}", "group": group, "asset": asset, "stance": s}
+            for i, s in enumerate(stances)]
+
+
+def test_a_clear_majority_is_named_and_thin_assets_go_last():
+    rows = _rows("Stocks", -1, -1, -2, -1, 0, 1) + _rows("Credit", -2, -2)
+    out = cp.agreement(rows)
+    assert [(a["asset"], a["majority"], a["thin"]) for a in out] == [
+        ("Stocks", "Bearish", False), ("Credit", "Bearish", True)]
+    chart = cp._agreement_chart(rows)
+    assert 'class="ar thin"' in chart and "few sources" in chart
+
+
+def test_a_camp_cell_is_tinted_only_from_three_sources():
+    sb = {"columns": ["Asset", "Newsletters"], "rows": [["Stocks", "Bearish"], ["Credit", "Bearish"]],
+          "row_assets": ["Stocks", "Credit"], "camp_groups": {"Newsletters": "Newsletters"}}
+    out = cp._scoreboard(sb, _rows("Stocks", -1, -1, -2) + _rows("Credit", -2, -2))
+    assert out.count("background:rgba") == 1 and "-2.0 · 2 src" in out
+
+
+def test_a_neutral_score_prints_zero_not_plus_zero():
+    out = cp._diverging_chart(_rows("Stocks", 0, 1), "Stocks")
+    assert ">0</span>" in out and "+0" not in out and "+1" in out
+
+
+def test_the_beside_tiles_sit_next_to_the_computed_media_read():
+    rows = _rows("US equities", -1, -1, -2, -1, 0, 1)
+    out = cp.render(_doc(stances=rows, beside={"tiles": [
+        {"name": "Wall Street targets", "read": "Bullish", "note": "8,590 <avg>"}]}))
+    assert "Media and commentary on US equities" in out
+    assert "4 bearish of 6 scored voices" in out
+    assert 'class="tr pos">Bullish' in out and "8,590 &lt;avg&gt;" in out
+
+
+def test_every_score_is_listed_by_source_with_its_link():
+    out = cp.render(_doc(source_links={"A": "https://a.example/"}, details=[
+        {"title": "T", "columns": ["x"], "rows": [["1"]]}]))
+    assert "Every score, by source" in out
+    assert '<a href="https://a.example/" rel="noopener">A</a>' in out
+    assert "US equities -2" in out and "Gold +1" in out
+
+
+def test_table_cells_carry_their_column_name_for_the_phone_layout():
+    out = cp._table({"columns": ["Asset", "Why"], "rows": [["Gold", "Fed"]]})
+    assert 'data-l="Why">Fed<' in out
 
 
 def test_a_tie_is_a_split_not_a_side():
@@ -44,7 +94,7 @@ def test_a_tie_is_a_split_not_a_side():
 
 def test_agreement_is_sorted_from_most_to_least():
     shares = [a["share"] for a in cp.agreement(ROWS)]
-    assert shares == sorted(shares, reverse=True)
+    assert shares == sorted(shares, reverse=True)   # both thin, so by share
 
 
 def test_camp_means_average_within_a_camp():
