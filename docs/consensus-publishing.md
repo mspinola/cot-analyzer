@@ -33,7 +33,7 @@ flowchart LR
 ```
 
 Reddit and StockTwits numbers for the retail social camp come from a collector on the VPS
-([retail-social.md](retail-social.md)); its weekly summary has stance rows, bullets and
+([retail-social.md](retail-social.md)); its Sunday summary has stance rows, bullets and
 Details tables ready to fold into the week's file.
 
 1. The weekly job writes `consensus/<week>.json`, where `<week>` is the date the week
