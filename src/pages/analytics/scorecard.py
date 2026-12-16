@@ -54,7 +54,6 @@ readable), which is what the exported PNG needs and what changes week to week.
 """
 
 import functools
-from datetime import datetime
 
 import cotmetrics.constants as const
 import cotmetrics.models as models
@@ -73,6 +72,7 @@ import viz_constants as vc
 from components import class_filter, config_fold, controls, help_fold
 from components.plot_colors import grid_colors
 from components.strip_traces import LEG_COLUMNS, LEG_PALETTE_SLOT, SETUP_COLUMN
+from release_week import pretty_day
 
 #: The net-positions row's legs, Commercials first because that is the one the row
 #: draws, and the frame keys they are read into. All three are read, whatever the
@@ -335,17 +335,14 @@ def caption(report_date, model, skipped):
     they used to be here, which made the caption three lines of italic that every
     visit scrolled past before the first card.
     """
-    try:
-        pretty = datetime.strptime(report_date, '%Y-%m-%d').strftime('%B %d, %Y')
-    except (TypeError, ValueError):
-        pretty = "an unknown date"
+    pretty = pretty_day(report_date)
     basis = ("net contracts" if model.basis == const.BASIS_RAW
              else "net position as a share of open interest")
     dropped = ""
     if skipped:
         dropped = (f" {len(skipped)} market(s) have no reading this week and are "
                    f"not shown: {', '.join(sorted(skipped))}.")
-    return (f"Positioning as of Tuesday {pretty}, measured as {basis} "
+    return (f"Positioning as of {pretty}, measured as {basis} "
             f"({model.title}'s basis).{dropped}")
 
 

@@ -50,7 +50,9 @@ FULL_HISTORY_MIN_WEEKS = 104
 
 # The board's weekday. COT positioning is as of Tuesday, so that is the close each
 # ratio is read at; the bin runs Wednesday to Tuesday and takes the last close in it,
-# which is Monday's on a Tuesday holiday.
+# which is Monday's on a Tuesday holiday. Weekly reports describe a Wednesday from
+# 2026-12-16 on; the bin stays on Tuesday so one ratio's history has one cadence, and
+# the board then reads the last bin before its date, one session earlier.
 WEEK_ANCHOR = "W-TUE"
 
 

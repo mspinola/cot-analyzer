@@ -22,7 +22,6 @@ letting the page imply a uniform basis it does not have.
 """
 
 import functools
-from datetime import datetime
 
 import cotmetrics.constants as const
 import cotmetrics.models as models
@@ -40,6 +39,7 @@ import viz_config
 import viz_constants as vc
 from components import class_filter, controls
 from components.plot_colors import grid_colors
+from release_week import pretty_day
 
 dash.register_page(
     __name__, path='/strip',
@@ -220,10 +220,7 @@ def caption(report_date, lookback, model, skipped, hidden=0,
     that names the marks answers the last two once a reader looks at it; saying it in
     words is what stops them having to.
     """
-    try:
-        pretty = datetime.strptime(report_date, '%Y-%m-%d').strftime('%B %d, %Y')
-    except (TypeError, ValueError):
-        pretty = "an unknown date"
+    pretty = pretty_day(report_date)
     if lookback in ("26", "52"):
         window = f"a uniform {lookback}-week window"
     elif lookback == "CMR":
@@ -287,13 +284,13 @@ def caption(report_date, lookback, model, skipped, hidden=0,
         money = ""
     if not verdicts:
         return (
-            f"Positioning as of Tuesday {pretty}, in net contracts, measured over "
+            f"Positioning as of {pretty}, in net contracts, measured over "
             f"{window}. The lollipop is the COMMERCIAL positioning index, 0-100 — the "
             f"stem hangs from neutral (50), so length is distance from neutral; hover "
             f"any head for the exact figures, or click it to open the market's detail "
             f"page. {tick_note}{money}{dropped}")
     return (
-        f"Positioning as of Tuesday {pretty}, gated on {model.title}, measured over "
+        f"Positioning as of {pretty}, gated on {model.title}, measured over "
         f"{window}. The lollipop is the COMMERCIAL positioning index, 0-100 — the stem "
         f"hangs from neutral (50), so length is distance from neutral; hover any head "
         f"for the exact figures, or click it to open the market's detail page. "

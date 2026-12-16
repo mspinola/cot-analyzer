@@ -9,7 +9,6 @@ size buys a reader nothing and costs a silent dead callback for every one
 missed.
 """
 
-from datetime import datetime
 from functools import lru_cache
 
 import cotmetrics.constants as const
@@ -26,6 +25,7 @@ import components.signal_cards as signal_cards
 import viz_config
 import viz_constants as vc
 from components import class_filter, controls
+from release_week import pretty_day
 
 skeleton_loader = html.Div([
     dbc.Row([
@@ -180,7 +180,7 @@ def layout(**kwargs):
             # words. Between the navbar, that card and the control row below, a
             # reader spent the whole first screen on chrome before reaching a
             # setup. The one thing the card said that the navbar does not -- that
-            # the snapshot is Tuesday's close, not today's -- now rides in the
+            # the snapshot is the report day's close, not today's -- now rides in the
             # control row as a caption, where it sits beside the controls that
             # scope it rather than in a band of its own.
             dbc.Row([
@@ -231,7 +231,7 @@ def layout(**kwargs):
                                     # The label row carries the snapshot caption on its
                                     # right, in the whitespace this column already had.
                                     # It is what the deleted hero card was actually for:
-                                    # the reader has to know these readings are Tuesday's
+                                    # the reader has to know these readings are the report day's
                                     # close and not today's, and the navbar's release
                                     # badge does not say that. Costing it zero height is
                                     # the point -- as its own band it was a third header
@@ -239,8 +239,7 @@ def layout(**kwargs):
                                     html.Div([
                                         html.Label("Signal Filters", style={**vc.label_style, "fontSize": "0.8rem", "textTransform": "uppercase", "marginBottom": 0}),
                                         html.Span(
-                                            f"COT snapshot \u00b7 Tuesday close, "
-                                            f"{datetime.strptime(get_indexer().get_available_dates()[0], '%Y-%m-%d').strftime('%B %d, %Y') if get_indexer().get_available_dates() else 'date unknown'}",
+                                            f"COT snapshot \u00b7 close of {pretty_day(next(iter(get_indexer().get_available_dates()), None))}",
                                             style={"color": vc.TEXT_COLOR, "fontSize": "0.72rem"},
                                         ),
                                     ], className="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1"),

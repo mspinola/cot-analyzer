@@ -44,6 +44,7 @@ from cotmetrics.indexer import get_indexer
 from cotmetrics.reports import generate_matrix_html, get_matrix_data
 
 import subscribers
+from release_week import pretty_day
 
 #: How many trailing releases are published. Two years: enough for a reader
 #: walking history and for crawlers to see a steady weekly cadence.
@@ -226,7 +227,7 @@ def _rendered(week, newest_date):
 
     body = f"""<h1>COT Signal Matrix &#8212; week of {pretty}</h1>
 <p class="sub">Commitments of Traders positioning for {len(df)} futures
-markets as reported by the CFTC for Tuesday {pretty}: Commercial, Non-Commercial
+markets as reported by the CFTC for {pretty_day(week, week)}: Commercial, Non-Commercial
 and Non-Reportable positioning indexes over 52 weeks, index momentum, WILLCO,
 sentiment and open-interest readings.</p>
 <p class="sub">{_extremes_summary(df)}</p>

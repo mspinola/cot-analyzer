@@ -10,6 +10,7 @@ Anything that means "a new week exists" must therefore ask the index, not the st
 The weekly email used the store's date, which would have mailed last week's board a
 second time on every mid-week release.
 """
+from datetime import datetime
 
 
 def charted_week(store_date, dates):
@@ -31,3 +32,16 @@ def badge_text(store_date, week):
     if week and store_date > week:
         return f"CFTC Data Release: {week} (mid-week {store_date})"
     return f"CFTC Data Release: {store_date}"
+
+
+def pretty_day(report_date, unknown="an unknown date"):
+    """A report date in words with its weekday: "Wednesday December 16, 2026".
+
+    The weekday is read from the date, never written into a caption. A weekly report
+    described a Tuesday until 2026-12-08 and describes a Wednesday since, the Target
+    Date control can pick either, and a few holiday weeks were always Mondays.
+    """
+    try:
+        return datetime.strptime(report_date, "%Y-%m-%d").strftime("%A %B %d, %Y")
+    except (TypeError, ValueError):
+        return unknown
