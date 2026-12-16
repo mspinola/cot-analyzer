@@ -30,6 +30,9 @@ the VPS cron publishes merged weeks to consensus.bluemagicai.com within the hour
 
 ## 0. Should this run at all?
 
+`PY` below is the repo's venv Python. A worktree has no `.venv` of its own, so use the main
+checkout's: `PY="$(git rev-parse --path-format=absolute --git-common-dir)/../.venv/bin/python"`.
+
 1. `WEEK` = today if today is Wednesday, else the most recent Wednesday
    (`scripts/consensus_gather.py` prints the one it uses).
 2. `git fetch origin`. Stop and report (no new work) if `consensus/$WEEK.json` is already on
@@ -37,6 +40,9 @@ the VPS cron publishes merged weeks to consensus.bluemagicai.com within the hour
    run opened its PR; say so and link it).
 3. If today is past the following Tuesday (more than six days late), stop and report:
    the week has passed and a snapshot built now would describe the wrong week.
+4. **Redo** (only when Matt asks to rebuild a week that is already on main): skip 1 and 2,
+   use the branch `consensus/week-$WEEK-redo`, replace the file, and say in the PR that it
+   replaces the published week.
 
 ## 1. Branch
 
@@ -47,7 +53,7 @@ checkout is dirty and not a worktree, use `git worktree add`).
 ## 2. Gather (mechanical)
 
 ```bash
-CONSENSUS_VPS=root@bluemagicai.com .venv/bin/python scripts/consensus_gather.py --week $WEEK
+CONSENSUS_VPS=root@bluemagicai.com $PY scripts/consensus_gather.py --week $WEEK
 ```
 
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
@@ -62,7 +68,7 @@ tab for the start of the week.
 
 ## 3. Read (judgement)
 
-Work down `INDEX.md`, camp by camp. Budget roughly 90 minutes in all; breadth beats depth.
+Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run took about 15. Breadth beats depth.
 
 - **Feed items**: read the titles and excerpts; open the two or three posts per voice that
   carry a market call.
@@ -80,13 +86,20 @@ Work down `INDEX.md`, camp by camp. Budget roughly 90 minutes in all; breadth be
     voices especially) and a Details table of CNBC picks by asset.
   - *Dan Nathan*: cnbc.com/dan-nathan, click "read more", the "Disclosures as of" line is
     his actual positions; plus his Quiver page. **Score his positions over his talk.**
-  - *X* (Pompliano, Kobeissi, Darius Dale): scroll the profile, get_page_text, keep the
-    week's posts.
+  - *X* (Pompliano, Kobeissi, Darius Dale, Lead-Lag): get_page_text returns only the
+    first post, so use read_page (the accessibility tree) after scrolling; keep the week's
+    posts.
+  - Quiver: ignore rows dated in the future, and read a plain "Final Trade" in context
+    (some are sells); cnbcfix.com has Halftime final trades too.
   - JavaScript `fetch` output gets blocked by the extension; read rendered page text.
 - **Search to-dos**: one web search each (guest spots for Alden, Gromen, Howell, Soloway;
   Barron's weekly summary via intellicurious.com; Reuters Wall St Week Ahead).
-- cnbc.com article pages and bloomberg.com do not load from scripts; headlines and
-  secondary write-ups are fine.
+- cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
+  from scripts; headlines and secondary write-ups are fine.
+- **Check recording dates.** Real Vision re-uploads old shows with new dates, and guest-
+  spot searches return reposts: score a view only if it was recorded this week.
+- YouTube's Videos tab lists about 30 uploads; for a channel that posts more, sample the
+  start of the week through search ("<channel> <date>").
 
 Keep a note per voice: date read, one-line evidence, and the calls. That becomes the
 voices table in Details and the coverage table.
@@ -133,7 +146,8 @@ Copy the shape of the most recent week in `consensus/` (same sections, same orde
 tone; docs/consensus-publishing.md has the schema). Scannable: tables and bullets, short
 sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer than four sentences.
 
-- `period` ("Dec 10–16, 2026"), `built_from` ("44-voice source list"), `week`, `schema: 1`.
+- `period` (Thursday to Wednesday, "Dec 10–16, 2026"; the gatherer also pulls the
+  Wednesday before as a grace day: use those items only if last week's file missed them), `built_from` ("44-voice source list"), `week`, `schema: 1`.
 - `bottom_line`: one paragraph opening "The crowd is …", the split and the one thing
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
@@ -156,9 +170,9 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 ## 6. Check
 
 ```bash
-PYTHONPATH=src .venv/bin/python scripts/consensus_check.py consensus/$WEEK.json
-PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_consensus_page.py tests/test_consensus_check.py
-PYTHONPATH=src .venv/bin/python scripts/export_consensus_page.py /tmp/consensus-preview
+PYTHONPATH=src $PY scripts/consensus_check.py consensus/$WEEK.json
+PYTHONPATH=src $PY -m pytest -q tests/test_consensus_page.py tests/test_consensus_check.py
+PYTHONPATH=src $PY scripts/export_consensus_page.py /tmp/consensus-preview
 ```
 
 Fix every error. Fix warnings where they point at a real slip; list the rest in the PR.
