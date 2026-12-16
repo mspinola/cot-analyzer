@@ -18,6 +18,7 @@ docs/retail-social.md has the setup and the cron lines.
 from __future__ import annotations
 
 import datetime as dt
+import html
 import json
 import sqlite3
 import time
@@ -116,7 +117,7 @@ def connect(path: str | Path) -> sqlite3.Connection:
 
 
 def store_ape(con, day: str, sub: str, results: list[dict], fetched_at: str) -> int:
-    rows = [(day, sub, r["ticker"], r.get("name"), r.get("rank"), int(r.get("mentions") or 0),
+    rows = [(day, sub, r["ticker"], html.unescape(r.get("name") or ""), r.get("rank"), int(r.get("mentions") or 0),
              int(r.get("upvotes") or 0), fetched_at) for r in results if r.get("ticker")]
     con.executemany("INSERT OR REPLACE INTO ape VALUES (?,?,?,?,?,?,?,?)", rows)
     return len(rows)
