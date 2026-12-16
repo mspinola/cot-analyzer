@@ -39,6 +39,10 @@ BEACON_PATH = '/seen.gif'
 #: /internals 301s here, and the Monitors menu links it.
 INTERNALS_URL = 'https://internals.bluemagicai.com/'
 
+#: Where the consensus snapshot is published (docs/consensus-publishing.md). /consensus
+#: on this app 301s there, so the short address works.
+CONSENSUS_URL = 'https://consensus.bluemagicai.com/'
+
 #: Real paths belonging to no page: the browser's automatic favicon request, Dash's
 #: own copy of it, the email-link and crawler endpoints (plain Flask routes in
 #: app_cot, which `app.routes` does not list because it only knows Dash's own),
@@ -49,7 +53,7 @@ INTERNALS_URL = 'https://internals.bluemagicai.com/'
 #: has to be admitted HERE or this guard 404s it before the route ever runs,
 #: which turns a working redirect into a dead bookmark.
 EXTRA_PATHS = frozenset({'/favicon.ico', '/_favicon.ico',
-                         '/confirm', '/unsubscribe', '/graphs', '/crowd', '/internals',
+                         '/confirm', '/unsubscribe', '/graphs', '/crowd', '/internals', '/consensus',
                          '/robots.txt', '/sitemap.xml',
                          '/manifest.webmanifest', '/sw.js',
                          BEACON_PATH})
@@ -82,7 +86,8 @@ EXTRA_PATHS = frozenset({'/favicon.ico', '/_favicon.ico',
 #: Mac by npf's scripts/etf_flows_publish.sh through the same publisher.
 EXTERNAL_PAGES = {'dbmf': '/dbmf', 'orr': '/orr', 'ahlt': '/ahlt', 'surveys': '/surveys',
                   'internals': '/internals', 'allw': '/allw', 'kmlm': '/kmlm',
-                  'trend': '/trend', 'etf': '/etf', 'roundhill': '/roundhill'}
+                  'trend': '/trend', 'etf': '/etf', 'roundhill': '/roundhill',
+                  'consensus': '/consensus'}
 
 #: A 1x1 transparent GIF, 43 bytes. Answering with a real image rather than a
 #: 204 keeps a plain <img> beacon from logging a broken-image error in the

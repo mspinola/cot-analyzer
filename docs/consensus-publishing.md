@@ -1,0 +1,121 @@
+# The consensus snapshot site (consensus.bluemagicai.com)
+
+A monitor site (Monitors → Consensus → Consensus Snapshot, and "Consensus" in every
+monitor page's header row) that answers, once a week: what do the average investor and
+the financial media think, and what is driving that story? It reads about 40 voices in
+five camps: newsletters (42 Macro included), mainstream media, popular YouTube, TV and
+podcasts (CNBC Fast Money first), and retail surveys and social. Three of them are also
+called out as fades (Dan Nathan, Anthony Pompliano, Gareth Soloway).
+
+Like surveys. and internals., it is a static site of its own: this repo renders it
+(`src/consensus_page.py`), dbmf-tracker's `deploy/publish_pages.py --key consensus`
+pushes it to the public `mspinola/consensus-dashboard` GitHub Pages repo, and the app's
+`/consensus` 301s there.
+
+## How a week gets onto the site
+
+```mermaid
+flowchart LR
+  subgraph Weekly job [Weekly snapshot job, outside this app]
+    A[Newsletters, Substack RSS] --> X
+    B[Fast Money transcripts, podcast feeds] --> X
+    C[YouTube, X, Reddit] --> X
+    D[AAII, NAAIM, BofA FMS, paid PDFs on the Mac] --> X
+    X[Read and score each source<br/>stance -2..+2 per asset]
+  end
+  X --> J[consensus/YYYY-MM-DD.json]
+  J --> PR[Pull request to cot-analyzer]
+  PR -->|merge, git pull on the VPS| V[VPS checkout]
+  V -->|cron :25 hourly<br/>publish_consensus.sh| R[export_consensus_page.py<br/>index.html + week-DATE.html]
+  R -->|publish_pages.py --key consensus| G[consensus-dashboard repo<br/>GitHub Pages]
+  G --> S[consensus.bluemagicai.com]
+```
+
+1. The weekly job writes `consensus/<week>.json`, where `<week>` is the date the week
+   ends, and opens a pull request with that one file. The PR's tests render every
+   committed week (`test_the_committed_weeks_render`), so a malformed file fails CI.
+2. After merge, `git pull` on the VPS. Within the hour the cron job renders the site and
+   publishes it; run `scripts/publish_consensus.sh` by hand to skip the wait.
+3. The site: `index.html` is the newest week, `week-<date>.html` each older one, and a
+   "Week 51 – Dec 16, 2026" dropdown on every page (the ISO week number of each snapshot's date) reaches all
+   of them. Every run publishes every week (the publisher force-pushes exactly the files
+   it is given), and old week files are never deleted, so the history keeps itself.
+
+The publish adds what it adds to every monitor: noindex and robots.txt, GoatCounter under
+`/consensus`, and the view beacon `p=consensus` (allowlisted in `routing.EXTERNAL_PAGES`;
+the older-week pages report under their own file names, which the allowlist does not
+know, so only the newest week is counted).
+
+**The repo and the site are public.** Paid sources are paraphrased in a line or two,
+never quoted at length or attached.
+
+## One-time setup
+
+On GitHub: create the PUBLIC repo `mspinola/consensus-dashboard` (empty), then in
+Settings → Pages serve the `main` branch root. The first publish writes the `CNAME`
+(`consensus.bluemagicai.com`, which the DNS record already points at GitHub Pages);
+then tick "Enforce HTTPS" once the certificate is issued.
+
+On the VPS:
+
+    cd /root/trading_workspace
+    git -C cot-analyzer pull --ff-only
+    git -C dbmf-tracker pull --ff-only          # the header row with Consensus in it
+    cd /root && git clone git@github.com:mspinola/consensus-dashboard.git
+    /root/trading_workspace/cot-analyzer/scripts/publish_consensus.sh --dry-run
+    /root/trading_workspace/cot-analyzer/scripts/publish_consensus.sh
+    crontab -l 2>/dev/null | cat - /root/trading_workspace/cot-analyzer/server-side/publish-consensus.cron | crontab -
+    systemctl restart cot-analyzer               # the menu entry, the /consensus redirect, the beacon key
+
+Log: `/var/log/publish_consensus.log`. `export-consensus: no weeks` means `consensus/` is
+empty on the checkout; the published site is left as it was.
+
+## The file
+
+One object; `schema` is 1. Only `schema`, `week` and `bottom_line` are required; every
+other section is drawn when present and skipped when not, so a thin week still renders.
+
+| Key | Shape | Drawn as |
+|---|---|---|
+| `week` | `"2026-12-16"`, equal to the file name | the archive link |
+| `period`, `built_from` | text | header, right side |
+| `bottom_line` | text | first card |
+| `drivers` | `{intro, table}` | "What's driving the story" |
+| `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
+| `stances` | list of `{source, group, asset, stance, fade}`, stance an integer -2..+2 | three charts, below |
+| `agreement_note` | text | caveat under the agreement chart |
+| `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
+| `scoreboard` | table, optional `note` | scoreboard; green/red by each cell's first word or 🟢/🔴 |
+| `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
+| `fades` | `{intro, table, bullets}` | the fades card |
+| `numbers` | table | key numbers |
+| `catalysts` | list of text | next week's catalysts |
+| `details` | list of tables with `title` | folded supporting tables |
+| `coverage` | table, optional `note` | which voices were read |
+| `sources` | list of `{label, url?}` | footer |
+
+A *table* is `{"columns": [...], "rows": [[...], ...]}` of plain strings. Text is
+escaped, so no HTML in the file. A bullet that starts with a short `Label:` gets the
+label in bold.
+
+**What the page computes** from `stances`, so the three charts always agree:
+
+- *How much the herd agrees*: per asset, bull / neutral / bear counts as a stacked bar
+  and the majority side's share. Fade sources count at their own stated view.
+- *Who is bullish on* `focus_asset`: one bar per source from the centre line, grouped
+  by camp, fades tagged.
+- *Where each camp sits*: the mean stance per asset and camp, as a tinted grid.
+
+`group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,
+`TV and podcasts`, `Retail social` (that is the display order; any other camp name
+is drawn last).
+
+## Previewing a week by hand
+
+    PYTHONPATH=src .venv/bin/python scripts/export_consensus_page.py /tmp/consensus
+    open /tmp/consensus/index.html
+
+## The first week
+
+`consensus/2026-12-16.json` was converted from the Dec 16 snapshot document (the
+format chosen for the page), with its stance rows from the same week's scoring.

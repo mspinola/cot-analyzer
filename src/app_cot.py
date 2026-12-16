@@ -312,6 +312,15 @@ def weekly_report(week):
     return page, 200, {'Content-Type': 'text/html; charset=utf-8'}
 
 
+@app.server.route('/consensus')
+def consensus_redirect():
+    """The short address of the consensus snapshot, which is a static site of its own
+    (consensus.bluemagicai.com, docs/consensus-publishing.md), published by cron like the
+    other monitors. Admitted by routing.EXTRA_PATHS."""
+    from flask import redirect
+    return redirect(routing.CONSENSUS_URL, code=301)
+
+
 @app.server.route('/graphs')
 def graphs_redirect():
     """The market grid's old address, from before it merged into /analysis.
@@ -667,7 +676,8 @@ _ANALYTICS_STATIC_PAGES = (
 #: several ways, and a managed-futures ETF's holdings table is not that cut.
 #: Every entry is off-origin now: Market Internals was the last in-app one, and
 #: it is a site of its own since 2026-11-11 (first in the list below; /internals
-#: 301s to it). The local and login-gated pages (/sentiment, /news-failure) are
+#: 301s to it). The consensus snapshot (2026-12-16) is one too, and /consensus
+#: 301s to it the same way. The local and login-gated pages (/sentiment, /news-failure) are
 #: deliberately not listed: they are reached from their own header row once
 #: logged in, not advertised in the menu (2026-12-02).
 
@@ -694,6 +704,12 @@ _MONITOR_GROUPS = (
         ("Market Internals", routing.INTERNALS_URL),
         ("ETF Positioning", "https://etf.bluemagicai.com/"),
         ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
+    )),
+    # What the crowd thinks, as against what it holds: newsletters, media, YouTube,
+    # TV and retail surveys, scored weekly (consensus_page). Its own group so later
+    # crowd reads (a narrative tracker, a fades page) have somewhere to go.
+    ("Consensus", (
+        ("Consensus Snapshot", routing.CONSENSUS_URL),
     )),
     ("Trend Followers", (
         ("Trend Following Summary", "https://trend.bluemagicai.com/"),

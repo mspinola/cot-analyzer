@@ -34,6 +34,8 @@ def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds()
             ("Market Internals", "https://internals.bluemagicai.com/"),
             ("ETF Positioning", "https://etf.bluemagicai.com/"),
             ("Sentiment Surveys", "https://surveys.bluemagicai.com/")],
+        "Consensus": [
+            ("Consensus Snapshot", "https://consensus.bluemagicai.com/")],
         "Trend Followers": [
             ("Trend Following Summary", "https://trend.bluemagicai.com/"),
             ("DBMF Positioning", "https://dbmf.bluemagicai.com/"),
@@ -44,7 +46,7 @@ def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds()
             ("ALLW All Weather", "https://allw.bluemagicai.com/"),
             ("Roundhill Fund Books", "https://roundhill.bluemagicai.com/")],
     }
-    assert list(_groups()) == ["Market", "Trend Followers", "Other Funds"]
+    assert list(_groups()) == ["Market", "Consensus", "Trend Followers", "Other Funds"]
 
 
 def test_a_sub_menu_name_is_not_a_link_and_does_not_close_the_menu():
@@ -94,3 +96,10 @@ def test_the_views_menu_holds_the_boards_and_they_left_the_top_row():
     top = [getattr(c.children, 'href', None) for c in app_cot.navbar.children[2].children.children
            if not hasattr(c, 'label')]
     assert not {"/heatmap", "/strip", "/scorecard"} & set(top)
+
+
+def test_the_short_consensus_address_redirects_to_the_site():
+    assert "/consensus" in routing.EXTRA_PATHS
+    response = app_cot.app.server.test_client().get("/consensus")
+    assert response.status_code == 301
+    assert response.headers["Location"] == "https://consensus.bluemagicai.com/"
