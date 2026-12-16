@@ -31,6 +31,10 @@ flowchart LR
   G --> S[consensus.bluemagicai.com]
 ```
 
+Reddit and StockTwits numbers for the retail social camp come from a collector on the VPS
+([retail-social.md](retail-social.md)); its Wednesday summary has stance rows, bullets and
+Details tables ready to fold into the week's file.
+
 1. The weekly job writes `consensus/<week>.json`, where `<week>` is the date the week
    ends, and opens a pull request with that one file. The PR's tests render every
    committed week (`test_the_committed_weeks_render`), so a malformed file fails CI.
