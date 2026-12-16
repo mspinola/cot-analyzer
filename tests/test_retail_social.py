@@ -43,19 +43,22 @@ def test_stocktwits_messages_are_kept_once_and_counted_by_tag(con):
     assert rs.store_st(con, "SPY", msgs) == 3
     assert rs.store_st(con, "SPY", msgs) == 0
     rs.store_st(con, "SPY", [_msg(4, "Bullish", when="2026-12-01T00:00:00Z")])  # too old
-    assert rs.stocktwits_tags(con, WEEK)["SPY"] == {"bull": 1, "bear": 1, "untagged": 1}
+    assert rs.stocktwits_tags(con, WEEK)["SPY"] == {"bull": 1, "bear": 1, "untagged": 1,
+                                                    "days": {"2026-12-15"}}
 
 
-@pytest.mark.parametrize("bull,bear,stance", [
-    (5, 5, None),     # too few tags
-    (65, 35, 0),      # StockTwits' ordinary tilt is neutral
-    (90, 10, 2),
-    (75, 25, 1),
-    (50, 50, -1),
-    (30, 70, -2),
+@pytest.mark.parametrize("bull,bear,days,stance", [
+    (50, 40, 7, None),    # under 100 tagged posts
+    (300, 200, 1, None),  # one day of posts swings with that day's tape
+    (650, 350, 7, 0),     # StockTwits' ordinary two-thirds bullish is neutral
+    (72, 28, 5, 0),       # 72% bullish is within the neutral band
+    (46, 54, 3, -1),      # 46% bullish: leaning bearish, not -2
+    (30, 70, 7, -1),      # far off, but under 300 posts caps it at -1
+    (90, 210, 7, -2),     # far off with 300 posts
+    (290, 10, 7, 2),
 ])
-def test_stocktwits_stance_is_measured_from_its_usual_bullish_tilt(bull, bear, stance):
-    assert rs.st_stance(bull, bear) == stance
+def test_stocktwits_stance_needs_a_real_sample_and_a_clear_tilt(bull, bear, days, stance):
+    assert rs.st_stance(bull, bear, days) == stance
 
 
 def test_collect_pages_stocktwits_until_it_meets_messages_it_already_has(con, monkeypatch):
@@ -94,13 +97,14 @@ def test_summary_gives_stance_rows_bullets_and_tables(con):
         rs.store_ape(con, day, "wallstreetbets",
                      [_ape("NVDA", 100), _ape("SOXL", 30), _ape("SOXS", 2), _ape("GME", 40)], "t")
     rs.store_ape(con, "2026-12-08", "wallstreetbets", [_ape("GME", 10)], "t")
-    rs.store_st(con, "SPY", [_msg(i, "Bullish") for i in range(15)]
-                + [_msg(100 + i, "Bearish") for i in range(15)])
+    days = ["2026-12-12T10:00:00Z", "2026-12-13T10:00:00Z", "2026-12-14T10:00:00Z"]
+    rs.store_st(con, "SPY", [_msg(i, "Bullish", when=days[i % 3]) for i in range(60)]
+                + [_msg(1000 + i, "Bearish", when=days[i % 3]) for i in range(60)])
     out = rs.summarize(con, WEEK)
 
     rows = {(r["source"], r["asset"]): r["stance"] for r in out["stances"]}
     assert rows[("Reddit (WSB, r/stocks, r/investing)", "AI / semis")] == 2  # 90 vs 6
-    assert rows[("StockTwits", "US equities")] == -1                         # 50% bullish
+    assert rows[("StockTwits", "US equities")] == -1                         # 50% bullish over 3 days
     assert all(r["group"] == "Retail social" and r["fade"] is False for r in out["stances"])
     # every stance is an integer the page accepts
     assert all(isinstance(r["stance"], int) and -2 <= r["stance"] <= 2 for r in out["stances"])
