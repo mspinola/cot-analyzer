@@ -817,7 +817,7 @@
    ],
    [
     "Treasuries",
-    "⚖️ Split",
+    "⚖️ Split, leans bullish",
     "Low",
     "No read",
     "🟢 Lean bullish",
@@ -847,7 +847,7 @@
    ],
    [
     "Oil / energy",
-    "⚖️ Split",
+    "🟡 Mostly neutral",
     "Low",
     "🟡 Neutral",
     "🟢 Lean bullish",
@@ -1030,7 +1030,7 @@
    "bullets": [
     "AAII (week to Dec 9): bulls 41.5%, bears 35.8%. Bulls have led for two weeks after trailing in late November.",
     "Investopedia's survey, reported by CNBC on Dec 15, has investor optimism at a 12-month low.",
-    "Reddit (one day, Dec 16): the top five tickers took NVDA 24%, SPY 12%, QQQ 5%, MU 5%, AMD 3% of 4,363 mentions. WallStreetBets was 83% of the total.",
+    "Reddit (one day, Dec 16): the top five tickers took NVDA 24%, SPY 12%, QQQ 5%, MU 5%, Alphabet 4% of 4,363 mentions. WallStreetBets was 83% of the total.",
     "Investor subs also lead with NVDA and SPY, then index funds (VTI, VOO) and T-bills (SGOV).",
     "StockTwits (one day): semis 72% bullish, which is about normal for that site; US equities only 46% and bitcoin 45%.",
     "Neither site is scored this week: one day of data is too little to call a lean."
@@ -1110,6 +1110,11 @@
     "10-yr Treasury",
     "~4.9%",
     "2s10s ~14–17 bp"
+   ],
+   [
+    "US dollar index",
+    "105.49 (Dec 11)",
+    "Seventh straight weekly gain; euro near $1.078, yen near 161"
    ],
    [
     "WTI",
@@ -1738,11 +1743,6 @@
      "2027 targets average ~8,590 across the Reuters list, which includes BofA 7,800; JPMorgan, UBS, Wells Fargo 8,200; SocGen 8,500; Goldman, Morgan Stanley 8,700; Deutsche 9,000"
     ],
     [
-     "Who is moving",
-     "Already bearish",
-     "At least one cut: Dubravko to 7,700 from 8,200"
-    ],
-    [
      "Fed",
      "Policy mistake; markets force a pivot",
      "Dutta: hikes in January and March, less room to rescue stocks"
@@ -1779,7 +1779,7 @@
     [
      "Treasuries",
      "-1 (short end only)",
-     "Split",
+     "Split, leans bullish",
      "Sides with the inflation camp"
     ],
     [
@@ -1797,7 +1797,7 @@
     [
      "Oil",
      "0 (bearish Brent, likes energy stocks)",
-     "Split",
+     "Mostly neutral",
      "Agrees"
     ],
     [
@@ -2018,24 +2018,17 @@
      "r/wallstreetbets"
     ],
     [
+     "GOOGL",
+     "Alphabet (both share classes)",
+     "180",
+     "4.1%",
+     "r/wallstreetbets"
+    ],
+    [
      "AMD",
      "AMD",
      "116",
      "2.7%",
-     "r/wallstreetbets"
-    ],
-    [
-     "GOOG",
-     "Alphabet (Google)",
-     "98",
-     "2.2%",
-     "r/wallstreetbets"
-    ],
-    [
-     "GOOGL",
-     "Alphabet (Google)",
-     "82",
-     "1.9%",
      "r/wallstreetbets"
     ],
     [
@@ -2067,13 +2060,6 @@
      "r/wallstreetbets"
     ],
     [
-     "ET",
-     "Energy Transfer Partners",
-     "51",
-     "1.2%",
-     "r/wallstreetbets"
-    ],
-    [
      "VOO",
      "Vanguard S&P 500 ETF",
      "51",
@@ -2086,15 +2072,9 @@
      "51",
      "1.2%",
      "r/wallstreetbets"
-    ],
-    [
-     "DTE",
-     "DTE Energy",
-     "50",
-     "1.1%",
-     "r/wallstreetbets"
     ]
-   ]
+   ],
+   "note": "Alphabet's two share classes are combined. DTE and ET are left out: on WallStreetBets they are mostly options slang (days to expiry) and ordinary words, not the utilities."
   },
   {
    "title": "Reddit: WallStreetBets vs the investor subs (Dec 16, one day)",
@@ -2124,59 +2104,53 @@
      "3",
      "QQQ",
      "220",
-     "VTI",
-     "16"
+     "GOOGL",
+     "21"
     ],
     [
      "4",
      "MU",
      "209",
+     "VTI",
+     "16"
+    ],
+    [
+     "5",
+     "GOOGL",
+     "159",
      "QQQ",
      "15"
     ],
     [
-     "5",
+     "6",
      "AMD",
      "102",
      "VOO",
      "15"
     ],
     [
-     "6",
-     "GOOG",
-     "86",
+     "7",
+     "ORCL",
+     "71",
      "AMD",
      "14"
     ],
     [
-     "7",
-     "GOOGL",
-     "73",
+     "8",
+     "SPCX",
+     "61",
      "SGOV",
      "12"
     ],
     [
-     "8",
-     "ORCL",
-     "71",
-     "GOOG",
-     "12"
-    ],
-    [
      "9",
-     "SPCX",
-     "61",
-     "AGI",
-     "9"
-    ],
-    [
-     "10",
      "MSTR",
      "59",
-     "GOOGL",
+     "AGI",
      "9"
     ]
-   ]
+   ],
+   "note": "Alphabet's two share classes are combined as GOOGL."
   },
   {
    "title": "Reddit: attention by asset (Dec 16, one day)",

@@ -119,7 +119,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `week` | `"2026-12-16"`, equal to the file name | the archive link |
 | `period`, `built_from` | text | header, right side |
 | `bottom_line` | text | first card |
-| `beside` | `{intro, tiles: [{name, read, note}], note}` | "What they say and what investors do": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets). Shown after the scoreboard, beside the headline score and never in it |
+| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets). Shown after the scoreboard, beside the headline score and never in it |
 | `drivers` | `{intro, table}` | "What's driving the story" |
 | `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2 | three charts, below |
@@ -144,7 +144,7 @@ label in bold.
 - *How much the herd agrees*: per asset, bull / neutral / bear counts as a stacked bar
   and the majority side's share. Under 55% on one side reads "Split"; an asset with fewer
   than five sources is greyed and listed last. Every source counts at its own stated view.
-- *Who is bullish on* `focus_asset`: one bar per source from the centre line, grouped
+- *Where each source stands on* `focus_asset`: one bar per source from the centre line, grouped
   by camp.
 - *Every score, by source*: one row per source with each asset's score, so any call on
   the page can be checked.

@@ -82,7 +82,7 @@ def test_the_beside_card_comes_after_the_scoreboard_not_under_the_bottom_line():
         beside={"tiles": [{"name": "AAII", "read": "Average", "note": "n"}]}))
     assert (out.index("Bottom line") < out.index("driving the story")
             < out.index("How much the herd agrees")
-            < out.index("What they say and what investors do"))
+            < out.index("Commentary vs surveys and Wall Street"))
 
 
 def test_every_score_is_listed_by_source_with_its_link():
@@ -212,3 +212,18 @@ def test_a_zero_camp_average_is_not_signed():
         "rows": [["Gold", "Neutral", "Low", "Neutral"]],
         "row_assets": ["Gold"], "camp_groups": {"Mainstream": "Mainstream media"}}))
     assert "0.0 · 3 src" in out and "+0.0" not in out and "-0.0" not in out
+
+
+def test_an_asset_with_no_majority_says_which_way_it_leans():
+    assert cp._split_label(4, 2, 2) == "Split, leans bullish"
+    assert cp._split_label(5, 2, 6) == "Split, leans bearish"
+    assert cp._split_label(2, 3, 1) == "Mostly neutral"
+    assert cp._split_label(3, 0, 3) == "Split"
+    oil = _rows("Oil", 1, 1, 0, 0, 0, -1)
+    assert {a["asset"]: a["label"] for a in cp.agreement(oil)}["Oil"] == "Mostly neutral"
+
+
+def test_the_bottom_line_carries_the_headline_numbers():
+    out = cp.render(_doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1)))
+    assert 'class="chips"' in out and "Bearish 67%" in out and "of 6" in out
+    assert out.index("Bottom line") < out.index('class="chips"') < out.index("herd agrees")

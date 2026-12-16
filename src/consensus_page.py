@@ -89,6 +89,18 @@ def load(week):
 
 # --- what the page computes from the stance rows ---------------------------------
 
+def _split_label(bull, neutral, bear):
+    """What to call an asset with no majority, so a bare "Split" never hides a lean: mostly
+    neutral when neutral is the biggest group, otherwise which way the rest tilt."""
+    if neutral > bull and neutral > bear:
+        return "Mostly neutral"
+    if bull > bear:
+        return "Split, leans bullish"
+    if bear > bull:
+        return "Split, leans bearish"
+    return "Split"
+
+
 def agreement(stances):
     """Per asset: how many sources, how they split, the majority side and its share.
 
@@ -110,7 +122,9 @@ def agreement(stances):
         share = top / n if n else 0.0
         majority = sides[0] if len(sides) == 1 and share >= SPLIT_BELOW else "Split"
         out.append({"asset": asset, "n": n, "bull": bull, "neutral": neutral, "bear": bear,
-                    "majority": majority, "share": share, "thin": n < THIN_SOURCES})
+                    "majority": majority, "share": share, "thin": n < THIN_SOURCES,
+                    "label": _split_label(bull, neutral, bear) if majority == "Split"
+                    else majority})
     out.sort(key=lambda a: (a["thin"], -a["share"], -a["n"], a["asset"]))
     return out
 
@@ -208,7 +222,7 @@ def _agreement_chart(stances):
             for cls, label, v in (("pos", "Bullish", a["bull"]), ("neu", "Neutral", a["neutral"]),
                                   ("neg", "Bearish", a["bear"])) if v)
         maj = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
-        label = ("Split" if a["majority"] == "Split"
+        label = (a["label"] if a["majority"] == "Split"
                  else f'{a["majority"]} {round(100 * a["share"])}%')
         few = " · few sources" if a["thin"] else ""
         rows.append(
@@ -218,7 +232,7 @@ def _agreement_chart(stances):
             f'<span class="ac">{a["bull"]} / {a["neutral"]} / {a["bear"]} of {n}{few}</span></div>')
     legend = ('<p class="legend"><i class="pos"></i>bullish <i class="neu"></i>neutral '
               '<i class="neg"></i>bearish · counts are bull / neutral / bear of the sources '
-              'that spoke to the asset this week. Under 55% on one side reads Split; assets '
+              'that spoke to the asset this week. Under 55% on one side there is no majority, so the label gives the lean instead; assets '
               f'with fewer than {THIN_SOURCES} sources are greyed and listed last.</p>')
     return '<div class="agree">' + "".join(rows) + "</div>" + legend
 
@@ -252,7 +266,7 @@ def _beside(b, stances, focus):
     a = next((x for x in agreement(stances) if x["asset"] == focus), None)
     if a:
         tone = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
-        read = "Split" if a["majority"] == "Split" else a["majority"]
+        read = a["label"]
         tiles.append((f"Media and commentary on {focus}", read, tone,
                       f'{a["bull"]} bullish, {a["neutral"]} neutral, {a["bear"]} bearish of '
                       f'{a["n"]} scored voices. This is the headline score.'))
@@ -263,7 +277,7 @@ def _beside(b, stances, focus):
         f'<div class="tile"><div class="tn">{_e(n)}</div>'
         f'<div class="tr {tone}">{_e(r)}</div><div class="tt">{_e(note)}</div></div>'
         for n, r, tone, note in tiles)
-    return _card(b.get("title") or "What they say and what investors do",
+    return _card(b.get("title") or "Commentary vs surveys and Wall Street",
                  f'<div class="tiles">{html_}</div>'
                  + (f'<p class="note">{_e(b["note"])}</p>' if b.get("note") else ""),
                  sub=b.get("intro"))
@@ -322,7 +336,7 @@ def _scoreboard(sb, stances):
             row = [""] * len(cols)
             row[0] = a
             if i_call is not None:
-                row[i_call] = a_["majority"]
+                row[i_call] = a_["label"]
             if i_agree is not None:
                 row[i_agree] = _level(a_["share"])
             if cols[-1] == "Why":
@@ -419,6 +433,25 @@ def _header(doc):
             f'</div><div class="asof">{asof}</div></header>')
 
 
+def _headline(stances, focus):
+    """The numbers behind the bottom line, in one row: the focus asset first, then every
+    other asset with enough sources, each with its majority and how many voices back it."""
+    rows = [a for a in agreement(stances) if not a["thin"]]
+    rows.sort(key=lambda a: a["asset"] != focus)
+    chips = []
+    for a in rows:
+        tone = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
+        read = (a["label"] if a["majority"] == "Split"
+                else f'{a["majority"]} {round(100 * a["share"])}%')
+        chips.append(f'<span class="chip"><span class="ca">{_e(a["asset"])}</span> '
+                     f'<b class="{tone}">{_e(read)}</b> <small>of {a["n"]}</small></span>')
+    if not chips:
+        return ""
+    return ('<div class="chips">' + "".join(chips) + '</div><p class="note">Share of scored '
+            'voices on the majority side this week. Media and commentators only; surveys and '
+            'Wall Street targets are shown further down.</p>')
+
+
 def render(doc, all_weeks=()):
     """One week's snapshot as a full HTML document."""
     week = doc["week"]
@@ -426,7 +459,8 @@ def render(doc, all_weeks=()):
     parts = [ss.site_nav(SITE_NAME), _header(doc), _week_nav(week, list(all_weeks))]
 
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
-                 f'<p>{_e(doc["bottom_line"])}</p></section>')
+                 f'<p>{_e(doc["bottom_line"])}</p>'
+                 f'{_headline(st, doc.get("focus_asset", "US equities"))}</section>')
 
     if doc.get("drivers"):
         d = doc["drivers"]
@@ -450,7 +484,7 @@ def render(doc, all_weeks=()):
         focus = doc.get("focus_asset", "US equities")
         n = sum(1 for r in st if r["asset"] == focus)
         if n:
-            parts.append(_card(f"Who is bullish on {focus}", _diverging_chart(st, focus),
+            parts.append(_card(f"Where each source stands on {focus}", _diverging_chart(st, focus),
                                sub=f"Each source's stance this week, {n} sources, by camp."))
         parts.append("</div>")
 
@@ -550,8 +584,18 @@ td.neg, .neg {{ color: {NEG}; }}
 ul {{ margin: 8px 0 0; padding-left: 20px; font-size: 0.88rem; line-height: 1.5; }}
 li b {{ color: var(--ink); }}
 .two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
-.camps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }}
-.camp {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }}
+.camps {{ columns: 340px; column-gap: 12px; }}
+.camp {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+  break-inside: avoid; margin: 0 0 12px; }}
+.card.bottom p.note {{ font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; line-height: 1.4; }}
+.chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }}
+.chip {{ border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
+  font-size: 0.8rem; white-space: nowrap; }}
+.chip .ca {{ color: var(--ink-2); }}
+.chip b {{ color: var(--ink); font-weight: 600; }}
+.chip b.pos {{ color: {POS}; }}
+.chip b.neg {{ color: {NEG}; }}
+.chip small {{ color: var(--muted); }}
 .camp h3 {{ color: var(--ink); font-size: 0.92rem; margin: 0 0 4px; }}
 .camp .more {{ font-size: 0.82rem; margin: 8px 0 0; }}
 .camp .more a {{ color: var(--ticker); text-decoration: none; }}
@@ -606,7 +650,7 @@ footer {{ font-size: 0.78rem; color: var(--muted); margin-top: 18px; }}
 footer a {{ color: var(--ink-2); }}
 @media (max-width: 600px) {{
   .two {{ grid-template-columns: minmax(0, 1fr); }}
-  .camps {{ grid-template-columns: minmax(0, 1fr); }}
+  .camps {{ columns: 1; }}
   .agree .ar {{ grid-template-columns: 90px 1fr 90px; }}
   /* Tables stack: each row a card, each cell its column's name then its value, so no
      column is pushed off the side of a phone. */
@@ -617,6 +661,8 @@ footer a {{ color: var(--ink-2); }}
   .tw td[data-l]:not(.k)::before {{ content: attr(data-l); display: block; font-size: 0.68rem;
     color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }}
   .tw td:empty {{ display: none; }}
-  table.score td.cc {{ padding: 4px 6px; border-radius: 4px; margin: 2px 0; }}
+  /* The four camp cells sit two to a line, so an asset takes half the height. */
+  table.score td.cc {{ display: inline-block; width: calc(50% - 4px); box-sizing: border-box;
+    vertical-align: top; padding: 4px 6px; border-radius: 4px; margin: 2px 1px; }}
 }}
 """
