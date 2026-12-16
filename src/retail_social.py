@@ -250,6 +250,10 @@ def levered_stance(bull: int, bear: int) -> int | None:
 LEAN = {2: "Bullish", 1: "Leaning bullish", 0: "Neutral", -1: "Leaning bearish", -2: "Bearish"}
 
 
+def _days(n: int) -> str:
+    return f"{n} day" if n == 1 else f"{n} days"
+
+
 def _pct(x: float) -> str:
     return f"{x:+.0%}" if x else "0%"
 
@@ -293,10 +297,11 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
     for asset, (bulls, bears) in LEVERED.items():
         b = sum(this.get(t, {}).get("mentions", 0) for t in bulls)
         s = sum(this.get(t, {}).get("mentions", 0) for t in bears)
-        stance = levered_stance(b, s)
+        # Fewer than 3 days of snapshots: one day's chatter, no call (table or bullet).
+        stance = levered_stance(b, s) if days >= 3 else None
         lean_rows.append(["Reddit, bull vs bear ETF mentions", asset,
-                          f"{b:,} vs {s:,}", LEAN.get(stance, "Too few")])
-        if stance is not None and days >= 3:
+                          f"{b:,} vs {s:,} over {_days(days)}", LEAN.get(stance, "Too few to call")])
+        if stance is not None:
             stances.append({"source": "Reddit (WSB, r/stocks, r/investing)",
                             "group": "Retail social", "asset": asset, "stance": stance,
                             "fade": False})
@@ -312,7 +317,7 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
         stance = st_stance(bull, bear, len(st_days))
         share = f"{bull / (bull + bear):.0%} bullish" if bull + bear else "no tags"
         lean_rows.append(["StockTwits, tagged posts", asset,
-                          f"{bull + bear:,} tagged over {len(st_days)} days ({share})",
+                          f"{bull + bear:,} tagged over {_days(len(st_days))} ({share})",
                           LEAN.get(stance, "Too few to call")])
         if stance is not None:
             stances.append({"source": "StockTwits", "group": "Retail social",

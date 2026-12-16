@@ -147,3 +147,13 @@ def test_the_cli_writes_the_week_file(tmp_path):
 def test_apewisdoms_html_escaped_names_are_stored_plain(con):
     rs.store_ape(con, "2026-12-15", "stocks", [_ape("SPY", 1, name="SPDR S&amp;P 500")], "t")
     assert rs.reddit_mentions(con, WEEK)["SPY"]["name"] == "SPDR S&P 500"
+
+
+def test_reddit_makes_no_lean_call_on_under_three_days(con):
+    rs.store_ape(con, "2026-12-15", "wallstreetbets", [_ape("SOXL", 40), _ape("SOXS", 2)], "t")
+    out = rs.summarize(con, WEEK)
+    assert out["stances"] == []
+    assert not any(b.startswith("Reddit on") for b in out["bullets"])
+    lean = next(d for d in out["details"] if d["title"] == "Retail social lean")
+    assert ["Reddit, bull vs bear ETF mentions", "AI / semis", "40 vs 2 over 1 day",
+            "Too few to call"] in lean["rows"]
