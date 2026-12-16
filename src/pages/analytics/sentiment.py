@@ -27,6 +27,7 @@ from components import (
     naaim_card,
     percentiles_card,
     plot_colors,
+    stax_card,
 )
 
 PRICE_CHART = "sentiment_price_chart"
@@ -51,6 +52,7 @@ EXPORTS = {"price": ("sentiment_price_export", "sentiment_price_export_btn"),
            "votes": ("sentiment_votes_export", "sentiment_votes_export_btn"),
            "allocation": ("sentiment_allocation_export", "sentiment_allocation_export_btn"),
            "bofa": ("sentiment_bofa_export", "sentiment_bofa_export_btn"),
+           "stax": ("sentiment_stax_export", "sentiment_stax_export_btn"),
            "allocation_price": ("sentiment_allocation_price_export",
                                 "sentiment_allocation_price_export_btn"),
            "say_do": ("sentiment_say_do_export", "sentiment_say_do_export_btn"),
@@ -240,6 +242,10 @@ def layout(**_):
         if bofa is not None:
             cards.append(_card(bofa_card.TITLE, bofa_card.SUBTITLE, bofa_card.figures(bofa),
                                export="bofa", how=bofa_card.HOW_TO_READ))
+        stax = stax_card.read()
+        if stax is not None:
+            cards.append(_card(stax_card.TITLE, stax_card.SUBTITLE, stax_card.figures(stax),
+                               export="stax", how=stax_card.HOW_TO_READ))
         # The toggle exists only with the charts it redraws, so its callback never
         # targets a chart the page did not render.
         cards += [

@@ -55,6 +55,9 @@ Pushes use root's existing GitHub key (the one its other clones use). Then run
   (the card's docstring says from where). It is published on a Tuesday near the middle of
   the month. Commit the row and pull on the VPS; no restart is needed for this page. The
   operator cleared publishing these headline numbers on 2026-12-16.
+- Schwab's Trading Activity Index: one row a month, by hand, in
+  `src/components/schwab_stax.csv`, the same way (`stax_card.py`'s docstring says from
+  where). The release comes on a Monday early in the next month.
 - Code: pulled with the app's deploy. A plotly upgrade needs nothing, because the page
   loads the plotly.js release the installed plotly bundles.
 - Log: `/var/log/publish_surveys.log`. Each run starts with a `rendering` line.

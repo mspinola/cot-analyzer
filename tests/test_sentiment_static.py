@@ -428,6 +428,35 @@ def test_the_columns_x_axes_are_dates_even_with_nothing_visible():
                if k.startswith("xaxis") and fig.layout[k] is not None)
 
 
+def test_the_stax_card_is_drawn_dated_and_credited():
+    from components import stax_card as sc
+    stax = sc.read()
+    page = st.render(_reads(), COLORS, PALETTE, stax=stax)
+    assert set(_payload(page)[st.STAX_KEY]) == set(st.STAX_BLOCKS)
+    assert f'data-card="{st.STAX_ID}" data-survey="{st.SCHWAB}"' in page
+    assert f"Schwab <b>{stax.last:%b %Y}</b>" in page
+    assert sc.SOURCE in page.split("<footer>")[1].split("</footer>")[0]
+    without = st.render(_reads(), COLORS, PALETTE)
+    assert sc.TITLE not in without and sc.SOURCE not in without
+
+
+def test_bofa_and_schwab_have_a_button_only_with_their_card():
+    import re
+
+    from components import bofa_card, stax_card
+
+    def shown(**cards):
+        page = st.render(_reads(), COLORS, PALETTE, **cards)
+        return page, re.findall(r'data-show="(\w+)"', page)
+    page, buttons = shown(bofa=bofa_card.read(), stax=stax_card.read())
+    assert buttons == ["all", "naaim", "aaii", "bofa", "schwab"]
+    # What draws NAAIM and AAII together has to hide under the other two surveys.
+    for tag in (f'data-card="{st.PRICE_ID}"', f'data-card="{st.COLUMNS_ID}"', 'class="lookback"', 'id="notes"'):
+        assert f'{tag} data-survey="{st.BOTH}"' in page
+    assert shown()[1] == ["all", "naaim", "aaii"]
+    assert shown(stax=stax_card.read())[1] == ["all", "naaim", "aaii", "schwab"]
+
+
 def test_the_bofa_card_is_drawn_dated_and_credited():
     from components import bofa_card as bc
     bofa = bc.read()
