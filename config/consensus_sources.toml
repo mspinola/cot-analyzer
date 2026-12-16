@@ -32,7 +32,9 @@ feeds = ["https://wolfstreet.com/feed/"]
 [[voice]]
 name = "The Lead-Lag Report"
 group = "Newsletters"
-feeds = ["https://leadlagreport.substack.com/feed"]
+browser = ["https://x.com/leadlagreport"]
+search = "Michael Gayed Lead-Lag Report this week"
+note = "The Substack feed stopped in July 2026; read his X posts and search"
 
 [[voice]]
 name = "Robin J Brooks"
@@ -121,7 +123,8 @@ feeds = ["https://feeds.content.dowjones.io/public/rss/RSSMarketsMain"]
 [[voice]]
 name = "Yahoo Finance"
 group = "Mainstream media"
-feeds = ["https://finance.yahoo.com/news/rssindex"]
+youtube = ["YahooFinance"]
+search = "Yahoo Finance stock market this week"
 
 [[voice]]
 name = "Reuters markets"
@@ -136,8 +139,8 @@ feeds = ["https://feeds.content.dowjones.io/public/rss/mw_topstories"]
 [[voice]]
 name = "The Motley Fool"
 group = "Mainstream media"
-feeds = ["https://www.fool.com/a/feeds/partner/google/"]
 youtube = ["MotleyFool"]
+note = "fool.com's feeds answer 401 to scripts; YouTube uploads only"
 
 # --- YouTube (14, three of them fades) --------------------------------------------
 
@@ -169,7 +172,8 @@ youtube = ["GeorgeGammon"]
 [[voice]]
 name = "Steven Van Metre"
 group = "YouTube"
-youtube = ["StevenVanMetre"]
+search = "Steven Van Metre YouTube this week"
+note = "Handle @StevenVanMetre 404s; put his channel id (UC...) in youtube once known"
 
 [[voice]]
 name = "Real Vision"

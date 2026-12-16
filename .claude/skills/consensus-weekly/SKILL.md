@@ -47,7 +47,7 @@ checkout is dirty and not a worktree, use `git worktree add`).
 ## 2. Gather (mechanical)
 
 ```bash
-.venv/bin/python scripts/consensus_gather.py --week $WEEK
+CONSENSUS_VPS=root@bluemagicai.com .venv/bin/python scripts/consensus_gather.py --week $WEEK
 ```
 
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
@@ -55,8 +55,10 @@ of every voice with what was fetched and what is left to do), `voices/<slug>.md`
 voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid
 files), `surveys.md` (AAII, NAAIM), `retail_social.json` (the VPS collector's pre-scored
 Reddit and StockTwits rows) and `manifest.json`. It needs `CONSENSUS_VPS` (the ssh target)
-for the retail summary; the scheduled task sets it. A feed that fails is a coverage note,
-not a reason to stop.
+for the retail summary (`root@bluemagicai.com`, Matt's normal ssh login). A feed that
+fails is a coverage note, not a reason to stop. YouTube feeds hold only the newest 15
+uploads, so a busy channel (Bloomberg, Meet Kevin, Jikh) gets a to-do to browse its Videos
+tab for the start of the week.
 
 ## 3. Read (judgement)
 
@@ -109,8 +111,12 @@ One `stances` row per source per asset it **addressed this week**:
 - Assets, spelled exactly, so weeks compare: `US equities`, `AI / semis`, `Defensives`,
   `Treasuries`, `US dollar`, `Gold`, `Oil`, `Bitcoin`, `HY credit`, `Cybersecurity`. Add a
   new one only when three or more voices talk about it.
-- Retail social: copy `retail_social.json`'s `stances` as they are. Overrule a row only
-  with a reason in the coverage note.
+- Retail social: start from `retail_social.json`'s `stances`, then sanity-check each row
+  against the raw counts shown beside it. Drop a StockTwits row built on fewer than three
+  days of collection (the summary's `coverage` says how many) and say so in the coverage
+  note. A ±2 needs a lopsided tag split, not a near-even one (46% bullish is at most −1).
+  Reddit gives a lean only for US equities and AI / semis; otherwise it is the bullets
+  and Details tables.
 - Calibrate against last week's file (`previous_week` in the manifest): the same words
   should get the same score. A source that moved two points needs a reason you could
   defend in one line.

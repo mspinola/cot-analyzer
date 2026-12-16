@@ -183,3 +183,16 @@ def test_the_source_list_has_the_five_camps_and_three_fades():
         "Anthony Pompliano", "Gareth Soloway", "RiskReversal Media (Dan Nathan)"]
     for key in (k for v in voices.values() for k in v.get("local", [])):
         assert key == "retail_social" or key in gather.LOCAL_SOURCES
+
+
+def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypatch):
+    entries = "".join(  # 15 uploads, all on Dec 15 and 16: the week's start is cut off
+        f'<entry><title>v{h}</title><link href="https://y/{h}"/>'
+        f"<published>2026-12-{15 + h // 8}T{h % 8 + 10:02d}:00:00+00:00</published></entry>"
+        for h in range(gather.YT_FEED_CAP))
+    feed = f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>'.encode()
+    monkeypatch.setattr(gather, "fetch", lambda url, timeout=20: feed)
+    start, end = gather.window(dt.date(2026, 12, 16))
+    r = gather.gather_voice({"name": "Busy", "group": "YouTube",
+                             "youtube": ["UC" + "a" * 22]}, start, end, tmp_path, {})
+    assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])

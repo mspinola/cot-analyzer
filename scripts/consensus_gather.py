@@ -69,6 +69,9 @@ LOCAL_SOURCES = {
     "howell": "Howell/*.pdf",                         # CrossBorder Global Liquidity Watch
 }
 LOCAL_SLACK = 3
+#: YouTube's channel feed returns only the newest 15 uploads; a busy channel's week can
+#: start before the oldest of them, which the gatherer flags as a to-do.
+YT_FEED_CAP = 15
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 MEDIA = "{http://search.yahoo.com/mrss/}"
@@ -201,7 +204,13 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
             out["errors"].append(f"youtube @{h}: {e}")
     for url in urls:
         try:
-            got = in_window(parse_feed(fetch(url)), start, end)
+            parsed = parse_feed(fetch(url))
+            got = in_window(parsed, start, end)
+            if "youtube.com/feeds" in url and len(parsed) >= YT_FEED_CAP \
+                    and parsed[-1]["date"] > start:
+                out["todo"].append(f"YouTube feed holds only the last {YT_FEED_CAP} uploads, "
+                                   f"back to {parsed[-1]['date']:%b %d}: browse the channel's "
+                                   "Videos tab for earlier ones")
             for i in got:
                 i["feed"] = url
             out["items"] += got
@@ -219,8 +228,8 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
             m = dt.datetime.fromtimestamp(p.stat().st_mtime, dt.timezone.utc)
             if lo <= m <= end:
                 out["local_files"].append(str(p))
-    out["todo"] = [f"open {u}" for u in v.get("browser", [])] + \
-                  ([f"search: {v['search']}"] if v.get("search") else [])
+    out["todo"] += [f"open {u}" for u in v.get("browser", [])] + \
+                   ([f"search: {v['search']}"] if v.get("search") else [])
     if v.get("note"):
         out["note"] = v["note"]
     if "retail_social" in v.get("local", []):
