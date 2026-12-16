@@ -143,6 +143,8 @@ def _e(text):
 def _tone(text):
     """'pos', 'neg' or '' for a cell, from its leading marker or its first word."""
     t = str(text).strip()
+    if "🟢" in t and "🔴" in t:
+        return ""  # a cell that says both must not be painted one colour
     if t.startswith("🟢"):
         return "pos"
     if t.startswith("🔴"):
@@ -343,7 +345,8 @@ def _scoreboard(sb, stances):
                     if mean and n >= TINT_SOURCES:
                         style = (f' style="background:'
                                  f'{_rgba(POS if mean > 0 else NEG, min(abs(mean) / 2, 1) * 0.6)}"')
-                    sub = f"<small>{mean:+.1f} · {n} src</small>"
+                    score = "0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"
+                    sub = f"<small>{score} · {n} src</small>"
                 text = _e(c) if c else ("" if cell else '<span class="none">·</span>')
                 tds.append(f'<td class="cc"{style}{lab}>{text}{sub}</td>')
             elif i == i_agree and asset in agree:
@@ -358,7 +361,8 @@ def _scoreboard(sb, stances):
             f'<tbody>{"".join(body)}</tbody></table></div>{note}'
             '<p class="note">Camp cells: the written call, tinted by the camp\'s average '
             'score (−2 to +2, green bullish, red bearish), with the score and source count '
-            'under it. A dot: the camp said nothing on that asset. Cells with fewer than '
+            'under it. No read, or a dot: the camp gave no view that could be scored. '
+            'Cells with fewer than '
             f'{TINT_SOURCES} sources are left untinted.</p>')
 
 

@@ -197,3 +197,18 @@ def test_the_export_script_refuses_to_write_nothing(tmp_path, monkeypatch, capsy
     monkeypatch.setenv("CONSENSUS_DIR", str(tmp_path / "missing"))
     assert mod.main([str(tmp_path / "out")]) == 1
     assert not (tmp_path / "out").exists()
+
+
+def test_a_cell_that_is_both_bullish_and_bearish_gets_no_single_colour():
+    assert cp._tone("🔴 Cautious on the S&P; 🟢 bullish banks") == ""
+    assert cp._tone("🟢 Bullish") == "pos" and cp._tone("🔴 Bearish") == "neg"
+
+
+def test_a_zero_camp_average_is_not_signed():
+    rows = [{"source": s, "group": "Mainstream media", "asset": "Gold", "stance": v}
+            for s, v in (("A", 1), ("B", -1), ("C", 0))]
+    out = cp.render(_doc(stances=rows, scoreboard={
+        "columns": ["Asset", "Consensus call", "Agreement", "Mainstream"],
+        "rows": [["Gold", "Neutral", "Low", "Neutral"]],
+        "row_assets": ["Gold"], "camp_groups": {"Mainstream": "Mainstream media"}}))
+    assert "0.0 · 3 src" in out and "+0.0" not in out and "-0.0" not in out

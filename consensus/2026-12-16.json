@@ -3,7 +3,7 @@
  "week": "2026-12-16",
  "period": "Dec 10–16, 2026",
  "built_from": "44-voice source list",
- "bottom_line": "The crowd is bearish on stocks and AI, and hiding in defensives and the dollar. Newsletters, YouTube and CNBC all lean the same way: the selloff isn't finished and Nvidia hasn't bottomed. Mainstream headlines are the holdout at neutral, while Wall Street's 2027 targets still sit far above the market. The one thing everyone agrees on is a hawkish Fed, with another hike expected in January.",
+ "bottom_line": "The crowd is bearish on stocks and AI, and hiding in defensives and the dollar. Newsletters, YouTube and CNBC all lean the same way: the selloff isn't finished and Nvidia hasn't bottomed. Mainstream headlines are the holdout at neutral, while Wall Street's 2027 targets still sit far above the market. The one thing nearly everyone agrees on is a hawkish Fed, with another hike expected in January.",
  "drivers": {
   "intro": "Three stories, ranked by how hard they push the crowd. This is the first tracked week, so there is no week-over-week change to report yet.",
   "table": {
@@ -58,7 +58,7 @@
     [
      "🟢 Long defensives (staples, health care, utilities)",
      "Overweight",
-     "Medium",
+     "High",
      "Lead-Lag, 42 Macro and the CNBC shows; Nathan is the dissenter"
     ],
     [
@@ -77,7 +77,7 @@
      "🟡 Oil",
      "Flat",
      "Low",
-     "Few voices, evenly split"
+     "Six voices, half of them neutral"
     ],
     [
      "🔴 US stocks",
@@ -886,7 +886,7 @@
     "Two voices only, both very bearish; too few to call a consensus"
    ]
   ],
-  "note": "Oil and Treasuries rest on few voices. \"No read\" means no outlet in that camp gave a view that could be scored.",
+  "note": "Oil and Treasuries are split rather than agreed. \"No read\" means no outlet in that camp gave a view that could be scored.",
   "camp_groups": {
    "Mainstream": "Mainstream media",
    "Newsletters": "Newsletters",
@@ -926,12 +926,12 @@
     "Average stance: US stocks −1.3, AI and semis −1.3, defensives +1.3, dollar +1.0, gold +0.5.",
     "42 Macro (Dec 12): model portfolio all in cash, but it expects a turn to risk-on within one to two months.",
     "Lance Roberts: cut risk gradually; a year-end bounce is possible because stocks are oversold.",
-    "Blacklion and QTR are the most bearish on stocks; QTR and Prins are the gold bulls.",
+    "42 Macro, Blacklion and QTR are the most bearish on stocks; QTR and Prins are the gold bulls.",
     "Cybersecurity is the one growth theme they share: FedWatch, AP Research, QTR and 42 Macro."
    ]
   },
   {
-   "name": "TV and podcasts: CNBC Fast Money",
+   "name": "TV and podcasts",
    "lean": "lean bearish",
    "table": {
     "columns": [
@@ -1032,7 +1032,7 @@
     "Investopedia's survey, reported by CNBC on Dec 15, has investor optimism at a 12-month low.",
     "Reddit (one day, Dec 16): the top five tickers took NVDA 24%, SPY 12%, QQQ 5%, MU 5%, AMD 3% of 4,363 mentions. WallStreetBets was 83% of the total.",
     "Investor subs also lead with NVDA and SPY, then index funds (VTI, VOO) and T-bills (SGOV).",
-    "StockTwits (one day): semis 72% bullish, but US equities only 46% and bitcoin 45%.",
+    "StockTwits (one day): semis 72% bullish, which is about normal for that site; US equities only 46% and bitcoin 45%.",
     "Neither site is scored this week: one day of data is too little to call a lean."
    ],
    "link": {
@@ -1070,7 +1070,7 @@
   "bullets": [
    "New information: fading Nathan and Soloway on stocks goes against nearly the whole page, so it is the true contrarian trade this week.",
    "New information: Nathan's Treasury puts sit against the newsletters' recession hedge. Fading him agrees with Lead-Lag, Roberts and Brooks.",
-   "Little new: fading Pompliano agrees with the newsletters and CNBC, who are already bearish bitcoin.",
+   "Little new: fading Pompliano agrees with the newsletters and Cramer, who are already bearish bitcoin.",
    "Fading Soloway on gold goes against YouTube and CNBC and sides with 42 Macro."
   ]
  },
@@ -1140,9 +1140,9 @@
  },
  "catalysts": [
   "Thu Dec 17: Micron earnings; Commerce Secretary Lutnick testifies.",
+  "Thu Dec 17, after the close: Nike earnings.",
   "Fri Dec 18: triple witching.",
   "Dec 17–18: Bank of England, ECB and Bank of Japan decisions.",
-  "Next week: Nike earnings.",
   "Late January: FOMC; markets price an 80–85% chance of a hike."
  ],
  "details": [
@@ -1459,7 +1459,7 @@
      "Read",
      "Dec 9-15",
      "Show recaps and tracked picks: no V-shaped rebound, banks in a bear market, panel split on Nvidia, one panelist short bitcoin",
-     "5"
+     "4"
     ],
     [
      "CNBC Mad Money (Cramer)",
@@ -1687,7 +1687,7 @@
      "Defensive rotation",
      "Staples and health care lead",
      "XLP +20.7% YTD",
-     "Medium",
+     "High",
      "Lead-Lag, 42 Macro, CNBC shows"
     ],
     [
@@ -1695,7 +1695,7 @@
      "Weakest credit cracks",
      "Investment grade is calm, CCC is not",
      "IG 99 bp vs CCC 1,380 bp",
-     "Medium",
+     "Thin",
      "Lead-Lag, Van Metre"
     ],
     [
@@ -1703,7 +1703,7 @@
      "Cyber as the growth sleeve",
      "Spending holds up in a slowdown",
      "Spending growth 12–13%",
-     "Medium",
+     "Thin",
      "FedWatch, AP Research, QTR, 42 Macro"
     ],
     [
@@ -1735,7 +1735,7 @@
     [
      "S&P 500 path",
      "Lower first: 6,300s to 6,750 in play",
-     "2027 targets average ~8,590: BofA 7,800; JPMorgan, UBS, Wells Fargo 8,200; SocGen 8,500; Goldman, Morgan Stanley 8,700; Deutsche 9,000"
+     "2027 targets average ~8,590 across the Reuters list, which includes BofA 7,800; JPMorgan, UBS, Wells Fargo 8,200; SocGen 8,500; Goldman, Morgan Stanley 8,700; Deutsche 9,000"
     ],
     [
      "Who is moving",
@@ -1826,7 +1826,7 @@
     [
      "AAII sentiment (week to Dec 9)",
      "Bull 41.5%, bear 35.8%",
-     "Spread +5.7: mildly bullish",
+     "Spread +5.7: about average (long-run spread near +6.5)",
      "AAII"
     ],
     [
@@ -1840,12 +1840,6 @@
      "Optimism at a 12-month low",
      "Retail mood is souring",
      "CNBC, Dec 15"
-    ],
-    [
-     "BofA Fund Manager Survey (December)",
-     "Cash 3.5%; 59% soft landing; AI bubble the top tail risk at 35%; long dollar most crowded",
-     "Big investors are not scared yet",
-     "Press reports in the first draft of this page; not re-confirmed in this run"
     ]
    ]
   },
@@ -2453,7 +2447,7 @@
    {
     "name": "Active managers (NAAIM, week of Dec 9)",
     "read": "Lightly invested",
-    "note": "Exposure 57.3, up from 48.6 the week before (provisional). Managers have cut risk but are not out."
+    "note": "Exposure 57.3, up from 48.6 the week before (provisional). Managers are well short of fully invested, though they added last week."
    },
    {
     "name": "Wall Street 2027 targets",
@@ -2461,7 +2455,7 @@
     "note": "The Reuters-tracked average S&P target is about 8,590, roughly 25% above the Dec 15 close of 6,893. Strategists are far more bullish than the commentary."
    }
   ],
-  "note": "Contrarian read: commentary is bearish while survey sentiment is only average and Wall Street is bullish, so the bearishness is loud but not yet backed by retail positioning."
+  "note": "Contrarian read: commentary is bearish while survey sentiment is only average and Wall Street is bullish, so the bearishness is loud in commentary, only partly visible in managers' exposure, and absent from the retail survey and from strategists' targets."
  },
  "source_links": {
   "42 Macro": "https://42macro.com/",
