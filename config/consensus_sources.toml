@@ -32,7 +32,7 @@ feeds = ["https://wolfstreet.com/feed/"]
 [[voice]]
 name = "The Lead-Lag Report"
 group = "Newsletters"
-browser = ["https://x.com/leadlagreport"]
+browser = ["https://www.leadlagreport.com/", "https://x.com/leadlagreport"]
 search = "Michael Gayed Lead-Lag Report this week"
 note = "The Substack feed stopped in July 2026; read his X posts and search"
 
@@ -44,7 +44,7 @@ feeds = ["https://robinjbrooks.substack.com/feed"]
 [[voice]]
 name = "QTR's Fringe Finance"
 group = "Newsletters"
-feeds = ["https://quoththeraven.substack.com/feed"]
+feeds = ["https://qtrsfringefinance.com/feed"]
 
 [[voice]]
 name = "FedWatch Advisors (Ben Emons)"
@@ -110,14 +110,13 @@ name = "Bloomberg"
 group = "Mainstream media"
 youtube = ["markets"]
 feeds = ["https://feeds.bloomberg.com/markets/news.rss"]
-search = "audioscrape Bloomberg Surveillance podcast this week"
-note = "Free: markets headlines RSS, Bloomberg TV YouTube, Surveillance podcast transcripts on audioscrape"
+note = "Free: markets headlines RSS and Bloomberg TV YouTube (Surveillance is not transcribed on audioscrape)"
 
 [[voice]]
 name = "Barron's"
 group = "Mainstream media"
-search = "intellicurious Barron's weekly summary"
-note = "Free: intellicurious.com's weekly Barron's summary; the free Barron's Streetwise podcast on audioscrape"
+search = "Barron's stock market this week"
+note = "Free only: intellicurious.com's Barron's summary when it has one, Barron's headlines in search results; barrons.com blocks fetching"
 
 [[voice]]
 name = "Wall Street Journal"
@@ -142,8 +141,8 @@ note = "Free: the weekly Wall St Week Ahead preview"
 [[voice]]
 name = "MarketWatch"
 group = "Mainstream media"
-feeds = ["https://feeds.content.dowjones.io/public/rss/mw_topstories"]
-note = "Free: top-stories headlines RSS"
+feeds = ["https://feeds.content.dowjones.io/public/rss/mw_topstories", "https://feeds.content.dowjones.io/public/rss/mw_marketpulse"]
+note = "Free: headline RSS (each feed holds only the latest ~10 items, so it is a same-day sample); marketwatch.com blocks fetching"
 
 [[voice]]
 name = "The Motley Fool"
@@ -181,8 +180,7 @@ youtube = ["GeorgeGammon"]
 [[voice]]
 name = "Steven Van Metre"
 group = "YouTube"
-search = "Steven Van Metre YouTube this week"
-note = "Handle @StevenVanMetre 404s; put his channel id (UC...) in youtube once known"
+youtube = ["stevenvanmetre5087"]
 
 [[voice]]
 name = "Real Vision"
@@ -192,7 +190,7 @@ youtube = ["RealVisionFinance"]
 [[voice]]
 name = "Wall Street Week (Bloomberg)"
 group = "YouTube"
-browser = ["https://www.audioscrape.com/podcast/wall-street-week"]
+note = "Usually not transcribed on audioscrape; use the episode description and search"
 search = "Bloomberg Wall Street Week David Westin this week"
 
 [[voice]]
@@ -249,7 +247,7 @@ note = "Matt's priority. Full transcripts on audioscrape (signed in, Chrome); fi
 [[voice]]
 name = "CNBC Halftime Report"
 group = "TV and podcasts"
-browser = ["https://www.quiverquant.com/cnbctracker/"]
+browser = ["https://www.quiverquant.com/cnbctracker/", "https://www.cnbcfix.com/"]
 search = "CNBC Halftime Report final trades"
 
 [[voice]]
