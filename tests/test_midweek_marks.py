@@ -8,6 +8,7 @@ ways a Monday snapshot can lack a bar.
 Store-free, like test_net_range_band: the frames are built here.
 """
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import numpy as np
 import pandas as pd
@@ -224,6 +225,7 @@ class _Indexer:
         return self._frame
 
 
+@cadence.use_cadence(cadence.LATEST)
 def test_controls_midweek_levels_answers_none_when_there_is_nothing_to_draw():
     frame = _midweek(PAIRED)
     assert controls.midweek_levels("Gold", indexer=_Indexer(frame)) is frame
@@ -232,6 +234,12 @@ def test_controls_midweek_levels_answers_none_when_there_is_nothing_to_draw():
     assert controls.midweek_levels(None, indexer=_Indexer(frame)) is None
     # A cotmetrics that predates the method: no marks, not an AttributeError.
     assert controls.midweek_levels("Gold", indexer=object()) is None
+
+
+def test_the_friday_reports_view_shows_no_mid_week_data():
+    with cadence.use_cadence(cadence.WEEKLY):
+        assert controls.midweek_levels("Gold", indexer=_Indexer(_midweek(PAIRED))) is None
+        assert controls.midweek_index("Gold", "52", const.BASIS_RAW, indexer=object()) is None
 
 
 # --- the provisional point on the Positioning Index --------------------------------
@@ -385,6 +393,7 @@ class _IndexIndexer:
         return self._frame
 
 
+@cadence.use_cadence(cadence.LATEST)
 def test_controls_midweek_index_passes_lookback_and_basis_through():
     frame = _midweek_index([PENDING])
     indexer = _IndexIndexer(frame)

@@ -72,6 +72,38 @@
     position: relative;
     z-index: 1100 !important;
 }
+/* The title over the release line. The line carries the report menu (src/report_view.py)
+   as plain text with a caret, so the header is the height it was without it. */
+.navbar-custom .navbar-title {
+    display: block;
+    margin: 0;
+    padding-bottom: 0;
+    font-size: 1.5rem;
+    line-height: 1.5;
+}
+.navbar-release {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--text-color);
+}
+.report-view-menu > .dropdown-toggle,
+.report-view-menu > .dropdown-toggle:focus,
+.report-view-menu > .dropdown-toggle:hover,
+.report-view-menu > .dropdown-toggle.show {
+    background: none !important;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+.report-view-menu > .dropdown-toggle:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 /* Let the expanded navbar wrap to a second row rather than running off the right
    edge. Bootstrap's .navbar-nav is nowrap, and at the md expand point the links had
    been one item from full for a while: at 992px the row ended at 965 of 992, so the

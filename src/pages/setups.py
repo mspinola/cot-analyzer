@@ -9,8 +9,8 @@ size buys a reader nothing and costs a silent dead callback for every one
 missed.
 """
 
-from functools import lru_cache
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -309,7 +309,7 @@ def layout(**kwargs):
 # selections multiply it. At 32 the cache could not even hold one full Expand All across
 # two models, so switching model and back rebuilt everything. Unlike the indexer's frame
 # cache this is cheap to raise: the entries are rendered card trees, not DataFrames.
-@lru_cache(maxsize=128)
+@cadence.cadence_cached(128)
 def _cached_build_asset_class_cards(db_time, ac, lookback, palette_name, filter_types_tuple,
                                     model_key=None):
     # model_key is part of the key, not just an argument: the cards carry setup badges,

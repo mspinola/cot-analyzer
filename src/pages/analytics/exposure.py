@@ -24,7 +24,7 @@ three are failures of the printed reference it was built from:
 
 - which markets are in the total, and which were dropped and why
 - whether a retired constituent is truncating the series
-- that positioning is as of the report date and published that Friday
+- that positioning is as of the report date and published two to three days later
 """
 import cotmetrics.models as models
 import dash
@@ -829,7 +829,7 @@ def how_to_read(unit):
         ("What it does NOT tell you",
          "This is a description, not a signal. Positioning can sit at an extreme for "
          "months, and this page runs no gate: the Strip and the setup pages do that. "
-         "The figures are as of the report date and published that Friday, so no week "
+         "The figures are as of the report date and published days later, so no week "
          "on this chart was knowable when its price printed."),
     ]
 
@@ -1017,9 +1017,9 @@ def caption(frame, unit, leg, when=None, numeraire=None, single=False,
            "The shaded band is the 10th to 90th percentile of the history up to each "
            "week, so it carries no look-ahead and neither does the percentile. ")
         +
-        "Positioning is as of the report date (a Tuesday through December 8, 2026, a "
-        "Wednesday since) and published that Friday: it is plotted at the date it "
-        "describes, two to three days before anyone could have acted on it. " + (
+        "Positioning is as of the report date and published later that week: it is "
+        "plotted at the date it describes, two to three days before anyone could have "
+        "acted on it. " + (
             "The top panel is that market's own price, rebased to 100."
             if single else
             "The top panel is an equal-weight composite of the same markets, rebased "

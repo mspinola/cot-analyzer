@@ -12,9 +12,9 @@ page's whole question; the caption counts what was hidden so a short list cannot
 read as a short book.
 """
 
-import functools
 import urllib.parse
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -96,7 +96,7 @@ def compared_models(*keys):
         out.append(_MODELS_BY_KEY[key])
     return out
 
-@functools.lru_cache(maxsize=256)
+@cadence.cadence_cached(256)
 def _gap_history(asset, newest_date):
     """One market's weekly basis gap (|raw - normalized| Commercial index), full
     history, oldest first.

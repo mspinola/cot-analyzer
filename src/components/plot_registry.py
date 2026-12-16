@@ -353,9 +353,9 @@ INDEX_HINT = _hint(
     "is the classic buy setup; the mirror image is the sell setup.",
     "Raw uses net contracts; % of OI divides by open interest first.",
     "COT leads price, often by weeks: wait for price confirmation.",
-    "Hollow point past the end of a line: Monday's positions scored in the same",
-    "window, shown until Friday's weekly report replaces it. Provisional: the",
-    "setup shading and the signals read the weekly line only.",
+    "One reading a week. From Wednesday to Friday the last one is Monday's",
+    "positions, and Friday's report replaces it. The menu under the site title",
+    "shows the Friday reports only.",
 )
 
 MOMENTUM_HINT = _hint(
@@ -392,10 +392,8 @@ NET_POS_HINT = _hint(
     "Shaded band: the commercial rolling range over the lookback, the same window",
     "the COT index is scored on. A bar at the band's top edge is index 100, at",
     "its bottom edge index 0. Top-left: each group's latest print.",
-    "Bars are the weekly report (Wednesday's positions, out Friday). A light tick",
-    "on a bar is where that group stood on the Monday of the same week; open bars",
-    "are a Monday snapshot whose weekly report is not out yet, dated in the",
-    "second line of the readout. Indexes and signals read the weekly bars only.",
+    "One bar a week, from its newest report. A light tick on a bar is where that",
+    "group stood on the Monday of the same week.",
 )
 
 CATEGORY_NET_HINT = _hint(
@@ -422,9 +420,8 @@ OPEN_INTEREST_HINT = _hint(
     "same total without spread positions (one trader long one month and short",
     "another). Spreads swell at every roll, so a jump in the solid line that the",
     "dotted line does not follow is rolling, not new positions.",
-    "The line is the weekly report (Wednesday's positions, out Friday). A light",
-    "tick is open interest on the Monday of that week; a hollow point on a dotted",
-    "link is a Monday whose weekly report is not out yet, dated in the readout.",
+    "One point a week, from its newest report. A light tick is open interest on",
+    "the Monday of that week.",
 )
 
 OI_PCT_HINT = _hint(
@@ -435,8 +432,8 @@ OI_PCT_HINT = _hint(
     "bigger bet.",
     "Shaded band: the commercial rolling range over the lookback, in %.",
     "Already divided by open interest, so the basis control does not apply.",
-    "Ticks and open bars are the Monday snapshot, as on Net Positions: that",
-    "day's net position over that day's open interest.",
+    "Ticks are the Monday snapshot, as on Net Positions: that day's net position",
+    "over that day's open interest.",
 )
 
 LRG_SENTIMENT_HINT = _hint(

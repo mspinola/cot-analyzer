@@ -21,8 +21,8 @@ per-market signal and is a hazard for a ranking, so the caption says so rather t
 letting the page imply a uniform basis it does not have.
 """
 
-import functools
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -120,7 +120,7 @@ def _window_weeks(asset, lookback):
     return 52 if weeks is None else weeks
 
 
-@functools.lru_cache(maxsize=512)
+@cadence.cadence_cached(512)
 def _dollar_reads(asset, window, newest_date):
     """One market's weekly dollar readings, keyed by report date.
 

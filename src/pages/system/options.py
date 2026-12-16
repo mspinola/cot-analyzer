@@ -2,6 +2,7 @@ import io
 import zipfile
 from datetime import datetime
 
+import cotmetrics.cadence as cadence
 import dash
 import dash_bootstrap_components as dbc
 from cotmetrics.indexer import get_indexer
@@ -177,6 +178,8 @@ def download_cftc_data_zip(n_clicks):
     Input("sidebar-real-test-download-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+# RealTest replays this as a history of trades, so it is the Friday reports always.
+@cadence.use_cadence(cadence.WEEKLY)
 def download_real_test_data_zip(n_clicks):
     if not n_clicks:
         return None
