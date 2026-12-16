@@ -38,10 +38,12 @@ flowchart LR
   - **Reddit** for US equities and AI / semis, from bull-ETF vs bear-ETF mentions (TQQQ,
     UPRO, SPXL vs SQQQ, SPXU, SPXS; SOXL, NVDL vs SOXS, NVDS). Bull share 85%+ is +2,
     70%+ is +1, over 50% is 0, over 35% is −1, else −2. Needs 15 mentions and 3 days.
-- `bullets`: the retail box's Reddit lines (where attention went, what is rising, any
-  non-neutral lean).
-- `details`: three tables for the folded Details section (most-mentioned tickers with the
-  change on last week, attention by asset, the lean table).
+- `bullets`: the retail box's Reddit lines (WallStreetBets vs the investor subs, where
+  attention went, what is rising, any non-neutral lean).
+- `details`: four tables for the folded Details section (most-mentioned tickers with the
+  change on last week, WallStreetBets' top ten beside the other subs' top ten, attention
+  by asset, the lean table). WallStreetBets is about 80% of all mentions, so the combined
+  ranking is mostly its view; the side-by-side keeps the investor subs visible.
 - `coverage`, `sources`: days and counts read, and the two source links.
 
 The thresholds are constants at the top of `src/retail_social.py`; the summary shows the

@@ -29,7 +29,8 @@ from pathlib import Path
 USER_AGENT = "consensus-tracker/0.1 (personal research; weekly summary)"
 
 # ApeWisdom filter names (the subreddit as ApeWisdom spells it).
-SUBREDDITS = ["wallstreetbets", "stocks", "investing", "options", "StockMarket"]
+WSB = "wallstreetbets"
+SUBREDDITS = [WSB, "stocks", "investing", "options", "StockMarket"]
 APE_URL = "https://apewisdom.io/api/v1.0/filter/{sub}/page/{page}"
 APE_PAGES = 2  # 100 tickers a page; the long tail is noise
 
@@ -309,7 +310,27 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
             stances.append({"source": "StockTwits", "group": "Retail social",
                             "asset": asset, "stance": stance, "fade": False})
 
+    # WallStreetBets is most of the volume, so show it apart from the investor subs.
+    wsb, rest = defaultdict(int), defaultdict(int)
+    for ticker, t in this.items():
+        for sub, n in t["subs"].items():
+            (wsb if sub == WSB else rest)[ticker] += n
+    wsb_top = sorted(wsb.items(), key=lambda kv: -kv[1])[:10]
+    rest_top = sorted(rest.items(), key=lambda kv: -kv[1])[:10]
+    split_rows = [[str(i + 1),
+                   *(wsb_top[i] if i < len(wsb_top) else ("", "")),
+                   *(rest_top[i] if i < len(rest_top) else ("", ""))]
+                  for i in range(max(len(wsb_top), len(rest_top)))]
+    split_rows = [[r[0], r[1], f"{r[2]:,}" if r[2] != "" else "", r[3],
+                   f"{r[4]:,}" if r[4] != "" else ""] for r in split_rows]
+
     bullets = []
+    if wsb_top:
+        others = ", ".join(f"r/{s}" for s in SUBREDDITS if s != WSB)
+        bullets.append(
+            f"WallStreetBets: {sum(wsb.values()) / total:.0%} of Reddit mentions, led by "
+            + ", ".join(t for t, _ in wsb_top[:4]) + ". The investor subs ("
+            + others + ") lead with " + ", ".join(t for t, _ in rest_top[:4]) + ".")
     if ranked:
         names = ", ".join(f"{t} {d['mentions'] / total:.0%}" for t, d in ranked[:5])
         bullets.append(f"Reddit attention: the top five tickers took {names} of "
@@ -326,6 +347,9 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
         {"title": "Reddit: most-mentioned tickers",
          "columns": ["Ticker", "Name", "Mentions", "Share", "vs last week", "Most in"],
          "rows": top_rows},
+        {"title": "Reddit: WallStreetBets vs the investor subs",
+         "columns": ["#", "WallStreetBets", "Mentions", "Other subs", "Mentions"],
+         "rows": split_rows},
         {"title": "Reddit: attention by asset", "columns": ["Asset", "Mentions", "Share"],
          "rows": asset_rows},
         {"title": "Retail social lean", "columns": ["Read", "Asset", "Count", "Lean"],
