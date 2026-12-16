@@ -1,13 +1,16 @@
 # Root's crontab lines for the retail social collector (docs/retail-social.md).
 #
+# Times are the VPS's local time, which is New York (ET), not UTC.
+#
 # StockTwits every 3 hours (each pass keeps the newest ~90 messages per symbol, and a
-# symbol's stream is a sample, not a census). ApeWisdom once a day at 23:50 UTC: its
-# counts are a trailing 24 hours, so one late snapshot a day covers the day. Wednesday 12:00
-# UTC (snapshot weeks are dated Wednesday) writes the week's summary to /root/retail_social;
-# it has six ApeWisdom days, since the Wednesday one lands at 23:50.
+# symbol's stream is a sample, not a census). ApeWisdom once a day at 23:50 ET: its
+# counts are a trailing 24 hours, so one late snapshot a day covers the day (it is filed
+# under the next UTC date, which is harmless). Wednesday 07:00 ET (snapshot weeks are
+# dated Wednesday; early so the weekly job has it) writes the week's summary to
+# /root/retail_social.
 #
 # Install (merge with the lines already there):
 #     crontab -l 2>/dev/null | cat - /root/trading_workspace/cot-analyzer/server-side/retail-social.cron | crontab -
 5 */3 * * * /usr/bin/flock -n /tmp/retail_social.lock /usr/bin/python3 /root/trading_workspace/cot-analyzer/scripts/retail_social.py collect --only stocktwits >> /var/log/retail_social.log 2>&1
 50 23 * * * /usr/bin/flock -w 600 /tmp/retail_social.lock /usr/bin/python3 /root/trading_workspace/cot-analyzer/scripts/retail_social.py collect --only ape >> /var/log/retail_social.log 2>&1
-0 12 * * 3 /usr/bin/flock -w 600 /tmp/retail_social.lock /usr/bin/python3 /root/trading_workspace/cot-analyzer/scripts/retail_social.py summarize --out /root/retail_social >> /var/log/retail_social.log 2>&1
+0 7 * * 3 /usr/bin/flock -w 600 /tmp/retail_social.lock /usr/bin/python3 /root/trading_workspace/cot-analyzer/scripts/retail_social.py summarize --out /root/retail_social >> /var/log/retail_social.log 2>&1

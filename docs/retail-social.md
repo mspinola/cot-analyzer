@@ -20,9 +20,9 @@ keys:
 
 ```mermaid
 flowchart LR
-  A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 UTC| DB[(retail_social.sqlite<br/>on the VPS)]
+  A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 ET| DB[(retail_social.sqlite<br/>on the VPS)]
   B[StockTwits streams<br/>SPY QQQ IWM NVDA SMH SOXL<br/>GLD TLT UUP USO BTC.X IBIT] -->|every 3 hours| DB
-  DB -->|Wednesday 12:00 UTC<br/>summarize| J[/root/retail_social/WEEK.json/]
+  DB -->|Wednesday 07:00 ET<br/>summarize| J[/root/retail_social/WEEK.json/]
   J --> W[Weekly snapshot job<br/>folds it into consensus/WEEK.json]
 ```
 
@@ -38,10 +38,12 @@ flowchart LR
   - **Reddit** for US equities and AI / semis, from bull-ETF vs bear-ETF mentions (TQQQ,
     UPRO, SPXL vs SQQQ, SPXU, SPXS; SOXL, NVDL vs SOXS, NVDS). Bull share 85%+ is +2,
     70%+ is +1, over 50% is 0, over 35% is −1, else −2. Needs 15 mentions and 3 days.
-- `bullets`: the retail box's Reddit lines (where attention went, what is rising, any
-  non-neutral lean).
-- `details`: three tables for the folded Details section (most-mentioned tickers with the
-  change on last week, attention by asset, the lean table).
+- `bullets`: the retail box's Reddit lines (WallStreetBets vs the investor subs, where
+  attention went, what is rising, any non-neutral lean).
+- `details`: four tables for the folded Details section (most-mentioned tickers with the
+  change on last week, WallStreetBets' top ten beside the other subs' top ten, attention
+  by asset, the lean table). WallStreetBets is about 80% of all mentions, so the combined
+  ranking is mostly its view; the side-by-side keeps the investor subs visible.
 - `coverage`, `sources`: days and counts read, and the two source links.
 
 The thresholds are constants at the top of `src/retail_social.py`; the summary shows the
@@ -60,6 +62,8 @@ out of this public repo.
     cd /root/trading_workspace/cot-analyzer && git pull --ff-only
     python3 scripts/retail_social.py collect          # first pass; check both counts are > 0
     crontab -l 2>/dev/null | cat - server-side/retail-social.cron | crontab -
+
+Cron times are the VPS's local time (New York), so the summary lands Wednesdays at 7 AM ET.
 
 Log: `/var/log/retail_social.log`. A `403` line for StockTwits means it is blocking the
 VPS's address; run the collector from the Mac instead (same commands, launchd or cron).

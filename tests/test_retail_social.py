@@ -106,10 +106,21 @@ def test_summary_gives_stance_rows_bullets_and_tables(con):
     assert all(isinstance(r["stance"], int) and -2 <= r["stance"] <= 2 for r in out["stances"])
 
     top = out["details"][0]
+    assert top["title"] == "Reddit: most-mentioned tickers"
     assert top["rows"][0][0] == "NVDA"
     assert {r[0]: r[4] for r in top["rows"]}["GME"] == "+1100%"
     assert any(b.startswith("Rising on Reddit: GME") for b in out["bullets"])
     assert out["coverage"]["reddit_days"] == 3
+
+
+def test_wallstreetbets_is_shown_apart_from_the_investor_subs(con):
+    rs.store_ape(con, "2026-12-15", "wallstreetbets", [_ape("NVDA", 90), _ape("GME", 5)], "t")
+    rs.store_ape(con, "2026-12-15", "investing", [_ape("VOO", 8), _ape("NVDA", 2)], "t")
+    out = rs.summarize(con, WEEK)
+    split = next(d for d in out["details"] if d["title"].startswith("Reddit: WallStreetBets"))
+    assert split["rows"][0] == ["1", "NVDA", "90", "VOO", "8"]
+    assert split["rows"][1] == ["2", "GME", "5", "NVDA", "2"]
+    assert any(b.startswith("WallStreetBets: 90% of Reddit mentions") for b in out["bullets"])
 
 
 def test_an_empty_week_still_summarizes(con):
