@@ -45,7 +45,6 @@ another page would otherwise redraw this one with no control here to show or und
 """
 
 import functools
-from datetime import datetime
 
 import cotmetrics.constants as const
 import cotmetrics.models as models
@@ -74,6 +73,7 @@ import viz_constants as vc
 from components import class_filter, config_fold, controls, help_fold
 from components.plot_colors import grid_colors
 from components.strip_traces import SETUP_COLUMN
+from release_week import pretty_day
 
 # This board is the landing page: `/`, not `/crowd`. A visit should open on the
 # widest honest read of the whole universe, and four windows across every market
@@ -257,10 +257,7 @@ def caption(report_date, model, skipped, awaiting=(), stale=(), verdicts=True):
     data gap in the positioning. `stale` names the ratios whose last priced week
     trails the board's (a leg that stopped updating), so the reader knows the two
     dates differ before comparing the rows."""
-    try:
-        pretty = datetime.strptime(report_date, '%Y-%m-%d').strftime('%B %d, %Y')
-    except (TypeError, ValueError):
-        pretty = "an unknown date"
+    pretty = pretty_day(report_date)
     basis = ("net contracts" if model.basis == const.BASIS_RAW
              else "net position as a share of open interest")
     dropped = ""
@@ -274,10 +271,10 @@ def caption(report_date, model, skipped, awaiting=(), stale=(), verdicts=True):
     if stale:
         context += f" Tape context trailing the board: {'; '.join(stale)}."
     if not verdicts:
-        return (f"Commercial positioning as of Tuesday {pretty}, measured as {basis}. "
+        return (f"Commercial positioning as of {pretty}, measured as {basis}. "
                 f"Color is the cell's own value.{dropped}{context}")
     return (
-        f"Commercial positioning as of Tuesday {pretty}, measured as {basis} "
+        f"Commercial positioning as of {pretty}, measured as {basis} "
         f"({model.title}'s basis). Color is the cell's own value, not the "
         f"model's verdict.{dropped}{context}"
     )

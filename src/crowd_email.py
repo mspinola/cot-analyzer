@@ -41,7 +41,6 @@ import functools
 import io
 import os
 import urllib.parse
-from datetime import datetime
 from email.mime.application import MIMEApplication
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
@@ -56,6 +55,7 @@ import viz_config
 import viz_constants as vc
 from components import board_traces, spark_png
 from components.plot_colors import blend_over, cell_text_colour, grid_colors
+from release_week import pretty_day
 
 BACKGROUND = vc.BACKGROUND_COLOR
 #: The page's text colours, which are the Solarized cream pair: correct on the
@@ -193,15 +193,6 @@ def _header_row():
     return (f'<tr><th></th><th></th><th align="left">Market</th>{labels}'
             f'<th align="right">{const.MOMENTUM_PERIOD}W</th>'
             f'<th align="left">52w path</th></tr>')
-
-
-def pretty_day(report_date):
-    """The date with its weekday. Read from the date, because a weekly report was a
-    Tuesday's until 2026-12-08 and is a Wednesday's since."""
-    try:
-        return datetime.strptime(report_date, "%Y-%m-%d").strftime("%A %B %d, %Y")
-    except (TypeError, ValueError):
-        return "an unknown date"
 
 
 def subject(report_date):

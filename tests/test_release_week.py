@@ -3,7 +3,7 @@ import json
 
 import release_week
 import weekly_email_trigger as trigger
-from crowd_email import pretty_day
+from release_week import pretty_day
 
 INDEX = ["2026-12-08", "2026-12-01"]
 
@@ -50,3 +50,38 @@ def test_the_email_names_the_reports_own_weekday():
     assert pretty_day("2026-12-08") == "Tuesday December 08, 2026"
     assert pretty_day("2026-12-16") == "Wednesday December 16, 2026"
     assert pretty_day(None) == "an unknown date"
+
+
+def test_the_page_captions_take_the_weekday_from_the_date():
+    """Each caption for a Tuesday week and a Wednesday one: the Target Date control
+    reaches both, so neither weekday can be written into the text."""
+    import cotmetrics.models as models
+
+    from pages.analytics import crowd, heatmap, scorecard
+    model = models.RAW_PF
+    for date, day in (("2026-12-08", "Tuesday December 08, 2026"),
+                      ("2026-12-16", "Wednesday December 16, 2026")):
+        assert day in heatmap.snapshot_caption(date)
+        assert day in crowd.caption(date, model, [])
+        assert day in scorecard.caption(date, model, [])
+
+
+def test_no_page_writes_a_weekday_beside_a_report_date():
+    """The guard for the pages above and any added later. Looks at string literals
+    only: comments and docstrings may talk about Tuesdays."""
+    import ast
+    from pathlib import Path
+
+    src = Path(release_week.__file__).parent
+    found = []
+    for path in src.rglob("*.py"):
+        tree = ast.parse(path.read_text())
+        docs = {id(n.value) for n in ast.walk(tree)
+                if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+        found += [f"{path.name}:{n.lineno}" for n in ast.walk(tree)
+                  if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                  and id(n) not in docs
+                  and any(w in n.value for w in ("as of Tuesday", "as-of Tuesday",
+                                                 "for Tuesday", "Tuesday close",
+                                                 "Tuesday market close"))]
+    assert found == []

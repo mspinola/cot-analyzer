@@ -16,8 +16,8 @@ reproduced, and each fix is a rule below rather than a preference:
   "unusual" is visible rather than inferred.
 - **Weekly data is drawn as weekly.** COT is one observation a week. A smooth line
   across it implies intra-week detail that does not exist, so both series step.
-- **The publication lag is said out loud.** Positioning is as-of Tuesday and published
-  the following Friday. Plotted at the as-of date against a price line, it reads as
+- **The publication lag is said out loud.** Positioning is as of the report date and
+  published that Friday. Plotted at the as-of date against a price line, it reads as
   though the position was knowable when the price printed. This module plots as-of,
   which is what the number IS, and the page's caption states the gap. That matters more
   here than in a static PDF because these charts sit next to setup gates.

@@ -14,7 +14,6 @@ read as a short book.
 
 import functools
 import urllib.parse
-from datetime import datetime
 
 import cotmetrics.constants as const
 import cotmetrics.models as models
@@ -29,6 +28,7 @@ import viz_config
 import viz_constants as vc
 from components import class_filter, config_fold, controls, divergence_rows, help_fold
 from components.signal_cards import tier_of
+from release_week import pretty_day
 
 dash.register_page(
     __name__, path='/divergence',
@@ -356,10 +356,7 @@ def caption(report_date, show, hidden, unplaced, compare):
     not be compared, and the one-column caveat that changes what a reader should
     expect to see. The teaching moved to `help_text` behind the fold (see
     components.help_fold for the split)."""
-    try:
-        pretty = datetime.strptime(report_date, '%Y-%m-%d').strftime('%B %d, %Y')
-    except (TypeError, ValueError):
-        pretty = "an unknown date"
+    pretty = pretty_day(report_date)
     agree_under = ("all three models" if len(compare) == len(divergence_rows.MODEL_ORDER)
                    else "the selected models" if len(compare) > 1
                    else "the one selected model")
@@ -379,7 +376,7 @@ def caption(report_date, show, hidden, unplaced, compare):
     # rather than leaving a reader to wonder why nothing ever splits.
     solo = (" With a single model column, no verdict split is possible and only the "
             "basis gap differentiates rows." if len(compare) == 1 else "")
-    return (f"Each shown model's verdict as of Tuesday {pretty}."
+    return (f"Each shown model's verdict as of {pretty}."
             f"{solo}{visibility}{dropped}")
 
 

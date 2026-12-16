@@ -1,6 +1,5 @@
 import functools
 import urllib.parse
-from datetime import datetime
 
 import cotmetrics.constants as const
 import cotmetrics.models as models
@@ -27,6 +26,7 @@ import viz_config
 import viz_constants as vc
 from components import class_filter, config_fold, controls
 from components.plot_colors import GridColors, grid_colors  # noqa: F401
+from release_week import pretty_day
 
 # Grid headers use the CFTC column prefixes; the `field` keys stay the Signal Matrix's
 # own column names, which cotmetrics.reports mints.
@@ -161,10 +161,9 @@ def snapshot_caption(report_date):
     """
     if not report_date:
         return ("All data on this page reflects the official Commitments of Traders "
-                "reporting snapshot as of Tuesday market close (Unknown Date).")
-    pretty = datetime.strptime(report_date, '%Y-%m-%d').strftime('%B %d, %Y')
+                "reporting snapshot (Unknown Date).")
     return (f"All data on this page reflects the official Commitments of Traders "
-            f"reporting snapshot as of Tuesday market close ({pretty}).")
+            f"reporting snapshot as of the close on {pretty_day(report_date)}.")
 
 
 def layout(**kwargs):

@@ -123,13 +123,13 @@ def test_a_whole_unbounded_total_claims_nothing_extra():
 # ── the caption ───────────────────────────────────────────────────────────────
 
 def test_the_caption_states_the_publication_lag():
-    """Plotted at the as-of Tuesday against a price line that WAS knowable that day, the
+    """Plotted at the as-of date against a price line that WAS knowable that day, the
     chart reads as though the positioning was knowable too. It was not until the Friday,
     and this page sits two clicks from a setup gate."""
     text = caption(agg().frame, et.UNIT_RISK, LEG_SPEC)
-    assert "as-of Tuesday" in text
-    assert "published the following Friday" in text
-    assert "three days before anyone could have acted on it" in text
+    assert "as of the report date" in text
+    assert "published that Friday" in text
+    assert "two to three days before anyone could have acted on it" in text
 
 
 def test_the_caption_gives_the_percentile_beside_the_level():

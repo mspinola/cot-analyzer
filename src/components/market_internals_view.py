@@ -176,7 +176,7 @@ POSITIONING_HOW = (
     "Analyzer's colours (commercials red, large speculators blue, small speculators "
     "yellow). Within a week the tallest column is at the back and the shortest in "
     "front, so none hides another. "
-    "Weekly, as of the Tuesday the report covers. Context, not counted.")
+    "Weekly, as of the day the report covers. Context, not counted.")
 POSITIONING_COLUMNS = ("3M", "6M", "12M", "Full")
 POSITIONING_CHANGE = "6W change"
 POSITIONING_PATH = "52w path"
