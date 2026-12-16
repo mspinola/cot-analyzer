@@ -33,7 +33,8 @@ def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds()
         "Market": [
             ("Market Internals", "https://internals.bluemagicai.com/"),
             ("ETF Positioning", "https://etf.bluemagicai.com/"),
-            ("Sentiment Surveys", "https://surveys.bluemagicai.com/")],
+            ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
+            ("Consensus Snapshot", "/consensus")],
         "Trend Followers": [
             ("Trend Following Summary", "https://trend.bluemagicai.com/"),
             ("DBMF Positioning", "https://dbmf.bluemagicai.com/"),
@@ -64,10 +65,12 @@ def test_the_menu_lists_the_trend_funds_the_header_row_folds_into_one_entry():
 
 def test_an_off_origin_entry_leaves_the_dash_router_alone():
     """Without external_link the click never reaches dbmf.bluemagicai.com: the SPA
-    resolves the href itself and renders its page-not-found instead."""
+    resolves the href itself and renders its page-not-found instead. The one in-app
+    entry, /consensus, is a Flask route the router does not know either, so it is
+    external too, but stays in this tab."""
     for item in _monitor_links():
         off_origin = item.href.startswith("http")
-        assert item.external_link is off_origin
+        assert item.external_link is True
         assert (item.target == "_blank") is off_origin
 
 

@@ -114,6 +114,10 @@ NOINDEX_PATHS = frozenset({'/admin', '/raw_data', '/citpy', '/citpy/view', '/new
 #: back as a 200 app shell.
 WEEKLY_RE = re.compile(r'^/weekly(/\d{4}-\d{2}-\d{2})?$')
 
+#: The consensus snapshot (`consensus_page`): /consensus and /consensus/<week>, admitted
+#: in date shape only, as the weekly pages are. The route 404s a week with no file.
+CONSENSUS_RE = re.compile(r'^/consensus(/\d{4}-\d{2}-\d{2})?$')
+
 #: The private timeline dashboard (`timeline_site`): the page and its data files,
 #: in file-name SHAPE only. The route itself decides whether this request may
 #: see them, and answers the themed 404 when not, so admitting the shape here
@@ -183,7 +187,7 @@ def is_known_path(path: str, page_paths, dash_routes) -> bool:
     normalized = _normalize(path)
     if normalized in EXTRA_PATHS:
         return True
-    if WEEKLY_RE.match(normalized):
+    if WEEKLY_RE.match(normalized) or CONSENSUS_RE.match(normalized):
         return True
     if TIMELINE_RE.match(path) or WATCHLIST_RE.match(path):
         return True

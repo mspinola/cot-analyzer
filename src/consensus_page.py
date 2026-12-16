@@ -1,0 +1,451 @@
+"""The consensus snapshot: what the average investor and the financial media think this week.
+
+A Monitors page served by this app at /consensus (newest week) and /consensus/<week>
+(an older one). The other monitors read a fund's book or the tape; this one reads the
+crowd: about 40 newsletters, mainstream outlets, YouTube channels, TV shows and retail
+surveys, scored once a week, so the page can say where the herd leans and which leg
+of it is most crowded.
+
+**The data is one JSON file per week, in `consensus/` at the repo root**
+(`consensus/YYYY-MM-DD.json`, the week's end date in the name). The snapshot is
+assembled outside this app (reading transcripts, newsletters and survey releases is
+not something a web server should do), and the file is the whole contract between
+that weekly job and this page: a new week is a new file committed to the repo and
+pulled on the VPS, the way `components/bofa_fms.csv` is kept. The page reads the
+directory on each request, so a pull needs no restart. The schema is in
+docs/consensus-publishing.md.
+
+What the page computes rather than reads: the agreement chart, the US-stocks chart and
+the camp heatmap all come from the file's `stances` rows (one per source and asset,
+scored -2 to +2), so the three cannot disagree with each other or with the table of
+counts. Everything else is prose and tables the weekly job wrote, rendered as given.
+
+Server-rendered and script-free, like the /weekly pages: tables, CSS bars and one
+inline grid, no plotly. It wears the monitors' header and colours
+(`sentiment_static.base_css`), so it reads as one of the set.
+"""
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+
+from components import sentiment_static as ss
+
+#: Where the weekly files live. CONSENSUS_DIR overrides it (tests, a hand preview).
+DEFAULT_DIR = Path(__file__).resolve().parent.parent / "consensus"
+WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+SCHEMA = 1
+
+#: Stance colours: green for the bulls, red for the bears, the monitors' muted grey
+#: for neutral. Chosen to read on the monitors' dark surface at 4.5:1 or better.
+POS, NEG, NEU = "#5fb37a", "#e0705f", ss.MUTED
+
+#: The camps in the order the page shows them, and the label the heatmap gives each.
+#: A camp the week's rows do not use is left out; one not listed here goes last.
+CAMP_ORDER = ("Mainstream media", "Newsletters", "YouTube", "TV and podcasts", "Retail social")
+
+
+def data_dir():
+    return Path(os.environ.get("CONSENSUS_DIR") or DEFAULT_DIR)
+
+
+def weeks():
+    """Every week with a file, newest first."""
+    d = data_dir()
+    if not d.is_dir():
+        return []
+    return sorted((p.stem for p in d.glob("*.json") if WEEK_RE.match(p.stem)), reverse=True)
+
+
+def load(week):
+    """The week's snapshot as a dict, or None when there is no such file."""
+    if not WEEK_RE.match(str(week)):
+        return None
+    path = data_dir() / f"{week}.json"
+    if not path.is_file():
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+# --- what the page computes from the stance rows ---------------------------------
+
+def agreement(stances):
+    """Per asset: how many sources, how they split, the majority side and its share.
+
+    Fade sources count at their own stated view, not inverted: the fade is a bet
+    against the crowd, and they are part of it. Ties go to "Split". Sorted from the
+    most to the least agreement, then by source count.
+    """
+    by_asset = defaultdict(lambda: [0, 0, 0])
+    for r in stances:
+        s = r.get("stance", 0)
+        by_asset[r["asset"]][0 if s > 0 else 1 if s == 0 else 2] += 1
+    out = []
+    for asset, (bull, neutral, bear) in by_asset.items():
+        n = bull + neutral + bear
+        top = max(bull, neutral, bear)
+        sides = [name for name, v in (("Bullish", bull), ("Neutral", neutral),
+                                      ("Bearish", bear)) if v == top]
+        majority = sides[0] if len(sides) == 1 else "Split"
+        out.append({"asset": asset, "n": n, "bull": bull, "neutral": neutral, "bear": bear,
+                    "majority": majority, "share": top / n if n else 0.0})
+    out.sort(key=lambda a: (-a["share"], -a["n"], a["asset"]))
+    return out
+
+
+def camp_means(stances):
+    """(assets, camps, {(asset, camp): (mean, n)}), assets in agreement order."""
+    cells = defaultdict(list)
+    for r in stances:
+        cells[(r["asset"], r["group"])].append(r.get("stance", 0))
+    assets = [a["asset"] for a in agreement(stances)]
+    used = {r["group"] for r in stances}
+    camps = [c for c in CAMP_ORDER if c in used] + sorted(used - set(CAMP_ORDER))
+    return assets, camps, {k: (sum(v) / len(v), len(v)) for k, v in cells.items()}
+
+
+def source_stances(stances, asset):
+    """[(camp, source, stance, fade)] for one asset, by camp then most bullish first."""
+    rank = {c: i for i, c in enumerate(CAMP_ORDER)}
+    rows = [(r["group"], r["source"], r.get("stance", 0), bool(r.get("fade")))
+            for r in stances if r["asset"] == asset]
+    return sorted(rows, key=lambda r: (rank.get(r[0], 99), -r[2], r[1]))
+
+
+# --- rendering -------------------------------------------------------------------
+
+def _e(text):
+    return html.escape(str(text), quote=True)
+
+
+def _tone(text):
+    """'pos', 'neg' or '' for a cell, from its leading marker or its first word."""
+    t = str(text).strip()
+    if t.startswith("🟢"):
+        return "pos"
+    if t.startswith("🔴"):
+        return "neg"
+    low = t.lower()
+    if low.startswith(("bullish", "lean bullish", "buy")):
+        return "pos"
+    if low.startswith(("bearish", "lean bearish", "sell")):
+        return "neg"
+    return ""
+
+
+def _table(t, tone_cols=(), first_strong=True):
+    """A {"columns", "rows"} block as a scrollable table. `tone_cols` are the column
+    indexes tinted green or red by their content."""
+    head = "".join(f"<th>{_e(c)}</th>" for c in t["columns"])
+    body = []
+    for row in t["rows"]:
+        cells = []
+        for i, c in enumerate(row):
+            cls = []
+            if i in tone_cols and _tone(c):
+                cls.append(_tone(c))
+            if i == 0 and first_strong:
+                cls.append("k")
+            attr = f' class="{" ".join(cls)}"' if cls else ""
+            cells.append(f"<td{attr}>{_e(c)}</td>")
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    note = f'<p class="note">{_e(t["note"])}</p>' if t.get("note") else ""
+    return (f'<div class="tw"><table><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>{note}')
+
+
+def _bullets(items):
+    if not items:
+        return ""
+    return "<ul>" + "".join(f"<li>{_bold_lead(i)}</li>" for i in items) + "</ul>"
+
+
+def _bold_lead(text):
+    """'Label: rest' with the label in bold, when the label is short."""
+    text = str(text)
+    head, sep, rest = text.partition(":")
+    if sep and 0 < len(head) <= 48 and rest.strip():
+        return f"<b>{_e(head)}:</b>{_e(rest)}"
+    return _e(text)
+
+
+def _card(title, body, sub=None, cls=""):
+    sub = f'<p class="lede">{_e(sub)}</p>' if sub else ""
+    return f'<section class="card {cls}"><h2>{_e(title)}</h2>{sub}{body}</section>'
+
+
+def _agreement_chart(stances):
+    rows = []
+    for a in agreement(stances):
+        n = a["n"]
+        seg = "".join(
+            f'<i class="{cls}" style="width:{100 * v / n:.1f}%" title="{label} {v}"></i>'
+            for cls, label, v in (("pos", "Bullish", a["bull"]), ("neu", "Neutral", a["neutral"]),
+                                  ("neg", "Bearish", a["bear"])) if v)
+        maj = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
+        rows.append(
+            f'<div class="ar"><span class="an">{_e(a["asset"])}</span>'
+            f'<span class="bar">{seg}</span>'
+            f'<span class="am {maj}">{_e(a["majority"])} {round(100 * a["share"])}%</span>'
+            f'<span class="ac">{a["bull"]} / {a["neutral"]} / {a["bear"]} of {n}</span></div>')
+    legend = ('<p class="legend"><i class="pos"></i>bullish <i class="neu"></i>neutral '
+              '<i class="neg"></i>bearish · counts are bull / neutral / bear of the sources '
+              'that spoke to the asset this week</p>')
+    return '<div class="agree">' + "".join(rows) + "</div>" + legend
+
+
+def _diverging_chart(stances, asset):
+    rows, last = [], None
+    for camp, source, s, fade in source_stances(stances, asset):
+        if camp != last:
+            rows.append(f'<div class="dg">{_e(camp)}</div>')
+            last = camp
+        side = "pos" if s > 0 else "neg" if s < 0 else "neu"
+        width = 50 * abs(s) / 2
+        left = 50 if s >= 0 else 50 - width
+        mark = '<span class="fade">fade</span>' if fade else ""
+        bar = (f'<i class="{side}" style="left:{left:.0f}%;width:{max(width, 1.2):.0f}%"></i>'
+               if s else '<i class="neu dot" style="left:50%"></i>')
+        rows.append(f'<div class="dr"><span class="dn"><span>{_e(source)}</span>{mark}</span>'
+                    f'<span class="track">{bar}</span><span class="dv">{s:+d}</span></div>')
+    axis = ('<div class="dr axis"><span class="dn"></span><span class="track">'
+            '<b style="left:0">−2 bearish</b><b style="left:50%">0</b>'
+            '<b style="right:0">+2 bullish</b></span><span class="dv"></span></div>')
+    return '<div class="div">' + "".join(rows) + axis + "</div>"
+
+
+def _heatmap(stances):
+    assets, camps, cells = camp_means(stances)
+    head = "<th></th>" + "".join(f"<th>{_e(c)}</th>" for c in camps)
+    body = []
+    for a in assets:
+        tds = []
+        for c in camps:
+            if (a, c) not in cells:
+                tds.append('<td class="hm none">·</td>')
+                continue
+            mean, n = cells[(a, c)]
+            rgb = POS if mean > 0 else NEG
+            alpha = min(abs(mean) / 2, 1) * 0.75
+            style = f' style="background:{_rgba(rgb, alpha)}"' if mean else ""
+            tds.append(f'<td class="hm"{style} title="{n} source{"s" * (n != 1)}">'
+                       f'{mean:+.1f}<small>{n}</small></td>')
+        body.append(f'<tr><td class="k">{_e(a)}</td>{"".join(tds)}</tr>')
+    return (f'<div class="tw"><table class="heat"><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>'
+            '<p class="note">Mean stance per camp, −2 to +2; the small number is how many '
+            'sources it averages. A dot means the camp said nothing on that asset.</p>')
+
+
+def _rgba(hex_color, alpha):
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return f"rgba({r},{g},{b},{alpha:.2f})"
+
+
+def _pretty(week):
+    d = datetime.strptime(week, "%Y-%m-%d")
+    return f"{d:%b} {d.day}, {d:%Y}"
+
+
+def _week_nav(week, all_weeks):
+    if len(all_weeks) < 2:
+        return ""
+    links = []
+    for w in all_weeks[:12]:
+        mark = ' aria-current="page"' if w == week else ""
+        href = "/consensus" if w == all_weeks[0] else f"/consensus/{w}"
+        links.append(f'<a href="{href}"{mark}>{_e(_pretty(w))}</a>')
+    return '<nav class="weeks" aria-label="Weeks">' + "".join(links) + "</nav>"
+
+
+def _header(doc):
+    period = doc.get("period") or _pretty(doc["week"])
+    asof = f"Week of <b>{_e(period)}</b>"
+    if doc.get("built_from"):
+        asof += f"<br>Built from the {_e(doc['built_from'])}"
+    return ('<header class="top"><div>'
+            '<div class="eyebrow">Newsletters · mainstream media · YouTube · TV · retail surveys'
+            ' · weekly</div>'
+            '<h1><span class="tk">Consensus</span> what the herd thinks</h1>'
+            f'</div><div class="asof">{asof}</div></header>')
+
+
+def render(doc, all_weeks=()):
+    """One week's snapshot as a full HTML document."""
+    week = doc["week"]
+    st = doc.get("stances", [])
+    parts = [ss.site_nav(None), _header(doc), _week_nav(week, list(all_weeks))]
+
+    parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
+                 f'<p>{_e(doc["bottom_line"])}</p></section>')
+
+    if doc.get("drivers"):
+        d = doc["drivers"]
+        parts.append(_card("What's driving the story", _table(d["table"], tone_cols=(4,)),
+                           sub=d.get("intro")))
+
+    if doc.get("herd_trader"):
+        h = doc["herd_trader"]
+        body = (_table(h["table"], tone_cols=(0,)) + _bullets(h.get("bullets"))
+                + (f'<p class="note">{_e(h["note"])}</p>' if h.get("note") else ""))
+        parts.append(_card("If the herd were one trader", body, sub=h.get("summary")))
+
+    if st:
+        parts.append('<div class="two">')
+        parts.append(_card(
+            "How much the herd agrees", _agreement_chart(st)
+            + (f'<p class="note">{_e(doc["agreement_note"])}</p>'
+               if doc.get("agreement_note") else ""),
+            sub="Share of sources on the majority side, per asset, from this week's scored "
+                "stances. Fade sources count at their own view."))
+        focus = doc.get("focus_asset", "US equities")
+        n = sum(1 for r in st if r["asset"] == focus)
+        if n:
+            parts.append(_card(f"Who is bullish on {focus}", _diverging_chart(st, focus),
+                               sub=f"Each source's stance this week, {n} sources, by camp."))
+        parts.append("</div>")
+        parts.append(_card("Where each camp sits", _heatmap(st),
+                           sub="The same scores averaged by camp: the split the agreement "
+                               "bars hide."))
+
+    if doc.get("scoreboard"):
+        sb = doc["scoreboard"]
+        tone = tuple(range(1, len(sb["columns"]) - 1))
+        parts.append(_card("Scoreboard: consensus per asset class", _table(sb, tone_cols=tone),
+                           sub="Agreement is the share of sources on the majority side: "
+                               "High 70% or more, Medium 55 to 70%, Low under 55%."))
+
+    if doc.get("camps"):
+        cards = []
+        for c in doc["camps"]:
+            body = (_table(c["table"]) if c.get("table") else "") + _bullets(c.get("bullets"))
+            lean = f' <span class="lean {_tone(c.get("lean", ""))}">{_e(c["lean"])}</span>' \
+                if c.get("lean") else ""
+            cards.append(f'<div class="camp"><h3>{_e(c["name"])}{lean}</h3>{body}</div>')
+        parts.append(_card("Camp by camp: what each group said this week",
+                           '<div class="camps">' + "".join(cards) + "</div>"))
+
+    if doc.get("fades"):
+        f = doc["fades"]
+        parts.append(_card("The contrarians' favourite fades",
+                           _table(f["table"], tone_cols=(1, 2)) + _bullets(f.get("bullets")),
+                           sub=f.get("intro")))
+
+    if doc.get("numbers") or doc.get("catalysts"):
+        parts.append('<div class="two">')
+        if doc.get("numbers"):
+            parts.append(_card("Key numbers", _table(doc["numbers"])))
+        if doc.get("catalysts"):
+            parts.append(_card("Next week's catalysts", _bullets(doc["catalysts"])))
+        parts.append("</div>")
+
+    if doc.get("details"):
+        folds = "".join(f'<details class="fold"><summary>{_e(t["title"])}</summary>'
+                        f'{_table(t)}</details>' for t in doc["details"])
+        parts.append(_card("Details", folds, sub="Supporting tables. Open a heading."))
+
+    if doc.get("coverage"):
+        parts.append(_card("Coverage: which voices were read this week", _table(doc["coverage"])))
+
+    src = []
+    for s in doc.get("sources", []):
+        src.append(f'<a href="{_e(s["url"])}" rel="noopener">{_e(s["label"])}</a>'
+                   if s.get("url") else _e(s["label"]))
+    parts.append('<footer><p>Stances are scored by Claude from what each source said this '
+                 'week, from −2 (very bearish) to +2 (very bullish). This page describes what '
+                 'others think; it is not advice.</p>'
+                 + (f'<p>Main sources: {" · ".join(src)}</p>' if src else "") + "</footer>")
+
+    title = f"Consensus snapshot, week of {doc.get('period') or _pretty(week)}"
+    desc = doc["bottom_line"][:155]
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>{_e(title)}</title><meta name="description" content="{_e(desc)}">'
+            f'<style>{ss.base_css()}{CSS}</style></head>'
+            f'<body><main>{"".join(parts)}</main></body></html>')
+
+
+def page(week=None):
+    """The HTML for `week` (None: the newest), or None when there is nothing to show."""
+    all_weeks = weeks()
+    if week is None:
+        if not all_weeks:
+            return None
+        week = all_weeks[0]
+    doc = load(week)
+    if doc is None:
+        return None
+    return render(doc, all_weeks)
+
+
+CSS = f"""
+.card h2 {{ font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }}
+.card .lede {{ font-size: 0.85rem; margin: 0 0 10px; }}
+.card.bottom {{ border-left: 3px solid var(--ticker); }}
+.card.bottom p {{ color: var(--ink); font-size: 1rem; line-height: 1.55; margin: 0; }}
+.tw {{ overflow-x: auto; }}
+table {{ border-collapse: collapse; width: 100%; font-size: 0.85rem; }}
+th {{ text-align: left; color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase;
+  letter-spacing: .04em; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }}
+td {{ padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }}
+td.k {{ color: var(--ink); font-weight: 600; }}
+td.pos, .pos {{ color: {POS}; }}
+td.neg, .neg {{ color: {NEG}; }}
+.note {{ font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; }}
+ul {{ margin: 8px 0 0; padding-left: 20px; font-size: 0.88rem; line-height: 1.5; }}
+li b {{ color: var(--ink); }}
+.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
+.camps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }}
+.camp {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }}
+.camp h3 {{ color: var(--ink); font-size: 0.92rem; margin: 0 0 4px; }}
+.lean {{ font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-left: 6px; }}
+nav.weeks {{ display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; margin: -4px 0 12px; }}
+nav.weeks a {{ color: var(--ink-2); text-decoration: none; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); }}
+nav.weeks a[aria-current] {{ color: var(--ink); background: var(--surface); font-weight: 600; }}
+/* Agreement: one stacked bar per asset. */
+.agree .ar {{ display: grid; grid-template-columns: 120px 1fr 110px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
+.agree .an {{ color: var(--ink); }}
+.agree .bar {{ display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--wash); }}
+.agree .bar i {{ display: block; height: 100%; }}
+.agree .am {{ font-weight: 600; white-space: nowrap; }}
+.agree .ac {{ grid-column: 2 / 4; font-size: 0.72rem; color: var(--muted); margin-top: -3px; }}
+i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ background: {NEU}; }}
+.legend {{ font-size: 0.75rem; color: var(--muted); margin: 8px 0 0; }}
+.legend i {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }}
+.legend i:first-child {{ margin-left: 0; }}
+/* Diverging: one row per source, bar from the centre line. */
+.div .dg {{ color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .05em; margin: 10px 0 2px; }}
+.div .dr {{ display: grid; grid-template-columns: minmax(120px, 42%) 1fr 26px; gap: 8px; align-items: center; font-size: 0.8rem; margin: 2px 0; }}
+.div .dn {{ display: flex; align-items: center; min-width: 0; color: var(--ink-2); }}
+.div .dn > span {{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.div .fade {{ flex-shrink: 0; font-size: 0.65rem; color: var(--page); background: var(--ticker); border-radius: 3px; padding: 0 4px; margin-left: 5px; }}
+.div .track {{ position: relative; height: 10px; }}
+.div .track::before {{ content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }}
+.div .track i {{ position: absolute; top: 0; height: 100%; border-radius: 2px; }}
+.div .track i.dot {{ width: 8px; height: 8px; top: 1px; margin-left: -4px; border-radius: 50%; }}
+.div .dv {{ text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }}
+.div .axis .track {{ height: 14px; }}
+.div .axis .track::before {{ display: none; }}
+.div .axis b {{ position: absolute; font-weight: 400; font-size: 0.68rem; color: var(--muted); }}
+.div .axis b[style*="50%"] {{ transform: translateX(-50%); }}
+/* Heatmap. */
+table.heat td.hm {{ text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 70px; }}
+table.heat td.hm small {{ display: block; font-size: 0.65rem; color: var(--ink-2); }}
+table.heat td.none {{ color: var(--muted); }}
+details.fold {{ border-top: 1px solid var(--line); padding: 6px 0; }}
+details.fold summary {{ cursor: pointer; color: var(--ink); font-size: 0.9rem; }}
+footer {{ font-size: 0.78rem; color: var(--muted); margin-top: 18px; }}
+footer a {{ color: var(--ink-2); }}
+@media (max-width: 600px) {{
+  .two {{ grid-template-columns: minmax(0, 1fr); }}
+  .camps {{ grid-template-columns: minmax(0, 1fr); }}
+  .agree .ar {{ grid-template-columns: 90px 1fr 90px; }}
+}}
+"""
