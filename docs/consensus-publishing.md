@@ -85,7 +85,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `stances` | list of `{source, group, asset, stance, fade}`, stance an integer -2..+2 | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
-| `scoreboard` | table, optional `note` | scoreboard; green/red by each cell's first word or 🟢/🔴 |
+| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | scoreboard; camp cells tinted by that camp's mean score with the count under them, assets scored but not written up added as rows |
 | `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
 | `numbers` | table | key numbers |
@@ -98,13 +98,14 @@ A *table* is `{"columns": [...], "rows": [[...], ...]}` of plain strings. Text i
 escaped, so no HTML in the file. A bullet that starts with a short `Label:` gets the
 label in bold.
 
-**What the page computes** from `stances`, so the three charts always agree:
+**What the page computes** from `stances`, so the charts and the scoreboard always agree:
 
 - *How much the herd agrees*: per asset, bull / neutral / bear counts as a stacked bar
   and the majority side's share. Fade sources count at their own stated view.
 - *Who is bullish on* `focus_asset`: one bar per source from the centre line, grouped
   by camp, fades tagged.
-- *Where each camp sits*: the mean stance per asset and camp, as a tinted grid.
+- *Scoreboard camp cells*: the mean stance per asset and camp tints each written call,
+  with the score and source count under it (this replaced a separate heatmap, 2026-12-16).
 
 `group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,
 `TV and podcasts`, `Retail social` (that is the display order; any other camp name

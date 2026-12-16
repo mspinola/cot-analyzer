@@ -767,7 +767,7 @@
    "Consensus call",
    "Agreement",
    "Mainstream",
-   "Newsletters (incl. 42 Macro)",
+   "Newsletters",
    "YouTube",
    "TV / Fast Money",
    "Why"
@@ -864,7 +864,24 @@
     "BTC ~$45K, 61% of supply at a loss; Pompliano is the loud bull (a fade)"
    ]
   ],
-  "note": "Guess flag: gold and oil agreement levels rest on fewer than six sources each."
+  "note": "Guess flag: gold and oil agreement levels rest on fewer than six sources each.",
+  "camp_groups": {
+   "Mainstream": "Mainstream media",
+   "Newsletters": "Newsletters",
+   "YouTube": "YouTube",
+   "TV / Fast Money": "TV and podcasts"
+  },
+  "row_assets": [
+   null,
+   "US equities",
+   "AI / semis",
+   "Defensives",
+   "Treasuries",
+   "US dollar",
+   "Gold",
+   "Oil",
+   "Bitcoin"
+  ]
  },
  "camps": [
   {

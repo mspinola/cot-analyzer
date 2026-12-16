@@ -53,6 +53,17 @@ def test_camp_means_average_within_a_camp():
     assert cells[("US equities", "Newsletters")] == (-1.5, 2)
 
 
+def test_the_scoreboard_tints_written_calls_with_the_camp_scores():
+    sb = {"columns": ["Asset", "Consensus call", "Agreement", "Newsletters", "Why"],
+          "rows": [["Fed", "Hawkish", "High", "Hawkish", "dots"],
+                   ["US stocks", "Split", "Low", "Bearish", "targets"]],
+          "row_assets": [None, "US equities"], "camp_groups": {"Newsletters": "Newsletters"}}
+    out = cp._scoreboard(sb, ROWS)
+    assert "-1.5 · 2 src" in out          # A and B, the two newsletters on US equities
+    assert "50% of 4" in out              # the agreement share under the written level
+    assert ">Gold<" in out                # scored but not written up: a row of its own
+
+
 def test_the_us_stocks_chart_lists_every_source_by_camp():
     rows = cp.source_stances(ROWS, "US equities")
     assert [r[1] for r in rows] == ["C", "B", "A", "D"]

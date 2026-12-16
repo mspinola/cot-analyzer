@@ -21,7 +21,7 @@ them (the ISO week number of each snapshot's date), which navigates with a one-l
 same links in a <noscript> for a reader without script.
 
 What the page computes rather than reads: the agreement chart, the per-source chart and
-the camp heatmap all come from the file's `stances` rows (one per source and asset,
+the scoreboard's camp tints and counts all come from the file's `stances` rows (one per source and asset,
 scored -2 to +2), so the three cannot disagree with each other. Everything else is prose
 and tables the weekly job wrote, rendered as given. No plotly. It wears the monitors'
 header and colours (`sentiment_static.base_css`, `site_nav`).
@@ -49,7 +49,7 @@ SITE_NAME = "Consensus"
 #: for neutral. Chosen to read on the monitors' dark surface at 4.5:1 or better.
 POS, NEG, NEU = "#5fb37a", "#e0705f", ss.MUTED
 
-#: The camps in the order the page shows them, and the label the heatmap gives each.
+#: The camps in the order the page shows them, and the order of the per-source chart.
 #: A camp the week's rows do not use is left out; one not listed here goes last.
 CAMP_ORDER = ("Mainstream media", "Newsletters", "YouTube", "TV and podcasts", "Retail social")
 
@@ -224,27 +224,71 @@ def _diverging_chart(stances, asset):
     return '<div class="div">' + "".join(rows) + axis + "</div>"
 
 
-def _heatmap(stances):
-    assets, camps, cells = camp_means(stances)
-    head = "<th></th>" + "".join(f"<th>{_e(c)}</th>" for c in camps)
+def _level(share):
+    return "High" if share >= 0.70 else "Medium" if share >= 0.55 else "Low"
+
+
+def _scoreboard(sb, stances):
+    """The scoreboard: the weekly job's written calls, with each camp cell tinted by that
+    camp's computed mean stance and showing the source count under the words.
+
+    `sb["row_assets"]` names, per row, the asset in `stances` the row is about (None for a
+    row with no scores, such as Fed policy); `sb["camp_groups"]` maps each camp column's
+    header to the `group` it averages. An asset scored this week but missing from the
+    written rows gets a row of its own, numbers only. Without the two keys the table is
+    drawn as written, untinted."""
+    cols, rows = sb["columns"], [list(r) for r in sb["rows"]]
+    groups = sb.get("camp_groups") or {}
+    row_assets = list(sb.get("row_assets") or [None] * len(rows))
+    _, camps, cells = camp_means(stances)
+    agree = {a["asset"]: a for a in agreement(stances)}
+    camp_idx = {i: groups[c] for i, c in enumerate(cols) if c in groups}
+    i_call = cols.index("Consensus call") if "Consensus call" in cols else None
+    i_agree = cols.index("Agreement") if "Agreement" in cols else None
+    for a in agree:  # scored but not written up
+        if a not in row_assets:
+            a_ = agree[a]
+            row = [""] * len(cols)
+            row[0] = a
+            if i_call is not None:
+                row[i_call] = a_["majority"]
+            if i_agree is not None:
+                row[i_agree] = _level(a_["share"])
+            if cols[-1] == "Why":
+                row[-1] = "Scored only; not in this week's write-up."
+            rows.append(row)
+            row_assets.append(a)
+    head = "".join(f"<th>{_e(c)}</th>" for c in cols)
     body = []
-    for a in assets:
+    for row, asset in zip(rows, row_assets):
         tds = []
-        for c in camps:
-            if (a, c) not in cells:
-                tds.append('<td class="hm none">·</td>')
-                continue
-            mean, n = cells[(a, c)]
-            rgb = POS if mean > 0 else NEG
-            alpha = min(abs(mean) / 2, 1) * 0.75
-            style = f' style="background:{_rgba(rgb, alpha)}"' if mean else ""
-            tds.append(f'<td class="hm"{style} title="{n} source{"s" * (n != 1)}">'
-                       f'{mean:+.1f}<small>{n}</small></td>')
-        body.append(f'<tr><td class="k">{_e(a)}</td>{"".join(tds)}</tr>')
-    return (f'<div class="tw"><table class="heat"><thead><tr>{head}</tr></thead>'
-            f'<tbody>{"".join(body)}</tbody></table></div>'
-            '<p class="note">Mean stance per camp, −2 to +2; the small number is how many '
-            'sources it averages. A dot means the camp said nothing on that asset.</p>')
+        for i, c in enumerate(row):
+            if i == 0:
+                tds.append(f'<td class="k">{_e(c)}</td>')
+            elif i in camp_idx:
+                cell = cells.get((asset, camp_idx[i])) if asset else None
+                style, sub = "", ""
+                if cell:
+                    mean, n = cell
+                    if mean:
+                        style = (f' style="background:'
+                                 f'{_rgba(POS if mean > 0 else NEG, min(abs(mean) / 2, 1) * 0.6)}"')
+                    sub = f"<small>{mean:+.1f} · {n} src</small>"
+                text = _e(c) if c else ("" if cell else '<span class="none">·</span>')
+                tds.append(f'<td class="cc"{style}>{text}{sub}</td>')
+            elif i == i_agree and asset in agree:
+                tds.append(f'<td>{_e(c)}<small>{round(100 * agree[asset]["share"])}% of '
+                           f'{agree[asset]["n"]}</small></td>')
+            else:
+                tone = _tone(c) if i == i_call else ""
+                tds.append(f'<td{f" class={chr(34)}{tone}{chr(34)}" if tone else ""}>{_e(c)}</td>')
+        body.append("<tr>" + "".join(tds) + "</tr>")
+    note = f'<p class="note">{_e(sb["note"])}</p>' if sb.get("note") else ""
+    return (f'<div class="tw"><table class="score"><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>{note}'
+            '<p class="note">Camp cells: the written call, tinted by the camp\'s average '
+            'score (−2 to +2, green bullish, red bearish), with the score and source count '
+            'under it. A dot: the camp said nothing on that asset.</p>')
 
 
 def _rgba(hex_color, alpha):
@@ -334,14 +378,10 @@ def render(doc, all_weeks=()):
             parts.append(_card(f"Who is bullish on {focus}", _diverging_chart(st, focus),
                                sub=f"Each source's stance this week, {n} sources, by camp."))
         parts.append("</div>")
-        parts.append(_card("Where each camp sits", _heatmap(st),
-                           sub="The same scores averaged by camp: the split the agreement "
-                               "bars hide."))
 
     if doc.get("scoreboard"):
-        sb = doc["scoreboard"]
-        tone = tuple(range(1, len(sb["columns"]) - 1))
-        parts.append(_card("Scoreboard: consensus per asset class", _table(sb, tone_cols=tone),
+        parts.append(_card("Scoreboard: consensus per asset class",
+                           _scoreboard(doc["scoreboard"], st),
                            sub="Agreement is the share of sources on the majority side: "
                                "High 70% or more, Medium 55 to 70%, Low under 55%."))
 
@@ -469,9 +509,9 @@ i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ backgroun
 .div .axis b {{ position: absolute; font-weight: 400; font-size: 0.68rem; color: var(--muted); }}
 .div .axis b[style*="50%"] {{ transform: translateX(-50%); }}
 /* Heatmap. */
-table.heat td.hm {{ text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 70px; }}
-table.heat td.hm small {{ display: block; font-size: 0.65rem; color: var(--ink-2); }}
-table.heat td.none {{ color: var(--muted); }}
+table.score td.cc {{ color: var(--ink); }}
+table.score td small {{ display: block; font-size: 0.68rem; color: var(--ink-2); margin-top: 2px; }}
+table.score td .none {{ color: var(--muted); }}
 details.fold {{ border-top: 1px solid var(--line); padding: 6px 0; }}
 details.fold summary {{ cursor: pointer; color: var(--ink); font-size: 0.9rem; }}
 footer {{ font-size: 0.78rem; color: var(--muted); margin-top: 18px; }}
