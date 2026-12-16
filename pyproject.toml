@@ -121,7 +121,10 @@ dependencies = [
     #
     # 0.21.0 added `CotIndexer.get_legacy_commercial_shares`, which the Categories
     # page's Legacy split panel draws. Against 0.20.0 the page raises on load.
-    "cotmetrics[options]>=0.21.0",
+    #
+    # 0.23.0 added `report_prices`, which says what day each report week ends on. The
+    # board's ratio rows use it; against 0.22.0 the import fails at boot.
+    "cotmetrics[options]>=0.23.0",
 ]
 
 [project.optional-dependencies]

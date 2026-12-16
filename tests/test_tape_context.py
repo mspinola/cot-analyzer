@@ -78,6 +78,17 @@ def test_weekly_close_lands_on_tuesdays_and_takes_the_last_close_on_or_before():
     assert weekly.loc["2026-08-11"] == 5.0            # Monday the 10th stands in
 
 
+def test_weekly_close_follows_the_report_to_wednesday():
+    """Reports describe a Wednesday from 2026-12-16; the week between is eight days."""
+    idx = pd.bdate_range("2026-12-07", "2026-12-23")
+    s = pd.Series(range(len(idx)), index=idx, dtype=float)
+
+    weekly = tc.weekly_close(s)
+    assert list(weekly.index.strftime("%Y-%m-%d")) == ["2026-12-08", "2026-12-16", "2026-12-23"]
+    for day in weekly.index:
+        assert weekly.loc[day] == s.loc[day]
+
+
 def test_ratio_series_aligns_the_legs_on_shared_dates():
     a = _daily(seed=1)
     b = _daily(seed=2)
