@@ -138,3 +138,8 @@ def test_the_cli_writes_the_week_file(tmp_path):
     assert cli.main(["--db", str(tmp_path / "x.sqlite"), "summarize", "--week", "2026-12-16",
                      "--out", str(tmp_path / "out")]) == 0
     assert (tmp_path / "out" / "2026-12-16.json").exists()
+
+
+def test_apewisdoms_html_escaped_names_are_stored_plain(con):
+    rs.store_ape(con, "2026-12-15", "stocks", [_ape("SPY", 1, name="SPDR S&amp;P 500")], "t")
+    assert rs.reddit_mentions(con, WEEK)["SPY"]["name"] == "SPDR S&P 500"
