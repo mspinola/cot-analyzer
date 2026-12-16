@@ -96,6 +96,7 @@ from components import (
     naaim_card,
     percentiles_card,
     sentiment,
+    stax_card,
 )
 
 
@@ -226,11 +227,14 @@ NAAIM_BLOCKS = ("recent", "change", "history")
 BOFA_ID = "bofa"
 BOFA_KEY = "bofa"
 BOFA_BLOCKS = ("cash", "stocks", "crowded")
+STAX_ID = "stax"
+STAX_KEY = "stax"
+STAX_BLOCKS = ("score", "change", "names")
 PERCENTILES_ID = "percentiles"
 PERCENTILES_KEY = "percentiles"
 
 GRID_CARDS = ((PERCENTILES_ID, PERCENTILES_KEY), (NAAIM_ID, NAAIM_KEY), (VOTES_ID, VOTES_KEY), (ALLOCATION_ID, ALLOCATION_KEY),
-              (BOFA_ID, BOFA_KEY))
+              (BOFA_ID, BOFA_KEY), (STAX_ID, STAX_KEY))
 #: The AAII allocation against SPY: one figure, not indexed, so embedded once like the
 #: grid cards, but drawn and re-fitted on zoom like the price chart.
 ALLOCATION_PRICE_ID = "allocation-price"
@@ -246,16 +250,21 @@ SAY_DO_ID = "say-do"
 SAY_DO_KEY = "say_do"
 #: The survey filter (2026-11-26, "is there a good way to filter to just show naaim or
 #: aaii"). Every card, tile and percentile block carries `data-survey`; one marked BOTH
-#: stays under either filter. The price chart, the one card that draws both surveys on
+#: stays under either of those two. The price chart, the one card that draws both surveys on
 #: one panel, drops the other survey's traces instead (by trace name, NAAIM... or
 #: AAII...). The weekly columns chart stays whole: each survey is its own panel there,
 #: and dropping one would leave an empty panel. The filter rides in the URL hash
 #: (#naaim, #aaii), so a filtered view can be linked.
+#:
+#: BofA and Schwab have a filter each since 2026-12-16 (#bofa, #schwab), and only when
+#: their card is on the page. BOTH means NAAIM and AAII, so what carries it (the two
+#: weekly charts, their lookback buttons, the notes) hides under these two: neither
+#: survey is drawn there.
 BOTH, NAAIM, AAII = "both", "naaim", "aaii"
-#: BofA's card shows under All only: one monthly card needs no filter of its own.
-BOFA = "bofa"
+BOFA, SCHWAB = "bofa", "schwab"
 FILTER_ID = "survey-filter"
-SURVEY_FILTERS = (("all", "All"), (NAAIM, "NAAIM"), (AAII, "AAII"))
+SURVEY_FILTERS = (("all", "All"), (NAAIM, "NAAIM"), (AAII, "AAII"), (BOFA, "BofA"),
+                  (SCHWAB, "Schwab"))
 #: The readings tiles' and the percentiles card's blocks, by key.
 TILE_SURVEY = {"naaim": NAAIM, "aaii": AAII, STOCKS_KEY: AAII}
 BLOCK_SURVEY = {"naaim": NAAIM, "votes": AAII, "bulls_bears": AAII}
@@ -415,7 +424,7 @@ def _date(d):
     return f"{d:%b} {d.day}, {d:%Y}"
 
 
-def _header(read, allocation=None, bofa=None):
+def _header(read, allocation=None, bofa=None, stax=None):
     """The fund pages' header block: eyebrow, accent ticker in the title, and the as-of
     on the right. The as-of names the newest week each survey has (and the allocation
     survey's newest month, when its cards are on the page), and only that:
@@ -429,6 +438,8 @@ def _header(read, allocation=None, bofa=None):
         parts.append(f"AAII allocation <b>{allocation.last:%b %Y}</b>")
     if bofa is not None:
         parts.append(f"BofA <b>{bofa.last:%b %Y}</b>")
+    if stax is not None:
+        parts.append(f"Schwab <b>{stax.last:%b %Y}</b>")
     asof = ("Through " + " · ".join(parts) + "<br>"
             if parts else "")
     asof += ('<a href="https://naaim.org/" rel="noopener">naaim.org</a> · '
@@ -533,11 +544,11 @@ h1 .tk {{ font-family: var(--mono); font-weight: 600; color: var(--ticker); }}
 
 
 def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=None,
-           allocation=None, naaim=None, say_do=None, bofa=None):
+           allocation=None, naaim=None, say_do=None, bofa=None, stax=None):
     """The page for `reads`, a {lookback years: SentimentRead} with the default included,
     `naaim` (`naaim_card.read()`), `votes` (`aaii_votes.read()`), `allocation`
-    (`aaii_allocation.read()`), `say_do` (`aaii_say_do.read()`) and `bofa`
-    (`bofa_card.read()`), each of whose cards is left out when it is None.
+    (`aaii_allocation.read()`), `say_do` (`aaii_say_do.read()`), `bofa`
+    (`bofa_card.read()`) and `stax` (`stax_card.read()`), each of whose cards is left out when it is None.
 
     Raises ValueError when the default lookback is missing or any read is empty, so a
     failed store read stops the publish rather than putting an empty page up.
@@ -571,6 +582,9 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
     if bofa is not None:
         payload[BOFA_KEY] = {block: json.loads(fig.to_json()) for block, fig
                              in zip(BOFA_BLOCKS, bofa_card.figures(bofa))}
+    if stax is not None:
+        payload[STAX_KEY] = {block: json.loads(fig.to_json()) for block, fig
+                             in zip(STAX_BLOCKS, stax_card.figures(stax))}
     if say_do is not None:
         payload[SAY_DO_KEY] = json.loads(aaii_say_do.figure(
             say_do, reads[sentiment.DEFAULT_LOOKBACK].frame.get("spy"), colors).to_json())
@@ -610,6 +624,10 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
     sources = SOURCES if allocation is None else SOURCES_ALLOCATION
     if bofa is not None:
         sources = sources.replace(", SPY total", f", {bofa_card.SOURCE}, SPY total")
+    if stax is not None:
+        sources = sources.replace(", SPY total", f", {stax_card.SOURCE}, SPY total")
+    # A survey's button is on the page only when its card is.
+    absent = {v for v, card in ((BOFA, bofa), (SCHWAB, stax)) if card is None}
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -642,11 +660,11 @@ footer .prov {{ margin: 0 0 6px; }}
 <body>
 <main>
 {_nav()}
-{_header(reads[sentiment.DEFAULT_LOOKBACK], allocation, bofa)}
-{_survey_filter()}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_bofa_card() if bofa is not None else ""}<div class="lookback" role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>
+{_header(reads[sentiment.DEFAULT_LOOKBACK], allocation, bofa, stax)}
+{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}<div class="lookback" data-survey="{BOTH}" role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>
 {_card_open(sentiment.PRICE_TITLE, PRICE_ID, BOTH)}{_sub(sentiment.PRICE_SUBTITLE, sentiment.PRICE_HOW_TO_READ)}{switches}<div id="{PRICE_ID}"><div class="plot"></div></div></section>
 {_card_open(sentiment.COLUMNS_TITLE, COLUMNS_ID, BOTH)}<div id="{COLUMNS_ID}"><div class="plot"></div></div></section>
-{_allocation_price_card() if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}<div class="notes" id="notes">{notes}</div>
+{_allocation_price_card() if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}<div class="notes" id="notes" data-survey="{BOTH}">{notes}</div>
 {allocation_notes}<footer>{_provisional(reads[sentiment.DEFAULT_LOOKBACK])}{esc(sources)} Not investment advice.</footer>
 </main>
 <script>window.SURVEYS_META={{"generated_at":"{esc(stamp)}"}};</script>
@@ -716,7 +734,7 @@ footer .prov {{ margin: 0 0 6px; }}
   // shading is every shape and trace in a drawdown legend group, dropped here.
   var YEARS = {sentiment.DEFAULT_LOOKBACK}, SCALE = '{sentiment.SCALE_INDEX}', BANDS = true, SPY = true;
   function isBand(o) {{ return (o.legendgroup || '').indexOf('drawdown') === 0; }}
-  // The survey filter: 'all', '{NAAIM}' or '{AAII}'. On the price chart it drops the
+  // The survey filter: 'all' or one survey's name, as its button carries it. On the price chart it drops the
   // other survey's traces, named for their survey ("NAAIM ...", "AAII ...").
   var FILTER = 'all';
   function otherSurvey(t) {{
@@ -865,17 +883,21 @@ footer .prov {{ margin: 0 0 6px; }}
     }});
   }}
   function setFilter(v, first) {{
-    if (['all', '{NAAIM}', '{AAII}'].indexOf(v) < 0) {{ v = 'all'; }}
+    if (!Array.prototype.some.call(document.querySelectorAll('#{FILTER_ID} button'),
+        function (b) {{ return b.dataset.show === v; }})) {{ v = 'all'; }}
     if (v === FILTER && !first) {{ return; }}
     FILTER = v;
+    // The cards marked '{BOTH}' draw NAAIM and AAII, so another survey's view hides them.
+    var shared = v === 'all' || v === '{NAAIM}' || v === '{AAII}';
     document.querySelectorAll('[data-survey]').forEach(function (el) {{
       var s = el.dataset.survey;
-      el.classList.toggle('off', v !== 'all' && s !== '{BOTH}' && s !== v);
+      el.classList.toggle('off', s === '{BOTH}' ? !shared : v !== 'all' && s !== v);
     }});
     document.querySelectorAll('#{FILTER_ID} button').forEach(function (b) {{
       b.setAttribute('aria-pressed', b.dataset.show === v ? 'true' : 'false');
     }});
-    drawPrice();
+    // Not while it is hidden: Plotly would lay it out at no width.
+    if (shared) {{ drawPrice(); }}
     document.querySelectorAll('.card:not(.off):not(.folded)').forEach(resizeIn);
     if (!first) {{
       try {{ history.replaceState(null, '', v === 'all'
@@ -985,18 +1007,23 @@ def _bofa_card():
                       bofa_card.HOW_TO_READ, survey=BOFA)
 
 
+def _stax_card():
+    return _grid_card(stax_card.TITLE, stax_card.SUBTITLE, STAX_ID, STAX_BLOCKS,
+                      stax_card.HOW_TO_READ, survey=SCHWAB)
+
+
 def _allocation_price_card():
     return (_card_open(aaii_allocation.PRICE_TITLE, ALLOCATION_PRICE_ID, AAII)
             + _sub(aaii_allocation.PRICE_SUBTITLE, aaii_allocation.PRICE_HOW_TO_READ)
             + f'<div id="{ALLOCATION_PRICE_ID}"><div class="plot"></div></div></section>\n')
 
 
-def _survey_filter():
-    """The All / NAAIM / AAII switch above the tiles. Its buttons carry `data-show`,
-    not `data-survey`, so the filter never hides itself."""
+def _survey_filter(absent=()):
+    """The switch above the tiles: All, then one button a survey, less the `absent` ones.
+    Its buttons carry `data-show`, not `data-survey`, so the filter never hides itself."""
     buttons = "".join(
         f'<button type="button" data-show="{v}" aria-pressed="{"true" if v == "all" else "false"}">'
-        f'{label}</button>' for v, label in SURVEY_FILTERS)
+        f'{label}</button>' for v, label in SURVEY_FILTERS if v not in absent)
     return (f'<div class="pick" id="{FILTER_ID}" role="group" aria-label="Survey">'
             f'<span>Show</span>{buttons}</div>\n')
 
