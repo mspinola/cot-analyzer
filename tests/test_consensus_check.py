@@ -21,15 +21,15 @@ def _load(name):
 check = _load("consensus_check")
 gather = _load("consensus_gather")
 
-VOICES = {"A": {"name": "A"}, "B": {"name": "B"}, "F": {"name": "F", "fade": True}}
+VOICES = {"A": {"name": "A"}, "B": {"name": "B"}, "F": {"name": "F", "callout": True}}
 
 
 def _week(tmp_path, **kw):
     doc = {"schema": 1, "week": "2026-12-23", "bottom_line": "Split.",
            "stances": [
-               {"source": "A", "group": "Newsletters", "asset": "Gold", "stance": -2, "fade": False},
-               {"source": "B", "group": "Newsletters", "asset": "Gold", "stance": -1, "fade": False},
-               {"source": "F", "group": "YouTube", "asset": "Gold", "stance": 2, "fade": True},
+               {"source": "A", "group": "Newsletters", "asset": "Gold", "stance": -2},
+               {"source": "B", "group": "Newsletters", "asset": "Gold", "stance": -1},
+               {"source": "F", "group": "YouTube", "asset": "Gold", "stance": 2},
            ],
            "scoreboard": {"columns": ["Asset", "Consensus call", "Newsletters", "YouTube"],
                           "rows": [["Gold", "Bearish", "Bearish", "Bullish"]],
@@ -77,10 +77,10 @@ def test_out_of_range_and_duplicate_stances_are_errors(tmp_path):
     assert "stance 3" in text and "twice" in text and "Podcasts" in text and "1.5" in text
 
 
-def test_a_fade_flag_must_match_the_source_list(tmp_path):
-    rows = [{"source": "F", "group": "YouTube", "asset": "Gold", "stance": 1, "fade": False}]
-    errors, _ = check.check(_week(tmp_path, stances=rows, scoreboard=None), VOICES)
-    assert any("fade=False" in e for e in errors)
+def test_the_retired_fade_key_only_warns(tmp_path):
+    rows = [{"source": "F", "group": "YouTube", "asset": "Gold", "stance": 1, "fade": True}]
+    errors, warnings = check.check(_week(tmp_path, stances=rows, scoreboard=None), VOICES)
+    assert not errors and any("'fade' key" in w for w in warnings)
 
 
 def test_html_and_private_links_are_errors(tmp_path):
@@ -176,10 +176,10 @@ def test_local_files_count_only_when_new_this_week(tmp_path):
     assert r["local_files"] == [str(new)] and r["status"] == "fetched"
 
 
-def test_the_source_list_has_the_five_camps_and_three_fades():
+def test_the_source_list_has_the_five_camps_and_three_callout_voices():
     voices = check.registry()
     assert {v["group"] for v in voices.values()} == set(check.CAMPS)
-    assert sorted(n for n, v in voices.items() if v.get("fade")) == [
+    assert sorted(n for n, v in voices.items() if v.get("callout")) == [
         "Anthony Pompliano", "Gareth Soloway", "RiskReversal Media (Dan Nathan)"]
     for key in (k for v in voices.values() for k in v.get("local", [])):
         assert key == "retail_social" or key in gather.LOCAL_SOURCES

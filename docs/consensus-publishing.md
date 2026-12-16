@@ -5,7 +5,8 @@ monitor page's header row) that answers, once a week: what do the average invest
 the financial media think, and what is driving that story? It reads about 40 voices in
 five camps: newsletters (42 Macro included), mainstream media, popular YouTube, TV and
 podcasts (CNBC Fast Money first), and retail surveys and social. Three of them are also
-called out as fades (Dan Nathan, Anthony Pompliano, Gareth Soloway).
+called out in the fades card (Dan Nathan, Anthony Pompliano, Gareth Soloway); everywhere
+else they are sources like any other.
 
 Like surveys. and internals., it is a static site of its own: this repo renders it
 (`src/consensus_page.py`), dbmf-tracker's `deploy/publish_pages.py --key consensus`
@@ -75,7 +76,7 @@ flowchart LR
   K --> PR[PR on consensus/week-WEEK<br/>Matt merges]
 ```
 
-- `config/consensus_sources.toml`: the 44 voices, each with its camp, fade flag and how
+- `config/consensus_sources.toml`: the 44 voices, each with its camp, callout flag and how
   it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
   use these names exactly.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
@@ -83,8 +84,7 @@ flowchart LR
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
   reading order, the scoring rubric, the file's sections, the PR.
 - `scripts/consensus_check.py`: the gate before the PR (and in CI through
-  `tests/test_consensus_check.py`): schema, stance range, camps, fade flags against the
-  source list, table widths, no HTML or private links, and **no scoreboard cell whose
+  `tests/test_consensus_check.py`): schema, stance range, camps, table widths, no HTML or private links, and **no scoreboard cell whose
   words contradict its camp's average score**.
 
 ## One-time setup
@@ -120,7 +120,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `bottom_line` | text | first card |
 | `drivers` | `{intro, table}` | "What's driving the story" |
 | `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
-| `stances` | list of `{source, group, asset, stance, fade}`, stance an integer -2..+2 | three charts, below |
+| `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2 | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
 | `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | scoreboard; camp cells tinted by that camp's mean score with the count under them, assets scored but not written up added as rows |
@@ -139,9 +139,9 @@ label in bold.
 **What the page computes** from `stances`, so the charts and the scoreboard always agree:
 
 - *How much the herd agrees*: per asset, bull / neutral / bear counts as a stacked bar
-  and the majority side's share. Fade sources count at their own stated view.
+  and the majority side's share. Every source counts at its own stated view.
 - *Who is bullish on* `focus_asset`: one bar per source from the centre line, grouped
-  by camp, fades tagged.
+  by camp.
 - *Scoreboard camp cells*: the mean stance per asset and camp tints each written call,
   with the score and source count under it (this replaced a separate heatmap, 2026-12-16).
 

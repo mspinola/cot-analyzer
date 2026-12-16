@@ -106,680 +106,583 @@
    "source": "Real Investment Advice / Lance Roberts",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Real Investment Advice / Lance Roberts",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Real Investment Advice / Lance Roberts",
    "group": "Newsletters",
    "asset": "Defensives",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Real Investment Advice / Lance Roberts",
    "group": "Newsletters",
    "asset": "Treasuries",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "Wolf Street",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Wolf Street",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "The Lead-Lag Report",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "The Lead-Lag Report",
    "group": "Newsletters",
    "asset": "Defensives",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "The Lead-Lag Report",
    "group": "Newsletters",
    "asset": "Treasuries",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "The Lead-Lag Report",
    "group": "Newsletters",
    "asset": "HY credit",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "The Lead-Lag Report",
    "group": "Newsletters",
    "asset": "US dollar",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "Robin J Brooks",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Robin J Brooks",
    "group": "Newsletters",
    "asset": "Treasuries",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Robin J Brooks",
    "group": "Newsletters",
    "asset": "US dollar",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Robin J Brooks",
    "group": "Newsletters",
    "asset": "Gold",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "QTR's Fringe Finance",
    "group": "Newsletters",
    "asset": "Gold",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "QTR's Fringe Finance",
    "group": "Newsletters",
    "asset": "Cybersecurity",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "FedWatch Advisors (Ben Emons)",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "FedWatch Advisors (Ben Emons)",
    "group": "Newsletters",
    "asset": "Treasuries",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "FedWatch Advisors (Ben Emons)",
    "group": "Newsletters",
    "asset": "Cybersecurity",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "Santiago Capital",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Santiago Capital",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Spectra Markets (Brent Donnelly)",
    "group": "Newsletters",
    "asset": "US dollar",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Spectra Markets (Brent Donnelly)",
    "group": "Newsletters",
    "asset": "Gold",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Prinsights (Nomi Prins)",
    "group": "Newsletters",
    "asset": "Gold",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "Prinsights (Nomi Prins)",
    "group": "Newsletters",
    "asset": "Oil",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "The Kobeissi Letter",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "The Kobeissi Letter",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "Defensives",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "Treasuries",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "US dollar",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "Gold",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "Oil",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "Cybersecurity",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "42 Macro",
    "group": "Newsletters",
    "asset": "Bitcoin",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "AP Research",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "AP Research",
    "group": "Newsletters",
    "asset": "Defensives",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "AP Research",
    "group": "Newsletters",
    "asset": "Cybersecurity",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Navigating The Market",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Navigating The Market",
    "group": "Newsletters",
    "asset": "AI / semis",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "BlacklionCTA",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "BlacklionCTA",
    "group": "Newsletters",
    "asset": "HY credit",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "LiquidityWatch",
    "group": "Newsletters",
    "asset": "Oil",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "Reuters markets",
    "group": "Mainstream media",
    "asset": "US equities",
-   "stance": 0,
-   "fade": false
+   "stance": 0
   },
   {
    "source": "MarketWatch",
    "group": "Mainstream media",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "The Motley Fool",
    "group": "Mainstream media",
    "asset": "US equities",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "The Motley Fool",
    "group": "Mainstream media",
    "asset": "AI / semis",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Meet Kevin",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": 0,
-   "fade": false
+   "stance": 0
   },
   {
    "source": "Meet Kevin",
    "group": "YouTube",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Graham Stephan",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Graham Stephan",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Andrei Jikh",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Andrei Jikh",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Patrick Boyle",
    "group": "YouTube",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Patrick Boyle",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "George Gammon",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "George Gammon",
    "group": "YouTube",
    "asset": "AI / semis",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "Steven Van Metre",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "Steven Van Metre",
    "group": "YouTube",
    "asset": "AI / semis",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "Steven Van Metre",
    "group": "YouTube",
    "asset": "Treasuries",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Steven Van Metre",
    "group": "YouTube",
    "asset": "HY credit",
-   "stance": -2,
-   "fade": false
+   "stance": -2
   },
   {
    "source": "Real Vision",
    "group": "YouTube",
    "asset": "Treasuries",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Real Vision",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Wall Street Week (Bloomberg)",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": 0,
-   "fade": false
+   "stance": 0
   },
   {
    "source": "Lyn Alden",
    "group": "YouTube",
    "asset": "Gold",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Lyn Alden",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Michael Howell",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Michael Howell",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "Luke Gromen",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Luke Gromen",
    "group": "YouTube",
    "asset": "Gold",
-   "stance": 2,
-   "fade": false
+   "stance": 2
   },
   {
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -1,
-   "fade": true
+   "stance": -1
   },
   {
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "AI / semis",
-   "stance": -2,
-   "fade": true
+   "stance": -2
   },
   {
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "Defensives",
-   "stance": -1,
-   "fade": true
+   "stance": -1
   },
   {
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "Treasuries",
-   "stance": -1,
-   "fade": true
+   "stance": -1
   },
   {
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "Cybersecurity",
-   "stance": -1,
-   "fade": true
+   "stance": -1
   },
   {
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "Oil",
-   "stance": 1,
-   "fade": true
+   "stance": 1
   },
   {
    "source": "Anthony Pompliano",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": 2,
-   "fade": true
+   "stance": 2
   },
   {
    "source": "Gareth Soloway",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": 1,
-   "fade": true
+   "stance": 1
   },
   {
    "source": "Gareth Soloway",
    "group": "YouTube",
    "asset": "Gold",
-   "stance": 1,
-   "fade": true
+   "stance": 1
   },
   {
    "source": "Gareth Soloway",
    "group": "YouTube",
    "asset": "Bitcoin",
-   "stance": 1,
-   "fade": true
+   "stance": 1
   },
   {
    "source": "CNBC Halftime Report",
    "group": "TV and podcasts",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "CNBC Halftime Report",
    "group": "TV and podcasts",
    "asset": "Defensives",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "CNBC Mad Money (Cramer)",
    "group": "TV and podcasts",
    "asset": "US equities",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "CNBC Mad Money (Cramer)",
    "group": "TV and podcasts",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "CNBC Mad Money (Cramer)",
    "group": "TV and podcasts",
    "asset": "Defensives",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "CNBC Mad Money (Cramer)",
    "group": "TV and podcasts",
    "asset": "Gold",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "CNBC Mad Money (Cramer)",
    "group": "TV and podcasts",
    "asset": "Bitcoin",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "CNBC Fast Money",
    "group": "TV and podcasts",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "CNBC Fast Money",
    "group": "TV and podcasts",
    "asset": "AI / semis",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "CNBC Fast Money",
    "group": "TV and podcasts",
    "asset": "HY credit",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "CNBC Fast Money",
    "group": "TV and podcasts",
    "asset": "US dollar",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "StockTwits",
    "group": "Retail social",
    "asset": "AI / semis",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   },
   {
    "source": "StockTwits",
    "group": "Retail social",
    "asset": "US equities",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "StockTwits",
    "group": "Retail social",
    "asset": "Bitcoin",
-   "stance": -1,
-   "fade": false
+   "stance": -1
   },
   {
    "source": "Reddit (WSB, r/stocks, r/investing)",
    "group": "Retail social",
    "asset": "AI / semis",
-   "stance": 1,
-   "fade": false
+   "stance": 1
   }
  ],
  "scoreboard": {
@@ -882,7 +785,7 @@
     "Bearish",
     "Split",
     "Bearish",
-    "BTC ~$45K, 61% of supply at a loss; Pompliano is the loud bull (a fade)"
+    "BTC ~$45K, 61% of supply at a loss; Pompliano is the loud bull"
    ]
   ],
   "note": "Guess flag: gold and oil agreement levels rest on fewer than six sources each.",
@@ -1002,7 +905,7 @@
       "Next Fed move is a cut; case for gold"
      ],
      [
-      "Gareth Soloway (fade)",
+      "Gareth Soloway",
       "Dec 14",
       "Bullish gold and silver, six-month low near $3,500, target $3,875; S&P stalls into Christmas. Fade = bearish metals (see Special callout)"
      ]
@@ -1403,7 +1306,7 @@
      "2"
     ],
     [
-     "RiskReversal Media (Dan Nathan) (callout)",
+     "RiskReversal Media (Dan Nathan)",
      "YouTube",
      "Read",
      "Dec 1-14",
@@ -1411,7 +1314,7 @@
      "5"
     ],
     [
-     "Anthony Pompliano (callout)",
+     "Anthony Pompliano",
      "YouTube",
      "Read",
      "Dec 5-15",
@@ -1419,7 +1322,7 @@
      "1"
     ],
     [
-     "Gareth Soloway (callout)",
+     "Gareth Soloway",
      "YouTube",
      "Read",
      "Dec 10-15",
@@ -2169,8 +2072,8 @@
     "Halftime, Squawk, Varney, Forward Guidance"
    ],
    [
-    "Fade (2)",
-    "RiskReversal / Nathan, Pompliano",
+    "Other YouTube (3)",
+    "RiskReversal / Nathan, Pompliano, Soloway",
     "",
     ""
    ],

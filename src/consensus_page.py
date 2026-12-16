@@ -82,8 +82,8 @@ def load(week):
 def agreement(stances):
     """Per asset: how many sources, how they split, the majority side and its share.
 
-    Fade sources count at their own stated view, not inverted: the fade is a bet
-    against the crowd, and they are part of it. Ties go to "Split". Sorted from the
+    Every source counts at its own stated view, the three voices the fades card calls
+    out included: they are part of the crowd like anyone else. Ties go to "Split". Sorted from the
     most to the least agreement, then by source count.
     """
     by_asset = defaultdict(lambda: [0, 0, 0])
@@ -115,9 +115,9 @@ def camp_means(stances):
 
 
 def source_stances(stances, asset):
-    """[(camp, source, stance, fade)] for one asset, by camp then most bullish first."""
+    """[(camp, source, stance)] for one asset, by camp then most bullish first."""
     rank = {c: i for i, c in enumerate(CAMP_ORDER)}
-    rows = [(r["group"], r["source"], r.get("stance", 0), bool(r.get("fade")))
+    rows = [(r["group"], r["source"], r.get("stance", 0))
             for r in stances if r["asset"] == asset]
     return sorted(rows, key=lambda r: (rank.get(r[0], 99), -r[2], r[1]))
 
@@ -206,17 +206,16 @@ def _agreement_chart(stances):
 
 def _diverging_chart(stances, asset):
     rows, last = [], None
-    for camp, source, s, fade in source_stances(stances, asset):
+    for camp, source, s in source_stances(stances, asset):
         if camp != last:
             rows.append(f'<div class="dg">{_e(camp)}</div>')
             last = camp
         side = "pos" if s > 0 else "neg" if s < 0 else "neu"
         width = 50 * abs(s) / 2
         left = 50 if s >= 0 else 50 - width
-        mark = '<span class="fade">fade</span>' if fade else ""
         bar = (f'<i class="{side}" style="left:{left:.0f}%;width:{max(width, 1.2):.0f}%"></i>'
                if s else '<i class="neu dot" style="left:50%"></i>')
-        rows.append(f'<div class="dr"><span class="dn"><span>{_e(source)}</span>{mark}</span>'
+        rows.append(f'<div class="dr"><span class="dn"><span>{_e(source)}</span></span>'
                     f'<span class="track">{bar}</span><span class="dv">{s:+d}</span></div>')
     axis = ('<div class="dr axis"><span class="dn"></span><span class="track">'
             '<b style="left:0">−2 bearish</b><b style="left:50%">0</b>'
@@ -371,7 +370,7 @@ def render(doc, all_weeks=()):
             + (f'<p class="note">{_e(doc["agreement_note"])}</p>'
                if doc.get("agreement_note") else ""),
             sub="Share of sources on the majority side, per asset, from this week's scored "
-                "stances. Fade sources count at their own view."))
+                "stances."))
         focus = doc.get("focus_asset", "US equities")
         n = sum(1 for r in st if r["asset"] == focus)
         if n:
@@ -498,7 +497,6 @@ i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ backgroun
 .div .dr {{ display: grid; grid-template-columns: minmax(120px, 42%) 1fr 26px; gap: 8px; align-items: center; font-size: 0.8rem; margin: 2px 0; }}
 .div .dn {{ display: flex; align-items: center; min-width: 0; color: var(--ink-2); }}
 .div .dn > span {{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-.div .fade {{ flex-shrink: 0; font-size: 0.65rem; color: var(--page); background: var(--ticker); border-radius: 3px; padding: 0 4px; margin-left: 5px; }}
 .div .track {{ position: relative; height: 10px; }}
 .div .track::before {{ content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }}
 .div .track i {{ position: absolute; top: 0; height: 100%; border-radius: 2px; }}

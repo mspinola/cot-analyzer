@@ -21,10 +21,10 @@ the VPS cron publishes merged weeks to consensus.bluemagicai.com within the hour
   headline numbers only. No claude.ai links. No HTML in any text.
 - **Who counts** (Matt's calls): 42 Macro is part of the consensus (Newsletters). There is
   no non-consensus benchmark: CMR and Gold Investor Research are out entirely; don't name
-  CMR. Dan Nathan, Anthony Pompliano and Gareth Soloway are scored in the herd at their
-  own stated view with `"fade": true`, and called out again in the fades card, titled
-  "Special callout: the contrarians' favorite fades" in spirit (the whole consensus is
-  the fade; these are the purest read of it).
+  CMR. Dan Nathan, Anthony Pompliano and Gareth Soloway are sources like any other:
+  scored at their own stated view, with no "(fade)" tag or marker anywhere on the page.
+  The only difference is that the fades card calls them out ("the contrarians' favorite
+  fades": the whole consensus is the fade; these are the purest read of it).
 - One file per week, named for the **Wednesday** the week ends on. A catch-up run on a
   later day still files under the Wednesday just gone.
 
@@ -94,8 +94,8 @@ voices table in Details and the coverage table.
 ## 4. Score
 
 One `stances` row per source per asset it **addressed this week**:
-`{"source", "group", "asset", "stance", "fade"}`. `source` is the exact `name` in
-`config/consensus_sources.toml`; `group` its camp; `fade` its flag there.
+`{"source", "group", "asset", "stance"}`. `source` is the exact `name` in
+`config/consensus_sources.toml`; `group` its camp. No `fade` key.
 
 | Score | Means | Typical wording |
 |---|---|---|

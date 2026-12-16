@@ -194,7 +194,7 @@ def slug(name: str) -> str:
 
 
 def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
-    out = {"name": v["name"], "group": v["group"], "fade": bool(v.get("fade")),
+    out = {"name": v["name"], "group": v["group"], "callout": bool(v.get("callout")),
            "items": [], "local_files": [], "errors": [], "todo": []}
     urls = list(v.get("feeds", []))
     for h in v.get("youtube", []):
@@ -247,7 +247,7 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
 
 
 def voice_markdown(r: dict) -> str:
-    lines = [f"# {r['name']}", "", f"Camp: {r['group']}" + ("  (fade callout)" if r["fade"] else ""),
+    lines = [f"# {r['name']}", "", f"Camp: {r['group']}" + ("  (also in the fades callout)" if r["callout"] else ""),
              f"Status: {r['status']}", ""]
     if r.get("note"):
         lines += [f"Note: {r['note']}", ""]
@@ -361,7 +361,7 @@ def main(argv=None) -> int:
         "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "previous_week": str(prev) if prev else None,
         "retail_social": retail_status,
-        "voices": [{k: r[k] for k in ("name", "group", "fade", "status", "file", "local_files", "todo", "errors")}
+        "voices": [{k: r[k] for k in ("name", "group", "callout", "status", "file", "local_files", "todo", "errors")}
                    | {"items": len(r["items"])} for r in results],
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
@@ -376,7 +376,7 @@ def main(argv=None) -> int:
             bits += [f"{len(r['local_files'])} local files"] if r["local_files"] else []
             bits += [f"{len(r['todo'])} to-dos"] if r["todo"] else []
             bits += [f"{len(r['errors'])} errors"] if r["errors"] else []
-            idx.append(f"- [ ] {r['name']}{' (fade)' if r['fade'] else ''}: {r['status']}; "
+            idx.append(f"- [ ] {r['name']}{' (callout)' if r['callout'] else ''}: {r['status']}; "
                        f"{', '.join(bits) or 'nothing'} → {r['file']}")
         idx.append("")
     (out / "INDEX.md").write_text("\n".join(idx), encoding="utf-8")

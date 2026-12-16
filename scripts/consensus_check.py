@@ -9,7 +9,6 @@ Errors (exit 1)
 - not loadable, schema is not 1, `week` differs from the file name, no `bottom_line`
 - a stance row without source/group/asset, a stance that is not an integer -2..+2,
   a camp outside the five, the same source scored twice on one asset
-- a fade flag that disagrees with config/consensus_sources.toml
 - a table whose rows are not as wide as its columns
 - HTML in any text (the page escapes it, so it would show as tags), or a claude.ai link
   (private: the repo and the site are public)
@@ -20,6 +19,7 @@ Errors (exit 1)
 
 Warnings
 - a source that is not in the source list (new voice? add it to the TOML)
+- a stance row that still carries the retired `fade` key
 - a written "neutral" camp cell over a mean of ±1.25 or more
 - a consensus call on the opposite side of the agreement chart's majority
 - a week that is not a Wednesday, an empty camp, fewer than 30 sources scored
@@ -133,9 +133,9 @@ def check(path: Path, voices: dict | None = None) -> tuple[list[str], list[str]]
         v = voices.get(r["source"])
         if v is None:
             warnings.append(f"{where}: source not in config/consensus_sources.toml")
-        elif bool(v.get("fade")) != bool(r.get("fade")):
-            errors.append(f"{where}: fade={bool(r.get('fade'))} but the source list says "
-                          f"{bool(v.get('fade'))}")
+        if "fade" in r:
+            warnings.append(f"{where}: drop the old 'fade' key; the callout voices are scored "
+                            "like any other source")
     used = {r.get("group") for r in stances}
     for c in CAMPS:
         if c not in used:

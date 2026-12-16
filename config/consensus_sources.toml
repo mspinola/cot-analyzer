@@ -1,9 +1,9 @@
 # The voices the weekly consensus snapshot reads (docs/consensus-publishing.md).
 #
 # One [[voice]] per source. `name` is the exact `source` string the week's `stances` rows
-# use, so scores line up week to week; `group` is the camp; `fade = true` marks the three
-# voices the page also calls out as contrarians' favorite fades (they still count in the
-# herd at their stated view).
+# use, so scores line up week to week; `group` is the camp; `callout = true` marks the
+# three voices the fades card calls out as contrarians' favorite fades. Otherwise they are
+# sources like any other: scored at their stated view, no tag anywhere else on the page.
 #
 # How each voice is read:
 #   feeds    RSS or Atom URLs; scripts/consensus_gather.py pulls the week's items
@@ -142,7 +142,7 @@ group = "Mainstream media"
 youtube = ["MotleyFool"]
 note = "fool.com's feeds answer 401 to scripts; YouTube uploads only"
 
-# --- YouTube (14, three of them fades) --------------------------------------------
+# --- YouTube (14, three of them in the fades callout) --------------------------------------------
 
 [[voice]]
 name = "Meet Kevin"
@@ -207,7 +207,7 @@ search = "Luke Gromen interview this week"
 [[voice]]
 name = "RiskReversal Media (Dan Nathan)"
 group = "YouTube"
-fade = true
+callout = true
 youtube = ["RiskReversalMedia"]
 feeds = ["https://feeds.megaphone.fm/RRM5151570998"]
 browser = ["https://www.cnbc.com/dan-nathan/", "https://www.quiverquant.com/cnbctracker/Dan%20Nathan"]
@@ -216,14 +216,14 @@ note = "Score his actual positions: the cnbc.com bio's 'Disclosures as of' line 
 [[voice]]
 name = "Anthony Pompliano"
 group = "YouTube"
-fade = true
+callout = true
 browser = ["https://x.com/APompliano"]
 youtube = ["AnthonyPompliano"]
 
 [[voice]]
 name = "Gareth Soloway"
 group = "YouTube"
-fade = true
+callout = true
 youtube = ["UCwTu6kD2igaLMpxswtcdxlg"]
 search = "Gareth Soloway gold silver this week"
 note = "Mostly gold and silver calls; guest-spot re-posts on thephaser.com and beforeitsnews.com"
