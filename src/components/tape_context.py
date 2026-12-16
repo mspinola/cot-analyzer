@@ -13,8 +13,9 @@ broad or stressed side and its low end is the crowded, complacent side: staples 
 Nasdaq, equal weight over cap weight, Treasuries over junk, front vol over 3-month
 vol. Flip a ratio and its colours lie on this board.
 
-**Weekly, at the Tuesday close.** COT is as of Tuesday, so each daily ratio is
-collapsed to the last close on or before each Tuesday before it is scored. A daily
+**Weekly, at the report day's close.** COT is as of a Tuesday through 2026-12-08 and a
+Wednesday since, so each daily ratio is collapsed to the last close on or before that
+day before it is scored, the same weeks cotmetrics prices the markets on. A daily
 window would count sessions where the board counts reports, and the two would not be
 the same window.
 
@@ -39,7 +40,7 @@ from dataclasses import dataclass
 import cotmetrics.constants as const
 import cotmetrics.utils as utils
 import pandas as pd
-from cotmetrics import indicators
+from cotmetrics import indicators, report_prices
 
 import components.board_traces as board_traces
 
@@ -47,13 +48,6 @@ import components.board_traces as board_traces
 # rolling window over the whole series IS the expanding window, and a percentile
 # over fewer than two years of weekly reports is not one worth printing.
 FULL_HISTORY_MIN_WEEKS = 104
-
-# The board's weekday. COT positioning is as of Tuesday, so that is the close each
-# ratio is read at; the bin runs Wednesday to Tuesday and takes the last close in it,
-# which is Monday's on a Tuesday holiday. Weekly reports describe a Wednesday from
-# 2026-12-16 on; the bin stays on Tuesday so one ratio's history has one cadence, and
-# the board then reads the last bin before its date, one session earlier.
-WEEK_ANCHOR = "W-TUE"
 
 
 @dataclass(frozen=True)
@@ -109,9 +103,10 @@ def _last_date(symbol):
 
 
 def weekly_close(series):
-    """A daily series at the board's cadence: the last value on or before each
-    Tuesday, indexed by that Tuesday."""
-    return series.resample(WEEK_ANCHOR).last().dropna()
+    """A daily series at the board's cadence: the last value on or before each report
+    day, indexed by that day. The week's end comes from cotmetrics, so a ratio and the
+    markets under it are read at the same close."""
+    return series.dropna().groupby(report_prices.week_ends(series.dropna().index)).last()
 
 
 def ratio_series(ratio, get_bars=None):
