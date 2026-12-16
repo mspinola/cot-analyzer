@@ -120,8 +120,12 @@ One `stances` row per source per asset it **addressed this week**:
 - Calibrate against last week's file (`previous_week` in the manifest): the same words
   should get the same score. A source that moved two points needs a reason you could
   defend in one line.
-- Mainstream is usually thin: score each outlet from its headlines (share bullish vs
-  bearish) so the camp has at least five rows.
+- Mainstream is usually thin, and Matt has **no** Barron's, WSJ or Bloomberg
+  subscription: use only the free proxies in the source list (headline RSS, YouTube clips,
+  podcast transcripts on audioscrape, intellicurious.com's Barron's summary). Score each
+  outlet from those headlines (share bullish vs bearish) so the camp has at least five
+  rows. An outlet with nothing reachable goes to "Not covered"; three weeks running,
+  propose dropping it in the PR.
 
 ## 5. Write the file
 

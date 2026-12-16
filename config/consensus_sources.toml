@@ -100,47 +100,56 @@ group = "Newsletters"
 feeds = ["https://liquiditywatch.substack.com/feed"]
 
 # --- Mainstream media (7) ----------------------------------------------------------
-# Mostly paywalled: score the week's headlines (share bullish vs bearish), not articles.
+# Matt has no Barron's, WSJ or Bloomberg subscription: free proxies only. Score each
+# outlet from the week's free headlines, clips and podcast transcripts (share bullish vs
+# bearish), never from paywalled articles. An outlet with nothing reachable in a week goes
+# to "Not covered"; if that happens three weeks running, propose dropping it.
 
 [[voice]]
 name = "Bloomberg"
 group = "Mainstream media"
 youtube = ["markets"]
 feeds = ["https://feeds.bloomberg.com/markets/news.rss"]
-note = "bloomberg.com pages do not load; headlines and YouTube only"
+search = "audioscrape Bloomberg Surveillance podcast this week"
+note = "Free: markets headlines RSS, Bloomberg TV YouTube, Surveillance podcast transcripts on audioscrape"
 
 [[voice]]
 name = "Barron's"
 group = "Mainstream media"
-search = "Barron's Up and Down Wall Street this week"
-note = "intellicurious.com posts a weekly Barron's summary"
+search = "intellicurious Barron's weekly summary"
+note = "Free: intellicurious.com's weekly Barron's summary; the free Barron's Streetwise podcast on audioscrape"
 
 [[voice]]
 name = "Wall Street Journal"
 group = "Mainstream media"
 feeds = ["https://feeds.content.dowjones.io/public/rss/RSSMarketsMain"]
+search = "audioscrape WSJ Your Money Briefing this week"
+note = "Free: markets headlines RSS (titles and decks), WSJ podcast transcripts on audioscrape"
 
 [[voice]]
 name = "Yahoo Finance"
 group = "Mainstream media"
 youtube = ["YahooFinance"]
 search = "Yahoo Finance stock market this week"
+note = "Free: YouTube live-show clips and free articles"
 
 [[voice]]
 name = "Reuters markets"
 group = "Mainstream media"
 search = "Reuters Wall St Week Ahead"
+note = "Free: the weekly Wall St Week Ahead preview"
 
 [[voice]]
 name = "MarketWatch"
 group = "Mainstream media"
 feeds = ["https://feeds.content.dowjones.io/public/rss/mw_topstories"]
+note = "Free: top-stories headlines RSS"
 
 [[voice]]
 name = "The Motley Fool"
 group = "Mainstream media"
 youtube = ["MotleyFool"]
-note = "fool.com's feeds answer 401 to scripts; YouTube uploads only"
+note = "fool.com's feeds answer 401 to scripts; YouTube uploads and free articles only"
 
 # --- YouTube (14, three of them in the fades callout) --------------------------------------------
 
