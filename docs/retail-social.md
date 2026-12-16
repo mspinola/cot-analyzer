@@ -21,7 +21,7 @@ keys:
 ```mermaid
 flowchart LR
   A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 ET| DB[(retail_social.sqlite<br/>on the VPS)]
-  B[StockTwits streams<br/>SPY QQQ IWM NVDA SMH SOXL<br/>GLD TLT UUP USO BTC.X IBIT] -->|every 3 hours| DB
+  B[StockTwits streams<br/>SPY QQQ IWM NVDA SMH SOXL<br/>GLD TLT UUP USO BTC.X IBIT] -->|hourly| DB
   DB -->|Sunday 07:00 ET<br/>summarize| J[/root/retail_social/WEEK.json/]
   J --> W[Weekly snapshot job<br/>folds it into consensus/WEEK.json]
 ```
@@ -51,6 +51,13 @@ flowchart LR
 
 The thresholds are constants at the top of `src/retail_social.py`; the summary shows the
 raw counts next to each call, so a week's scorer can overrule a call that looks wrong.
+
+The three-day rule counts **collection days** (the day a poll brought a post in), not
+the posts' own dates: a quiet symbol's first poll returns posts from several days. When
+the symbols inside an asset disagree by 25 points or more (NVDA against SMH), the lean
+table names each. Reddit counts drop words ApeWisdom mistakes for tickers
+(`NOISE_TICKERS`: DTE, ET, ALL, IT, ON, YOU and the like) and merge share classes
+(`TICKER_ALIAS`: GOOG into GOOGL).
 
 Limits worth knowing: StockTwits keeps only what each poll sees (about 90 messages per
 symbol per pass), so busy symbols like SPY are sampled, not counted. ApeWisdom's ticker
