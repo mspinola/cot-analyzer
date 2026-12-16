@@ -53,6 +53,16 @@ POS, NEG, NEU = "#5fb37a", "#e0705f", ss.MUTED
 #: A camp the week's rows do not use is left out; one not listed here goes last.
 CAMP_ORDER = ("Mainstream media", "Newsletters", "YouTube", "TV and podcasts", "Retail social")
 
+#: Below this share the top side is not a consensus: the asset reads "Split" (the same
+#: line as the scoreboard's "Low" agreement).
+SPLIT_BELOW = 0.55
+#: An asset fewer sources than this spoke to is "thin": greyed and listed last in the
+#: agreement chart, because 100% of two voices is not agreement.
+THIN_SOURCES = 5
+#: A scoreboard camp cell is tinted only from this many sources; one or two voices show
+#: their score but no colour.
+TINT_SOURCES = 3
+
 
 def data_dir():
     return Path(os.environ.get("CONSENSUS_DIR") or DEFAULT_DIR)
@@ -83,8 +93,9 @@ def agreement(stances):
     """Per asset: how many sources, how they split, the majority side and its share.
 
     Every source counts at its own stated view, the three voices the fades card calls
-    out included: they are part of the crowd like anyone else. Ties go to "Split". Sorted from the
-    most to the least agreement, then by source count.
+    out included: they are part of the crowd like anyone else. A tie, or a top side under
+    SPLIT_BELOW, is "Split". Sorted from the most to the least agreement, then by source
+    count, with thin assets (fewer than THIN_SOURCES sources) last.
     """
     by_asset = defaultdict(lambda: [0, 0, 0])
     for r in stances:
@@ -96,10 +107,11 @@ def agreement(stances):
         top = max(bull, neutral, bear)
         sides = [name for name, v in (("Bullish", bull), ("Neutral", neutral),
                                       ("Bearish", bear)) if v == top]
-        majority = sides[0] if len(sides) == 1 else "Split"
+        share = top / n if n else 0.0
+        majority = sides[0] if len(sides) == 1 and share >= SPLIT_BELOW else "Split"
         out.append({"asset": asset, "n": n, "bull": bull, "neutral": neutral, "bear": bear,
-                    "majority": majority, "share": top / n if n else 0.0})
-    out.sort(key=lambda a: (-a["share"], -a["n"], a["asset"]))
+                    "majority": majority, "share": share, "thin": n < THIN_SOURCES})
+    out.sort(key=lambda a: (a["thin"], -a["share"], -a["n"], a["asset"]))
     return out
 
 
@@ -157,7 +169,8 @@ def _table(t, tone_cols=(), first_strong=True):
             if i == 0 and first_strong:
                 cls.append("k")
             attr = f' class="{" ".join(cls)}"' if cls else ""
-            cells.append(f"<td{attr}>{_e(c)}</td>")
+            label = _e(t["columns"][i]) if i < len(t["columns"]) else ""
+            cells.append(f'<td{attr} data-l="{label}">{_e(c)}</td>')
         body.append("<tr>" + "".join(cells) + "</tr>")
     note = f'<p class="note">{_e(t["note"])}</p>' if t.get("note") else ""
     return (f'<div class="tw"><table><thead><tr>{head}</tr></thead>'
@@ -193,14 +206,18 @@ def _agreement_chart(stances):
             for cls, label, v in (("pos", "Bullish", a["bull"]), ("neu", "Neutral", a["neutral"]),
                                   ("neg", "Bearish", a["bear"])) if v)
         maj = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
+        label = ("Split" if a["majority"] == "Split"
+                 else f'{a["majority"]} {round(100 * a["share"])}%')
+        few = " · few sources" if a["thin"] else ""
         rows.append(
-            f'<div class="ar"><span class="an">{_e(a["asset"])}</span>'
+            f'<div class="ar{" thin" if a["thin"] else ""}"><span class="an">{_e(a["asset"])}</span>'
             f'<span class="bar">{seg}</span>'
-            f'<span class="am {maj}">{_e(a["majority"])} {round(100 * a["share"])}%</span>'
-            f'<span class="ac">{a["bull"]} / {a["neutral"]} / {a["bear"]} of {n}</span></div>')
+            f'<span class="am {maj}">{_e(label)}</span>'
+            f'<span class="ac">{a["bull"]} / {a["neutral"]} / {a["bear"]} of {n}{few}</span></div>')
     legend = ('<p class="legend"><i class="pos"></i>bullish <i class="neu"></i>neutral '
               '<i class="neg"></i>bearish · counts are bull / neutral / bear of the sources '
-              'that spoke to the asset this week</p>')
+              'that spoke to the asset this week. Under 55% on one side reads Split; assets '
+              f'with fewer than {THIN_SOURCES} sources are greyed and listed last.</p>')
     return '<div class="agree">' + "".join(rows) + "</div>" + legend
 
 
@@ -216,11 +233,64 @@ def _diverging_chart(stances, asset):
         bar = (f'<i class="{side}" style="left:{left:.0f}%;width:{max(width, 1.2):.0f}%"></i>'
                if s else '<i class="neu dot" style="left:50%"></i>')
         rows.append(f'<div class="dr"><span class="dn"><span>{_e(source)}</span></span>'
-                    f'<span class="track">{bar}</span><span class="dv">{s:+d}</span></div>')
+                    f'<span class="track">{bar}</span><span class="dv">{f"{s:+d}" if s else "0"}</span></div>')
     axis = ('<div class="dr axis"><span class="dn"></span><span class="track">'
             '<b style="left:0">−2 bearish</b><b style="left:50%">0</b>'
             '<b style="right:0">+2 bullish</b></span><span class="dv"></span></div>')
     return '<div class="div">' + "".join(rows) + axis + "</div>"
+
+
+def _beside(b, stances, focus):
+    """Three reads side by side, under the bottom line: what the scored media voices say
+    about `focus` (computed from the stance rows), then the week's file's own tiles for
+    the reads that are NOT in the score: retail surveys, Wall Street targets and the like.
+    They sit beside the headline, never inside it, so the gap between what the crowd is
+    told and what it does stays visible."""
+    tiles = []
+    a = next((x for x in agreement(stances) if x["asset"] == focus), None)
+    if a:
+        tone = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
+        read = "Split" if a["majority"] == "Split" else a["majority"]
+        tiles.append((f"Media and commentary on {focus}", read, tone,
+                      f'{a["bull"]} bullish, {a["neutral"]} neutral, {a["bear"]} bearish of '
+                      f'{a["n"]} scored voices. This is the headline score.'))
+    for t in b.get("tiles", []):
+        tiles.append((t.get("name", ""), t.get("read", ""), _tone(t.get("read", "")),
+                      t.get("note", "")))
+    html_ = "".join(
+        f'<div class="tile"><div class="tn">{_e(n)}</div>'
+        f'<div class="tr {tone}">{_e(r)}</div><div class="tt">{_e(note)}</div></div>'
+        for n, r, tone, note in tiles)
+    return _card(b.get("title") or "What they say and what investors do",
+                 f'<div class="tiles">{html_}</div>'
+                 + (f'<p class="note">{_e(b["note"])}</p>' if b.get("note") else ""),
+                 sub=b.get("intro"))
+
+
+def _scores_fold(stances, links):
+    """Every score behind the page, one row per source, so a reader can check a call:
+    the source (linked when the week's `source_links` has it), its camp, and each asset
+    it was scored on."""
+    rank = {c: i for i, c in enumerate(CAMP_ORDER)}
+    by = defaultdict(list)
+    camp = {}
+    for r in stances:
+        by[r["source"]].append((r["asset"], r.get("stance", 0)))
+        camp[r["source"]] = r["group"]
+    rows = []
+    for src in sorted(by, key=lambda s_: (rank.get(camp[s_], 99), s_)):
+        url = links.get(src)
+        name = (f'<a href="{_e(url)}" rel="noopener">{_e(src)}</a>' if url else _e(src))
+        scores = " · ".join(
+            f'<span class="{"pos" if v > 0 else "neg" if v < 0 else ""}">{_e(a)} '
+            f'{f"{v:+d}" if v else "0"}</span>' for a, v in by[src])
+        rows.append(f'<tr><td class="k" data-l="Source">{name}</td>'
+                    f'<td data-l="Camp">{_e(camp[src])}</td>'
+                    f'<td data-l="Scores">{scores}</td></tr>')
+    return ('<details class="fold"><summary>Every score, by source</summary>'
+            '<div class="tw"><table><thead><tr><th>Source</th><th>Camp</th>'
+            '<th>Scores (−2 to +2)</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div></details>')
 
 
 def _level(share):
@@ -262,32 +332,34 @@ def _scoreboard(sb, stances):
     for row, asset in zip(rows, row_assets):
         tds = []
         for i, c in enumerate(row):
+            lab = f' data-l="{_e(cols[i])}"' if i < len(cols) else ""
             if i == 0:
-                tds.append(f'<td class="k">{_e(c)}</td>')
+                tds.append(f'<td class="k"{lab}>{_e(c)}</td>')
             elif i in camp_idx:
                 cell = cells.get((asset, camp_idx[i])) if asset else None
                 style, sub = "", ""
                 if cell:
                     mean, n = cell
-                    if mean:
+                    if mean and n >= TINT_SOURCES:
                         style = (f' style="background:'
                                  f'{_rgba(POS if mean > 0 else NEG, min(abs(mean) / 2, 1) * 0.6)}"')
                     sub = f"<small>{mean:+.1f} · {n} src</small>"
                 text = _e(c) if c else ("" if cell else '<span class="none">·</span>')
-                tds.append(f'<td class="cc"{style}>{text}{sub}</td>')
+                tds.append(f'<td class="cc"{style}{lab}>{text}{sub}</td>')
             elif i == i_agree and asset in agree:
-                tds.append(f'<td>{_e(c)}<small>{round(100 * agree[asset]["share"])}% of '
+                tds.append(f'<td{lab}>{_e(c)}<small>{round(100 * agree[asset]["share"])}% of '
                            f'{agree[asset]["n"]}</small></td>')
             else:
                 tone = _tone(c) if i == i_call else ""
-                tds.append(f'<td{f" class={chr(34)}{tone}{chr(34)}" if tone else ""}>{_e(c)}</td>')
+                tds.append(f'<td{f" class={chr(34)}{tone}{chr(34)}" if tone else ""}{lab}>{_e(c)}</td>')
         body.append("<tr>" + "".join(tds) + "</tr>")
     note = f'<p class="note">{_e(sb["note"])}</p>' if sb.get("note") else ""
     return (f'<div class="tw"><table class="score"><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>{note}'
             '<p class="note">Camp cells: the written call, tinted by the camp\'s average '
             'score (−2 to +2, green bullish, red bearish), with the score and source count '
-            'under it. A dot: the camp said nothing on that asset.</p>')
+            'under it. A dot: the camp said nothing on that asset. Cells with fewer than '
+            f'{TINT_SOURCES} sources are left untinted.</p>')
 
 
 def _rgba(hex_color, alpha):
@@ -352,6 +424,9 @@ def render(doc, all_weeks=()):
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
                  f'<p>{_e(doc["bottom_line"])}</p></section>')
 
+    if doc.get("beside"):
+        parts.append(_beside(doc["beside"], st, doc.get("focus_asset", "US equities")))
+
     if doc.get("drivers"):
         d = doc["drivers"]
         parts.append(_card("What's driving the story", _table(d["table"], tone_cols=(4,)),
@@ -399,7 +474,7 @@ def render(doc, all_weeks=()):
 
     if doc.get("fades"):
         f = doc["fades"]
-        parts.append(_card("The contrarians' favourite fades",
+        parts.append(_card("The contrarians' favorite fades",
                            _table(f["table"], tone_cols=(1, 2)) + _bullets(f.get("bullets")),
                            sub=f.get("intro")))
 
@@ -408,12 +483,14 @@ def render(doc, all_weeks=()):
         if doc.get("numbers"):
             parts.append(_card("Key numbers", _table(doc["numbers"])))
         if doc.get("catalysts"):
-            parts.append(_card("Next week's catalysts", _bullets(doc["catalysts"])))
+            parts.append(_card("Catalysts ahead", _bullets(doc["catalysts"])))
         parts.append("</div>")
 
     if doc.get("details"):
         folds = "".join(f'<details class="fold"><summary>{_e(t["title"])}</summary>'
                         f'{_table(t)}</details>' for t in doc["details"])
+        if st:
+            folds = _scores_fold(st, doc.get("source_links") or {}) + folds
         parts.append(_card("Details", folds, sub="Supporting tables. Open a heading."))
 
     if doc.get("coverage"):
@@ -484,6 +561,14 @@ div.weeks a {{ color: var(--ink-2); }}
 /* Agreement: one stacked bar per asset. */
 .agree .ar {{ display: grid; grid-template-columns: 120px 1fr 110px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
 .agree .an {{ color: var(--ink); }}
+.agree .ar.thin {{ opacity: 0.55; }}
+.tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }}
+.tile {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }}
+.tile .tn {{ font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }}
+.tile .tr {{ font-size: 1.15rem; font-weight: 600; color: var(--ink); margin: 4px 0; }}
+.tile .tr.pos {{ color: {POS}; }} .tile .tr.neg {{ color: {NEG}; }}
+.tile .tt {{ font-size: 0.8rem; color: var(--ink-2); line-height: 1.4; }}
+td a {{ color: var(--ink); }}
 .agree .bar {{ display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--wash); }}
 .agree .bar i {{ display: block; height: 100%; }}
 .agree .am {{ font-weight: 600; white-space: nowrap; }}
@@ -518,5 +603,15 @@ footer a {{ color: var(--ink-2); }}
   .two {{ grid-template-columns: minmax(0, 1fr); }}
   .camps {{ grid-template-columns: minmax(0, 1fr); }}
   .agree .ar {{ grid-template-columns: 90px 1fr 90px; }}
+  /* Tables stack: each row a card, each cell its column's name then its value, so no
+     column is pushed off the side of a phone. */
+  .tw thead {{ display: none; }}
+  .tw table, .tw tbody, .tw tr, .tw td {{ display: block; width: auto; }}
+  .tw tr {{ border-bottom: 1px solid var(--line); padding: 8px 0; }}
+  .tw td {{ border: 0; padding: 2px 0; }}
+  .tw td[data-l]:not(.k)::before {{ content: attr(data-l); display: block; font-size: 0.68rem;
+    color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }}
+  .tw td:empty {{ display: none; }}
+  table.score td.cc {{ padding: 4px 6px; border-radius: 4px; margin: 2px 0; }}
 }}
 """

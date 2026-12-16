@@ -5,6 +5,8 @@
 # three voices the fades card calls out as contrarians' favorite fades. Otherwise they are
 # sources like any other: scored at their stated view, no tag anywhere else on the page.
 #
+# `url` is the public page the week's "Every score, by source" table links the name to.
+#
 # How each voice is read:
 #   feeds    RSS or Atom URLs; scripts/consensus_gather.py pulls the week's items
 #   youtube  channel handles (without @) or channel ids (UC...); the gatherer pulls the
@@ -21,16 +23,19 @@
 
 [[voice]]
 name = "Real Investment Advice / Lance Roberts"
+url = "https://realinvestmentadvice.com/"
 group = "Newsletters"
 feeds = ["https://realinvestmentadvice.com/feed/", "https://lanceroberts.substack.com/feed"]
 
 [[voice]]
 name = "Wolf Street"
+url = "https://wolfstreet.com/"
 group = "Newsletters"
 feeds = ["https://wolfstreet.com/feed/"]
 
 [[voice]]
 name = "The Lead-Lag Report"
+url = "https://www.leadlagreport.com/"
 group = "Newsletters"
 browser = ["https://www.leadlagreport.com/", "https://x.com/leadlagreport"]
 search = "Michael Gayed Lead-Lag Report this week"
@@ -38,42 +43,50 @@ note = "The Substack feed stopped in July 2026; read his X posts and search"
 
 [[voice]]
 name = "Robin J Brooks"
+url = "https://robinjbrooks.substack.com/"
 group = "Newsletters"
 feeds = ["https://robinjbrooks.substack.com/feed"]
 
 [[voice]]
 name = "QTR's Fringe Finance"
+url = "https://qtrsfringefinance.com/"
 group = "Newsletters"
 feeds = ["https://qtrsfringefinance.com/feed"]
 
 [[voice]]
 name = "FedWatch Advisors (Ben Emons)"
+url = "https://benemons.substack.com/"
 group = "Newsletters"
 feeds = ["https://benemons.substack.com/feed"]
 
 [[voice]]
 name = "Santiago Capital"
+url = "https://research.santiagocapital.com/"
 group = "Newsletters"
 feeds = ["https://research.santiagocapital.com/feed"]
 
 [[voice]]
 name = "Spectra Markets (Brent Donnelly)"
+url = "https://www.spectramarkets.com/"
 group = "Newsletters"
 search = "Brent Donnelly Spectra Markets this week"
 note = "Paid daily; use free excerpts, the SentimentViz digest or his X posts"
 
 [[voice]]
 name = "Prinsights (Nomi Prins)"
+url = "https://prinsights.substack.com/"
 group = "Newsletters"
 feeds = ["https://prinsights.substack.com/feed"]
 
 [[voice]]
 name = "The Kobeissi Letter"
+url = "https://x.com/KobeissiLetter"
 group = "Newsletters"
 browser = ["https://x.com/KobeissiLetter"]
 
 [[voice]]
 name = "42 Macro"
+url = "https://42macro.com/"
 group = "Newsletters"
 local = ["42macro_ath", "42macro_msr"]
 browser = ["https://x.com/DariusDale42"]
@@ -81,21 +94,25 @@ note = "Paid: paraphrase in a line or two, never quote at length (the site is pu
 
 [[voice]]
 name = "AP Research"
+url = "https://alphapicks.co.uk/"
 group = "Newsletters"
 browser = ["https://alphapicks.co.uk/"]
 
 [[voice]]
 name = "Navigating The Market"
+url = "https://navigatingthemarket.com/"
 group = "Newsletters"
 feeds = ["https://navigatingthemarket.com/feed/"]
 
 [[voice]]
 name = "BlacklionCTA"
+url = "https://blacklioncta.substack.com/"
 group = "Newsletters"
 feeds = ["https://blacklioncta.substack.com/feed"]
 
 [[voice]]
 name = "LiquidityWatch"
+url = "https://liquiditywatch.substack.com/"
 group = "Newsletters"
 feeds = ["https://liquiditywatch.substack.com/feed"]
 
@@ -107,6 +124,7 @@ feeds = ["https://liquiditywatch.substack.com/feed"]
 
 [[voice]]
 name = "Bloomberg"
+url = "https://www.youtube.com/@markets"
 group = "Mainstream media"
 youtube = ["markets"]
 feeds = ["https://feeds.bloomberg.com/markets/news.rss"]
@@ -114,12 +132,14 @@ note = "Free: markets headlines RSS and Bloomberg TV YouTube (Surveillance is no
 
 [[voice]]
 name = "Barron's"
+url = "https://www.barrons.com/"
 group = "Mainstream media"
 search = "Barron's stock market this week"
 note = "Free only: intellicurious.com's Barron's summary when it has one, Barron's headlines in search results; barrons.com blocks fetching"
 
 [[voice]]
 name = "Wall Street Journal"
+url = "https://www.wsj.com/finance"
 group = "Mainstream media"
 feeds = ["https://feeds.content.dowjones.io/public/rss/RSSMarketsMain"]
 search = "audioscrape WSJ Your Money Briefing this week"
@@ -127,6 +147,7 @@ note = "Free: markets headlines RSS (titles and decks), WSJ podcast transcripts 
 
 [[voice]]
 name = "Yahoo Finance"
+url = "https://www.youtube.com/@YahooFinance"
 group = "Mainstream media"
 youtube = ["YahooFinance"]
 search = "Yahoo Finance stock market this week"
@@ -134,18 +155,21 @@ note = "Free: YouTube live-show clips and free articles"
 
 [[voice]]
 name = "Reuters markets"
+url = "https://www.reuters.com/markets/"
 group = "Mainstream media"
 search = "Reuters Wall St Week Ahead"
 note = "Free: the weekly Wall St Week Ahead preview"
 
 [[voice]]
 name = "MarketWatch"
+url = "https://www.marketwatch.com/"
 group = "Mainstream media"
 feeds = ["https://feeds.content.dowjones.io/public/rss/mw_topstories", "https://feeds.content.dowjones.io/public/rss/mw_marketpulse"]
 note = "Free: headline RSS (each feed holds only the latest ~10 items, so it is a same-day sample); marketwatch.com blocks fetching"
 
 [[voice]]
 name = "The Motley Fool"
+url = "https://www.youtube.com/@MotleyFool"
 group = "Mainstream media"
 youtube = ["MotleyFool"]
 note = "fool.com's feeds answer 401 to scripts; YouTube uploads and free articles only"
@@ -154,53 +178,63 @@ note = "fool.com's feeds answer 401 to scripts; YouTube uploads and free article
 
 [[voice]]
 name = "Meet Kevin"
+url = "https://www.youtube.com/@MeetKevin"
 group = "YouTube"
 youtube = ["MeetKevin"]
 
 [[voice]]
 name = "Graham Stephan"
+url = "https://www.youtube.com/@GrahamStephan"
 group = "YouTube"
 youtube = ["GrahamStephan"]
 
 [[voice]]
 name = "Andrei Jikh"
+url = "https://www.youtube.com/@AndreiJikh"
 group = "YouTube"
 youtube = ["AndreiJikh"]
 
 [[voice]]
 name = "Patrick Boyle"
+url = "https://www.youtube.com/@PBoyle"
 group = "YouTube"
 youtube = ["PBoyle"]
 
 [[voice]]
 name = "George Gammon"
+url = "https://www.youtube.com/@GeorgeGammon"
 group = "YouTube"
 youtube = ["GeorgeGammon"]
 
 [[voice]]
 name = "Steven Van Metre"
+url = "https://www.youtube.com/@stevenvanmetre5087"
 group = "YouTube"
 youtube = ["stevenvanmetre5087"]
 
 [[voice]]
 name = "Real Vision"
+url = "https://www.youtube.com/@RealVisionFinance"
 group = "YouTube"
 youtube = ["RealVisionFinance"]
 
 [[voice]]
 name = "Wall Street Week (Bloomberg)"
+url = "https://www.bloomberg.com/wall-street-week"
 group = "YouTube"
 note = "Usually not transcribed on audioscrape; use the episode description and search"
 search = "Bloomberg Wall Street Week David Westin this week"
 
 [[voice]]
 name = "Lyn Alden"
+url = "https://www.lynalden.com/"
 group = "YouTube"
 search = "Lyn Alden interview this week"
 note = "Newsletter every ~6 weeks; mostly guest spots. dollarcollapse.com 'top three videos' helps"
 
 [[voice]]
 name = "Michael Howell"
+url = "https://capitalwars.substack.com/"
 group = "YouTube"
 local = ["howell"]
 feeds = ["https://capitalwars.substack.com/feed"]
@@ -208,11 +242,13 @@ search = "Michael Howell CrossBorder Capital interview this week"
 
 [[voice]]
 name = "Luke Gromen"
+url = "https://fftt-llc.com/"
 group = "YouTube"
 search = "Luke Gromen interview this week"
 
 [[voice]]
 name = "RiskReversal Media (Dan Nathan)"
+url = "https://www.youtube.com/@RiskReversalMedia"
 group = "YouTube"
 callout = true
 youtube = ["RiskReversalMedia"]
@@ -222,6 +258,7 @@ note = "Score his actual positions: the cnbc.com bio's 'Disclosures as of' line 
 
 [[voice]]
 name = "Anthony Pompliano"
+url = "https://x.com/APompliano"
 group = "YouTube"
 callout = true
 browser = ["https://x.com/APompliano"]
@@ -229,6 +266,7 @@ youtube = ["AnthonyPompliano"]
 
 [[voice]]
 name = "Gareth Soloway"
+url = "https://www.youtube.com/channel/UCwTu6kD2igaLMpxswtcdxlg"
 group = "YouTube"
 callout = true
 youtube = ["UCwTu6kD2igaLMpxswtcdxlg"]
@@ -239,6 +277,7 @@ note = "Mostly gold and silver calls; guest-spot re-posts on thephaser.com and b
 
 [[voice]]
 name = "CNBC Fast Money"
+url = "https://www.cnbc.com/fastmoney/"
 group = "TV and podcasts"
 feeds = ["https://feeds.simplecast.com/szW8tJ16"]
 browser = ["https://www.audioscrape.com/podcast/cnbcs-fast-money", "https://www.cnbc.com/fastmoney/", "https://www.quiverquant.com/cnbctracker/"]
@@ -246,27 +285,32 @@ note = "Matt's priority. Full transcripts on audioscrape (signed in, Chrome); fi
 
 [[voice]]
 name = "CNBC Halftime Report"
+url = "https://www.cnbc.com/halftime/"
 group = "TV and podcasts"
 browser = ["https://www.quiverquant.com/cnbctracker/", "https://www.cnbcfix.com/"]
 search = "CNBC Halftime Report final trades"
 
 [[voice]]
 name = "CNBC Mad Money (Cramer)"
+url = "https://www.cnbc.com/mad-money/"
 group = "TV and podcasts"
 browser = ["https://www.quiverquant.com/cnbctracker/Jim%20Cramer"]
 
 [[voice]]
 name = "CNBC Squawk Box / on the Street"
+url = "https://www.cnbc.com/squawk-box-us/"
 group = "TV and podcasts"
 search = "Squawk on the Street market view this week"
 
 [[voice]]
 name = "Fox Business Varney & Co"
+url = "https://www.foxbusiness.com/shows/varney-co"
 group = "TV and podcasts"
 search = "Varney & Co stuart varney market this week"
 
 [[voice]]
 name = "Forward Guidance (Blockworks)"
+url = "https://www.youtube.com/@ForwardGuidanceBW"
 group = "TV and podcasts"
 youtube = ["ForwardGuidanceBW"]
 
@@ -275,10 +319,12 @@ youtube = ["ForwardGuidanceBW"]
 
 [[voice]]
 name = "Reddit (WSB, r/stocks, r/investing)"
+url = "https://apewisdom.io/"
 group = "Retail social"
 local = ["retail_social"]
 
 [[voice]]
 name = "StockTwits"
+url = "https://stocktwits.com/"
 group = "Retail social"
 local = ["retail_social"]

@@ -196,3 +196,30 @@ def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypa
     r = gather.gather_voice({"name": "Busy", "group": "YouTube",
                              "youtube": ["UC" + "a" * 22]}, start, end, tmp_path, {})
     assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])
+
+
+def test_a_written_agreement_level_must_match_the_rows(tmp_path):
+    rows = [{"source": f"S{i}", "group": "Newsletters", "asset": "Gold", "stance": v}
+            for i, v in enumerate([1, 1, 1, 1, 1, -1, 0])]   # 71% bullish: High
+    sb = {"columns": ["Asset", "Agreement"], "rows": [["Gold", "Medium"]],
+          "row_assets": ["Gold"], "camp_groups": {"Newsletters": "Newsletters"}}
+    errors, _ = check.check(_week(tmp_path, stances=rows, scoreboard=sb), {})
+    assert any("71% of 7 sources is High" in e for e in errors)
+
+
+def test_a_scored_asset_without_a_row_and_missing_tiles_warn(tmp_path):
+    sb = {"columns": ["Asset"], "rows": [["Oil"]], "row_assets": ["Oil"], "camp_groups": {}}
+    errors, warnings = check.check(_week(tmp_path, scoreboard=sb), VOICES)
+    assert not errors
+    assert any("Gold is scored but has no written row" in w for w in warnings)
+    assert any("beside" in w for w in warnings)
+
+
+def test_malformed_tiles_and_links_are_errors(tmp_path):
+    errors, _ = check.check(_week(tmp_path, beside={"tiles": [{"name": "x"}]},
+                                  source_links={"A": "http://a"}), VOICES)
+    assert any("beside.tiles" in e for e in errors) and any("source_links" in e for e in errors)
+
+
+def test_every_voice_has_a_public_url():
+    assert all(v.get("url", "").startswith("https://") for v in check.registry().values())

@@ -106,7 +106,7 @@
   ],
   "note": "Claude's synthesis of the scoreboard, not any one source's view."
  },
- "agreement_note": "Read with care: newsletters supply 44 of the 110 rows and YouTube 32, against 16 from mainstream outlets and 18 from TV. Mainstream scores come mostly from headlines. High-yield credit rests on two voices.",
+ "agreement_note": "Read with care: newsletters supply 44 of the 109 rows and YouTube 32, against 16 from mainstream outlets and 17 from TV. Mainstream scores come mostly from headlines. Dan Nathan is scored once, under RiskReversal; the Fast Money score reflects the other panelists.",
  "stances": [
   {
    "source": "Real Investment Advice / Lance Roberts",
@@ -604,7 +604,7 @@
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -1
+   "stance": -2
   },
   {
    "source": "RiskReversal Media (Dan Nathan)",
@@ -721,12 +721,6 @@
    "stance": 0
   },
   {
-   "source": "CNBC Halftime Report",
-   "group": "TV and podcasts",
-   "asset": "Bitcoin",
-   "stance": -1
-  },
-  {
    "source": "CNBC Mad Money (Cramer)",
    "group": "TV and podcasts",
    "asset": "US equities",
@@ -814,10 +808,10 @@
    [
     "Defensives (staples, health, utilities)",
     "🟢 Bullish",
-    "Medium",
+    "High",
     "No read",
     "🟢 Bullish",
-    "🔴 Bearish (Nathan only)",
+    "Bearish (Nathan only)",
     "🟢 Bullish",
     "Staples lead the year; Lance Roberts says they are overbought"
    ],
@@ -868,8 +862,28 @@
     "⚖️ Split",
     "🔴 Bearish",
     "🟢 Lean bullish",
-    "🔴 Bearish",
+    "🔴 Bearish (Cramer only)",
     "~$43–45K, 61% of supply at a loss; Pompliano is the loud bull"
+   ],
+   [
+    "Cybersecurity",
+    "🟢 Bullish",
+    "Thin (4 sources)",
+    "No read",
+    "🟢 Bullish",
+    "No read",
+    "No read",
+    "The one growth theme newsletters share: FedWatch, AP Research, QTR and 42 Macro"
+   ],
+   [
+    "HY credit",
+    "🔴 Bearish",
+    "Thin (2 sources)",
+    "No read",
+    "Bearish (1 voice)",
+    "Bearish (1 voice)",
+    "No read",
+    "Two voices only, both very bearish; too few to call a consensus"
    ]
   ],
   "note": "Oil and Treasuries rest on few voices. \"No read\" means no outlet in that camp gave a view that could be scored.",
@@ -888,7 +902,9 @@
    "US dollar",
    "Gold",
    "Oil",
-   "Bitcoin"
+   "Bitcoin",
+   "Cybersecurity",
+   "HY credit"
   ]
  },
  "camps": [
@@ -1010,7 +1026,7 @@
   },
   {
    "name": "Retail surveys and social",
-   "lean": "mildly bullish, but nervous",
+   "lean": "not scored: surveys about average",
    "bullets": [
     "AAII (week to Dec 9): bulls 41.5%, bears 35.8%. Bulls have led for two weeks after trailing in late November.",
     "Investopedia's survey, reported by CNBC on Dec 15, has investor optimism at a 12-month low.",
@@ -1125,8 +1141,8 @@
  "catalysts": [
   "Thu Dec 17: Micron earnings; Commerce Secretary Lutnick testifies.",
   "Fri Dec 18: triple witching.",
-  "This week: Bank of England, ECB and Bank of Japan decisions.",
-  "Ahead: Nike earnings.",
+  "Dec 17–18: Bank of England, ECB and Bank of Japan decisions.",
+  "Next week: Nike earnings.",
   "Late January: FOMC; markets price an 80–85% chance of a hike."
  ],
  "details": [
@@ -2238,7 +2254,7 @@
      "StockTwits, tagged posts",
      "AI / semis",
      "155 tagged (72% bullish)",
-     "Leaning bullish"
+     "Neutral for StockTwits (it runs about two-thirds bullish in a normal week)"
     ],
     [
      "StockTwits, tagged posts",
@@ -2262,7 +2278,7 @@
      "StockTwits, tagged posts",
      "Treasuries",
      "39 tagged (92% bullish)",
-     "Bullish"
+     "Too few"
     ],
     [
      "StockTwits, tagged posts",
@@ -2425,5 +2441,63 @@
    "label": "StockTwits",
    "url": "https://stocktwits.com/"
   }
- ]
+ ],
+ "beside": {
+  "intro": "The headline score covers media and commentators only. These reads are not in it; they sit beside it so the gap between what investors hear and what they do is visible.",
+  "tiles": [
+   {
+    "name": "Retail surveys (AAII, week to Dec 9)",
+    "read": "Neutral, about average",
+    "note": "Bulls 41.5%, bears 35.8%, spread +5.7 against a long-run average near +6.5. Individual investors have not turned bearish, though a separate Investopedia survey has optimism at a 12-month low."
+   },
+   {
+    "name": "Active managers (NAAIM, week of Dec 9)",
+    "read": "Lightly invested",
+    "note": "Exposure 57.3, up from 48.6 the week before (provisional). Managers have cut risk but are not out."
+   },
+   {
+    "name": "Wall Street 2027 targets",
+    "read": "Bullish",
+    "note": "The Reuters-tracked average S&P target is about 8,590, roughly 25% above the Dec 15 close of 6,893. Strategists are far more bullish than the commentary."
+   }
+  ],
+  "note": "Contrarian read: commentary is bearish while survey sentiment is only average and Wall Street is bullish, so the bearishness is loud but not yet backed by retail positioning."
+ },
+ "source_links": {
+  "42 Macro": "https://42macro.com/",
+  "AP Research": "https://alphapicks.co.uk/",
+  "Andrei Jikh": "https://www.youtube.com/@AndreiJikh",
+  "Anthony Pompliano": "https://x.com/APompliano",
+  "BlacklionCTA": "https://blacklioncta.substack.com/",
+  "Bloomberg": "https://www.youtube.com/@markets",
+  "CNBC Fast Money": "https://www.cnbc.com/fastmoney/",
+  "CNBC Halftime Report": "https://www.cnbc.com/halftime/",
+  "CNBC Mad Money (Cramer)": "https://www.cnbc.com/mad-money/",
+  "CNBC Squawk Box / on the Street": "https://www.cnbc.com/squawk-box-us/",
+  "FedWatch Advisors (Ben Emons)": "https://benemons.substack.com/",
+  "Gareth Soloway": "https://www.youtube.com/channel/UCwTu6kD2igaLMpxswtcdxlg",
+  "George Gammon": "https://www.youtube.com/@GeorgeGammon",
+  "Graham Stephan": "https://www.youtube.com/@GrahamStephan",
+  "LiquidityWatch": "https://liquiditywatch.substack.com/",
+  "Lyn Alden": "https://www.lynalden.com/",
+  "MarketWatch": "https://www.marketwatch.com/",
+  "Meet Kevin": "https://www.youtube.com/@MeetKevin",
+  "Michael Howell": "https://capitalwars.substack.com/",
+  "Navigating The Market": "https://navigatingthemarket.com/",
+  "Patrick Boyle": "https://www.youtube.com/@PBoyle",
+  "Prinsights (Nomi Prins)": "https://prinsights.substack.com/",
+  "QTR's Fringe Finance": "https://qtrsfringefinance.com/",
+  "Real Investment Advice / Lance Roberts": "https://realinvestmentadvice.com/",
+  "Real Vision": "https://www.youtube.com/@RealVisionFinance",
+  "Reuters markets": "https://www.reuters.com/markets/",
+  "RiskReversal Media (Dan Nathan)": "https://www.youtube.com/@RiskReversalMedia",
+  "Robin J Brooks": "https://robinjbrooks.substack.com/",
+  "Santiago Capital": "https://research.santiagocapital.com/",
+  "Steven Van Metre": "https://www.youtube.com/@stevenvanmetre5087",
+  "The Lead-Lag Report": "https://www.leadlagreport.com/",
+  "The Motley Fool": "https://www.youtube.com/@MotleyFool",
+  "Wall Street Journal": "https://www.wsj.com/finance",
+  "Wolf Street": "https://wolfstreet.com/",
+  "Yahoo Finance": "https://www.youtube.com/@YahooFinance"
+ }
 }
