@@ -70,7 +70,13 @@ LEVERED_MIN = 15  # fewer combined mentions in the week: no call
 # StockTwits tags skew bullish (roughly two thirds Bullish in an ordinary week), so the
 # neutral point is a net (bull - bear) / (bull + bear) of about +0.3, not 0.
 ST_NEUTRAL_NET = 0.30
-ST_MIN_TAGGED = 20
+# A call needs a real sample: at least 100 tagged posts spread over at least 3 days, and a
+# +/-2 needs 300. One day of posts swings with that day's tape, so it gets no call.
+ST_MIN_TAGGED = 100
+ST_MIN_DAYS = 3
+ST_STRONG_TAGGED = 300
+ST_BAND_NEUTRAL = 0.20  # within this of the neutral net: 0
+ST_BAND_STRONG = 0.45   # beyond this (with ST_STRONG_TAGGED posts): +/-2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ape (
@@ -197,33 +203,32 @@ def snapshot_days(con, week_end: dt.date) -> int:
 
 
 def stocktwits_tags(con, week_end: dt.date) -> dict[str, dict]:
-    """Symbol -> {bull, bear, untagged} for messages posted in the week (UTC)."""
+    """Symbol -> {bull, bear, untagged, days} for messages posted in the week (UTC);
+    days is the set of dates with a tagged message."""
     lo, hi = _window(week_end)
-    out: dict[str, dict] = {s: {"bull": 0, "bear": 0, "untagged": 0} for s in ST_SYMBOLS}
-    for symbol, sent, n in con.execute(
-            "SELECT symbol, sentiment, COUNT(*) FROM st "
-            "WHERE substr(created_at, 1, 10) BETWEEN ? AND ? GROUP BY symbol, sentiment",
-            (lo, hi)):
-        c = out.setdefault(symbol, {"bull": 0, "bear": 0, "untagged": 0})
+    out: dict[str, dict] = {s: {"bull": 0, "bear": 0, "untagged": 0, "days": set()}
+                            for s in ST_SYMBOLS}
+    for symbol, day, sent, n in con.execute(
+            "SELECT symbol, substr(created_at, 1, 10) AS d, sentiment, COUNT(*) FROM st "
+            "WHERE d BETWEEN ? AND ? GROUP BY symbol, d, sentiment", (lo, hi)):
+        c = out.setdefault(symbol, {"bull": 0, "bear": 0, "untagged": 0, "days": set()})
         key = {"Bullish": "bull", "Bearish": "bear"}.get(sent, "untagged")
         c[key] += n
+        if key != "untagged":
+            c["days"].add(day)
     return out
 
 
-def st_stance(bull: int, bear: int) -> int | None:
+def st_stance(bull: int, bear: int, days: int = 7) -> int | None:
     """-2..+2 from tagged counts, measured from StockTwits' usual bullish tilt."""
-    if bull + bear < ST_MIN_TAGGED:
+    n = bull + bear
+    if n < ST_MIN_TAGGED or days < ST_MIN_DAYS:
         return None
-    rel = (bull - bear) / (bull + bear) - ST_NEUTRAL_NET
-    if rel >= 0.35:
-        return 2
-    if rel >= 0.12:
-        return 1
-    if rel > -0.12:
+    rel = (bull - bear) / n - ST_NEUTRAL_NET
+    if abs(rel) < ST_BAND_NEUTRAL:
         return 0
-    if rel > -0.35:
-        return -1
-    return -2
+    size = 2 if abs(rel) >= ST_BAND_STRONG and n >= ST_STRONG_TAGGED else 1
+    return size if rel > 0 else -size
 
 
 def levered_stance(bull: int, bear: int) -> int | None:
@@ -297,16 +302,18 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
                             "fade": False})
 
     tags = stocktwits_tags(con, week_end)
-    per_asset: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    per_asset: dict[str, list] = defaultdict(lambda: [0, 0, set()])
     for sym, c in tags.items():
         a = per_asset[ST_SYMBOLS.get(sym, sym)]
-        for i, key in enumerate(("bull", "bear", "untagged")):
-            a[i] += c[key]
-    for asset, (bull, bear, _untagged) in sorted(per_asset.items()):
-        stance = st_stance(bull, bear)
+        a[0] += c["bull"]
+        a[1] += c["bear"]
+        a[2] |= c["days"]
+    for asset, (bull, bear, st_days) in sorted(per_asset.items()):
+        stance = st_stance(bull, bear, len(st_days))
         share = f"{bull / (bull + bear):.0%} bullish" if bull + bear else "no tags"
         lean_rows.append(["StockTwits, tagged posts", asset,
-                          f"{bull + bear:,} tagged ({share})", LEAN.get(stance, "Too few")])
+                          f"{bull + bear:,} tagged over {len(st_days)} days ({share})",
+                          LEAN.get(stance, "Too few to call")])
         if stance is not None:
             stances.append({"source": "StockTwits", "group": "Retail social",
                             "asset": asset, "stance": stance, "fade": False})
@@ -340,7 +347,7 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
         bullets.append("Rising on Reddit: " + ", ".join(
             f"{t} ({n:,}, from {b:,})" for _, t, n, b in rising[:5]) + ".")
     for row in lean_rows:
-        if row[3] not in ("Too few", "Neutral") and row[1] in ("US equities", "AI / semis"):
+        if not row[3].startswith(("Too few", "Neutral")) and row[1] in ("US equities", "AI / semis"):
             bullets.append(f"{row[0].split(',')[0]} on {row[1]}: {row[3].lower()} "
                            f"({row[2]}).")
 
@@ -363,6 +370,7 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
         "details": details,
         "coverage": {"reddit_days": days, "reddit_mentions": total if this else 0,
                      "stocktwits_tagged": sum(c["bull"] + c["bear"] for c in tags.values()),
+                     "stocktwits_days": len(set().union(*(c["days"] for c in tags.values()))),
                      "subreddits": SUBREDDITS, "stocktwits_symbols": list(ST_SYMBOLS)},
         "sources": [{"label": "ApeWisdom (Reddit ticker mentions)", "url": "https://apewisdom.io/"},
                     {"label": "StockTwits", "url": "https://stocktwits.com/"}],
