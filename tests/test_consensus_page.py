@@ -75,6 +75,16 @@ def test_the_beside_tiles_sit_next_to_the_computed_media_read():
     assert 'class="tr pos">Bullish' in out and "8,590 &lt;avg&gt;" in out
 
 
+def test_the_beside_card_comes_after_the_scoreboard_not_under_the_bottom_line():
+    out = cp.render(_doc(
+        stances=_rows("US equities", -1, -1, -2, -1, 0, 1),
+        drivers={"table": {"columns": ["Driver"], "rows": [["x"]]}},
+        beside={"tiles": [{"name": "AAII", "read": "Average", "note": "n"}]}))
+    assert (out.index("Bottom line") < out.index("driving the story")
+            < out.index("How much the herd agrees")
+            < out.index("What they say and what investors do"))
+
+
 def test_every_score_is_listed_by_source_with_its_link():
     out = cp.render(_doc(source_links={"A": "https://a.example/"}, details=[
         {"title": "T", "columns": ["x"], "rows": [["1"]]}]))

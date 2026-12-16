@@ -424,9 +424,6 @@ def render(doc, all_weeks=()):
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
                  f'<p>{_e(doc["bottom_line"])}</p></section>')
 
-    if doc.get("beside"):
-        parts.append(_beside(doc["beside"], st, doc.get("focus_asset", "US equities")))
-
     if doc.get("drivers"):
         d = doc["drivers"]
         parts.append(_card("What's driving the story", _table(d["table"], tone_cols=(4,)),
@@ -458,6 +455,10 @@ def render(doc, all_weeks=()):
                            _scoreboard(doc["scoreboard"], st),
                            sub="Agreement is the share of sources on the majority side: "
                                "High 70% or more, Medium 55 to 70%, Low under 55%."))
+
+    # After the scoreboard: the media read is established first, then the contrast.
+    if doc.get("beside"):
+        parts.append(_beside(doc["beside"], st, doc.get("focus_asset", "US equities")))
 
     if doc.get("camps"):
         cards = []
