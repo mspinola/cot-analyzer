@@ -33,7 +33,8 @@ def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds()
         "Market": [
             ("Market Internals", "https://internals.bluemagicai.com/"),
             ("ETF Positioning", "https://etf.bluemagicai.com/"),
-            ("Sentiment Surveys", "https://surveys.bluemagicai.com/"),
+            ("Sentiment Surveys", "https://surveys.bluemagicai.com/")],
+        "Consensus": [
             ("Consensus Snapshot", "/consensus")],
         "Trend Followers": [
             ("Trend Following Summary", "https://trend.bluemagicai.com/"),
@@ -45,7 +46,7 @@ def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds()
             ("ALLW All Weather", "https://allw.bluemagicai.com/"),
             ("Roundhill Fund Books", "https://roundhill.bluemagicai.com/")],
     }
-    assert list(_groups()) == ["Market", "Trend Followers", "Other Funds"]
+    assert list(_groups()) == ["Market", "Consensus", "Trend Followers", "Other Funds"]
 
 
 def test_a_sub_menu_name_is_not_a_link_and_does_not_close_the_menu():

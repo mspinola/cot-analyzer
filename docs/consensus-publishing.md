@@ -1,6 +1,6 @@
 # The consensus snapshot page (/consensus)
 
-A Monitors page (Monitors → Market → Consensus Snapshot) that answers, once a week:
+A Monitors page (Monitors → Consensus → Consensus Snapshot) that answers, once a week:
 what do the average investor and the financial media think, and what is driving that
 story? It reads about 40 voices in five camps: newsletters (42 Macro included),
 mainstream media, popular YouTube, TV and podcasts (CNBC Fast Money first), and retail
