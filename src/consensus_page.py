@@ -608,7 +608,7 @@ div.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offs
 div.weeks noscript p {{ margin: 0; }}
 div.weeks a {{ color: var(--ink-2); }}
 /* Agreement: one stacked bar per asset. */
-.agree .ar {{ display: grid; grid-template-columns: 120px 1fr 110px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
+.agree .ar {{ display: grid; grid-template-columns: 120px 1fr 150px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
 .agree .an {{ color: var(--ink); }}
 .agree .ar.thin {{ opacity: 0.55; }}
 .tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }}
@@ -620,7 +620,7 @@ div.weeks a {{ color: var(--ink-2); }}
 td a {{ color: var(--ink); }}
 .agree .bar {{ display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--wash); }}
 .agree .bar i {{ display: block; height: 100%; }}
-.agree .am {{ font-weight: 600; white-space: nowrap; }}
+.agree .am {{ font-weight: 600; line-height: 1.2; }}
 .agree .ac {{ grid-column: 2 / 4; font-size: 0.72rem; color: var(--muted); margin-top: -3px; }}
 i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ background: {NEU}; }}
 .legend {{ font-size: 0.75rem; color: var(--muted); margin: 8px 0 0; }}
@@ -651,7 +651,7 @@ footer a {{ color: var(--ink-2); }}
 @media (max-width: 600px) {{
   .two {{ grid-template-columns: minmax(0, 1fr); }}
   .camps {{ columns: 1; }}
-  .agree .ar {{ grid-template-columns: 90px 1fr 90px; }}
+  .agree .ar {{ grid-template-columns: 84px 1fr 104px; }}
   /* Tables stack: each row a card, each cell its column's name then its value, so no
      column is pushed off the side of a phone. */
   .tw thead {{ display: none; }}
