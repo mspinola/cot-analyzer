@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 import app_utils
 import viz_constants as vc
 from components.plot_colors import hex_to_rgba, lighten_hex
-from components.plot_layout import get_nice_dtick, visible_weeks
+from components.plot_layout import BAR_GAP, get_nice_dtick, visible_weeks
 
 # Legend names for the three positioning legs, in palette-slot order.
 COMM_LABEL, LRG_LABEL, SML_LABEL = vc.LEG_LABELS_BY_SLOT
@@ -262,7 +262,8 @@ def format_pct(value):
     return f"({body})" if value < 0 else body
 
 
-def get_open_interest_percent_plot(fig, df, row, col, color_palette, range_weeks=None):
+def get_open_interest_percent_plot(fig, df, row, col, color_palette, range_weeks=None,
+                                   midweek=None):
     """Net position as a percent of open interest, in the Net Positions column view.
 
     The same three bar series, zero line, range band and top-left readout as
@@ -270,11 +271,15 @@ def get_open_interest_percent_plot(fig, df, row, col, color_palette, range_weeks
     that one always in contracts, this one always as a share of the market. A print
     that is a record in contracts and ordinary here is a bigger market, not a bigger
     bet. No price and no second axis, for the reason given there.
+
+    `midweek` is the same frame the Net Positions panel takes
+    (`CotIndexer.get_midweek_levels`); this panel reads its percent columns and
+    draws the same ticks and open bars, printed in percent.
     """
     return get_net_pos_plot(fig, df, const.COMM_PCT_OI, const.LARGE_PCT_OI,
                             const.SMALL_PCT_OI, row, col, color_palette,
                             y_title="% of OI", range_weeks=range_weeks,
-                            value_format=format_pct)
+                            value_format=format_pct, midweek=midweek)
 
 
 def get_willco_plot(fig, df, row, col, color_palette, show_price=True):
@@ -441,8 +446,13 @@ def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks):
     return lo, hi
 
 
-def _add_latest_net_readout(fig, df, cols, row, col, color_palette, value_format=None):
+def _add_latest_net_readout(fig, df, cols, row, col, color_palette, value_format=None,
+                            pending=None):
     """The latest print of each group, in the panel's top-left corner.
+
+    `pending` is a mid-week snapshot newer than the last weekly bar (a Series named
+    by its date, see `_add_midweek_marks`). It prints as a second line under the
+    weekly one, dated, so the first line stays the weekly print whatever the day.
 
     An annotation on this panel rather than values in the legend: the legend is
     figure-wide and its three entries toggle every panel of the stack, most of which
@@ -459,18 +469,249 @@ def _add_latest_net_readout(fig, df, cols, row, col, color_palette, value_format
     for (name, c), color in zip(cols, color_palette[:3]):
         value = latest[c] if c in df.columns else None
         parts.append(f'<span style="color:{color}">{name} {value_format(value)}</span>')
+    text = "&nbsp;&nbsp;".join(parts)
+    if pending is not None:
+        mid = [f'<span style="color:{MIDWEEK_INK}">{midweek_label(pending.name)}</span>']
+        for (_name, c), color in zip(cols, color_palette[:3]):
+            mid.append(f'<span style="color:{color}">{value_format(pending.get(c))}</span>')
+        text += "<br>" + "&nbsp;&nbsp;".join(mid)
     fig.add_annotation(
         row=row, col=col, xref="x domain", yref="y domain", x=0.01, y=0.98,
         xanchor="left", yanchor="top", showarrow=False, align="left",
-        text="&nbsp;&nbsp;".join(parts), font=dict(size=10),
+        text=text, font=dict(size=10),
         name="net_latest_readout")
+
+
+# --- mid-week marks on Net Positions ----------------------------------------------
+#
+# Since the 2026-12-16 release the CFTC publishes two reports a week. The bars stay
+# weekly (cotdata ADR-0004: every index and lookback counts one row a week), and the
+# other report, Monday's positions, is drawn ON them rather than beside them:
+#
+#   * a tick across each bar, at where that group stood on the Monday of the bar's
+#     own week. A tick beyond the bar's end is a position that shrank from Monday to
+#     Wednesday; a tick inside the bar is one that grew.
+#   * an open (outlined) bar in the coming week's slot, for a Monday snapshot whose
+#     weekly report is not out. That is the state from each Wednesday release to the
+#     Friday one, and all week when a holiday drops the Friday release.
+#
+# Feeding the Monday rows to the bar traces instead was tried on a mock and is wrong
+# three ways: Plotly sizes bars from the smallest gap between dates, so every bar in
+# the panel thins to 2/7 of its width, history included; the range band, which
+# counts rows, starts shrinking toward half its window; and the readout names the
+# Monday print as the latest.
+#
+# Both marks are lines in DATA coordinates, not markers: a marker has a pixel size,
+# and at the three-year view a bar is under two pixels wide, so a fixed-size tick
+# smears across its neighbours. A segment as wide as the bar scales with the zoom.
+
+#: The ink of a mid-week tick and of the readout's mid-week date. Neutral, not a
+#: group colour: the tick sits on a bar that already says which group it is.
+MIDWEEK_INK = vc.BRIGHTER_TEXT_COLOR
+MIDWEEK_TICK_WIDTH = 2
+MIDWEEK_OPEN_BAR_WIDTH = 1.5
+#: Monday's snapshot belongs to the weekly row that follows it within this many
+#: days. Two in an ordinary week; the slack covers a weekly report dated late.
+MIDWEEK_PAIR_DAYS = 6
+#: Where a weekly bar would stand for a Monday snapshot that has none: the
+#: Wednesday of the same week.
+MIDWEEK_TO_WEEKLY_DAYS = 2
+MIDWEEK_NAME_SUFFIX = " mid-week"
+
+
+def midweek_label(date):
+    """How a mid-week snapshot is dated in the readout and the hover: `Mon Dec 14`."""
+    return pd.Timestamp(date).strftime("%a %b %-d")
+
+
+def bar_slots(index, groups=3, gap=BAR_GAP):
+    """`(width, centres)` of `groups` side-by-side bars on a date axis, as Timedeltas.
+
+    `centres[k]` is the offset of group k's bar centre from the row's date. This is
+    Plotly's own grouped-bar arithmetic (the slot is the smallest gap between
+    dates, less the bar gap, split evenly), stated here so the marks can be placed
+    without asking the browser. `_add_midweek_marks` also PINS the bars to it, so
+    the two agree by construction rather than by two implementations matching.
+    """
+    dates = pd.DatetimeIndex(index)
+    step = pd.Series(dates).diff().min() if len(dates) > 1 else pd.Timedelta(days=7)
+    if pd.isna(step) or step <= pd.Timedelta(0):
+        step = pd.Timedelta(days=7)
+    width = step * (1 - gap) / groups
+    return width, [width * (k - (groups - 1) / 2) for k in range(groups)]
+
+
+def split_midweek(weekly_index, midweek):
+    """`(paired, pending)`: which mid-week rows sit on a bar, and which have none.
+
+    `paired` is a list of `(snapshot_date, weekly_date)`, the weekly row being the
+    first one after the snapshot and within MIDWEEK_PAIR_DAYS of it. `pending` is
+    the snapshot dates with no such row: the newest one before its Friday release,
+    and any week where a holiday dropped that release.
+    """
+    weekly = pd.DatetimeIndex(weekly_index)
+    paired, pending = [], []
+    for date in pd.DatetimeIndex(midweek.index):
+        pos = weekly.searchsorted(date, side="right")
+        if pos < len(weekly) and weekly[pos] - date <= pd.Timedelta(days=MIDWEEK_PAIR_DAYS):
+            paired.append((date, weekly[pos]))
+        else:
+            pending.append(date)
+    return paired, pending
+
+
+def pending_midweek(weekly_index, midweek):
+    """The newest mid-week row, if it is newer than the last weekly row, else None.
+
+    A Series named by its snapshot date. This is the one mid-week reading that is
+    NEWS: between a Wednesday release and the Friday one it is the latest data
+    there is, and once the weekly row lands it has been superseded.
+    """
+    if midweek is None or midweek.empty or len(weekly_index) == 0:
+        return None
+    newest = pd.DatetimeIndex(midweek.index).max()
+    if newest <= pd.DatetimeIndex(weekly_index)[-1]:
+        return None
+    return midweek.loc[newest]
+
+
+def _add_midweek_marks(fig, df, midweek, cols, names, row, col, color_palette, bars,
+                       value_format=None):
+    """Ticks and open bars for the mid-week snapshots (see the block comment above).
+
+    `bars` are the panel's three bar traces, in `cols` order. They are pinned to
+    `bar_slots` here, which changes one thing a reader can see: hiding a group from
+    the legend leaves its slot empty instead of widening the other two. That is the
+    price of marks that cannot drift off their bars, and it applies only to a
+    market that has mid-week rows.
+
+    Each mark joins its group's legendgroup, so hiding a group hides its marks.
+    `value_format` prints the hover values, in the panel's own units; None is
+    `format_net` (contracts). Returns the newest pending snapshot as a Series named
+    by its date, or None.
+    """
+    value_format = value_format or format_net
+    width, centres = bar_slots(df.index)
+    half = width / 2
+    width_ms = width / pd.Timedelta(milliseconds=1)
+    for bar, centre in zip(bars, centres):
+        bar.width = width_ms
+        bar.offset = (centre - half) / pd.Timedelta(milliseconds=1)
+
+    paired, pending = split_midweek(df.index, midweek)
+    for slot, (c, name) in enumerate(zip(cols, names)):
+        if c not in midweek.columns:
+            continue
+        common = dict(mode="lines", legendgroup=name.lower(), showlegend=False, zorder=3)
+
+        xs, ys, text = [], [], []
+        for snap, week in paired:
+            value = midweek.at[snap, c]
+            if pd.isna(value):
+                continue
+            centre = week + centres[slot]
+            xs += [centre - half, centre + half, None]
+            ys += [value, value, None]
+            text += [f"{name} {midweek_label(snap)}: {value_format(value)}"] * 2 + [None]
+        if xs:
+            fig.add_trace(go.Scatter(
+                x=xs, y=ys, text=text, hovertemplate="%{text}<extra></extra>",
+                name=name + MIDWEEK_NAME_SUFFIX,
+                line=dict(color=MIDWEEK_INK, width=MIDWEEK_TICK_WIDTH), **common),
+                row=row, col=col, secondary_y=False)
+
+        xs, ys, text = [], [], []
+        for snap in pending:
+            value = midweek.at[snap, c]
+            if pd.isna(value):
+                continue
+            centre = snap + pd.Timedelta(days=MIDWEEK_TO_WEEKLY_DAYS) + centres[slot]
+            xs += [centre - half, centre - half, centre + half, centre + half, None]
+            ys += [0, value, value, 0, None]
+            text += [f"{name} {midweek_label(snap)}: {value_format(value)}"] * 4 + [None]
+        if xs:
+            fig.add_trace(go.Scatter(
+                x=xs, y=ys, text=text, hovertemplate="%{text}<extra></extra>",
+                name=name + MIDWEEK_NAME_SUFFIX + " (pending)",
+                line=dict(color=color_palette[slot], width=MIDWEEK_OPEN_BAR_WIDTH),
+                **common),
+                row=row, col=col, secondary_y=False)
+
+    return pending_midweek(df.index, midweek)
 
 
 OI_LESS_SPREAD_NAME = "OI excluding spreads"
 OI_LESS_SPREAD_DASH = "dot"
+OI_NAME = "Open Interest"
+#: How wide a mid-week tick is drawn on a LINE panel, centred on its snapshot date.
+#: In days, so it scales with the zoom like the ticks on the bars do. Two days is
+#: the gap from Monday's snapshot to the weekly one, so neighbouring marks never
+#: touch.
+MIDWEEK_LINE_TICK_DAYS = 2
 
 
-def get_open_interest_plot(fig, df, row, col, color_palette, less_spread=None):
+def _add_open_interest_midweek(fig, df, midweek, row, col, color):
+    """The mid-week snapshots on the Open Interest line. Returns the pending one.
+
+    Open interest is a level the report states, so a Monday figure can stand beside
+    the weekly line with nothing recomputed. The line itself stays weekly:
+
+      * a short tick at each past Monday, at that day's open interest and on its own
+        date, between the two weekly points either side. A tick off the line is open
+        interest that moved and came back inside the week.
+      * for a Monday whose weekly report is not out, a hollow point joined to the
+        end of the line by a dotted segment: the idiom the index panel uses for its
+        newest Monday, here on a raw figure, so nothing about it is provisional.
+
+    The ticks are neutral ink and the pending point takes the line's colour, as on
+    the Net Positions bars. All of it sits in the Open Interest legendgroup. Only
+    the total has mid-week marks: the excluding-spreads line comes from the
+    category reports, which this frame does not carry.
+    """
+    if const.OPEN_INTEREST not in midweek.columns:
+        return None
+    paired, pending_dates = split_midweek(df.index, midweek)
+    common = dict(legendgroup=OI_NAME.lower(), showlegend=False, zorder=3)
+    half = pd.Timedelta(days=MIDWEEK_LINE_TICK_DAYS) / 2
+
+    xs, ys, text = [], [], []
+    for snap, _week in paired:
+        value = midweek.at[snap, const.OPEN_INTEREST]
+        if pd.isna(value):
+            continue
+        xs += [snap - half, snap + half, None]
+        ys += [value, value, None]
+        text += [f"{OI_NAME} {midweek_label(snap)}: {format_net(round(value))}"] * 2 + [None]
+    if xs:
+        fig.add_trace(go.Scatter(
+            x=xs, y=ys, text=text, hovertemplate="%{text}<extra></extra>", mode="lines",
+            name=OI_NAME + MIDWEEK_NAME_SUFFIX,
+            line=dict(color=MIDWEEK_INK, width=MIDWEEK_TICK_WIDTH), **common),
+            row=row, col=col, secondary_y=False)
+
+    pending = pending_midweek(df.index, midweek)
+    value = None if pending is None else pending.get(const.OPEN_INTEREST)
+    if value is None or pd.isna(value):
+        return None
+    last = df[const.OPEN_INTEREST].dropna()
+    if len(last):
+        fig.add_trace(go.Scatter(
+            x=[last.index[-1], pending.name], y=[last.iloc[-1], value], mode="lines",
+            name=OI_NAME + MIDWEEK_NAME_SUFFIX + " (link)", hoverinfo="skip",
+            line=dict(color=color, width=1, dash=PROVISIONAL_DASH), **common),
+            row=row, col=col, secondary_y=False)
+    fig.add_trace(go.Scatter(
+        x=[pending.name], y=[value], mode="markers",
+        name=OI_NAME + MIDWEEK_NAME_SUFFIX + " (pending)",
+        hovertemplate=(f"{OI_NAME} {midweek_label(pending.name)}: "
+                       f"{format_net(round(value))}<extra></extra>"),
+        marker=dict(symbol="circle-open", size=PROVISIONAL_MARKER_SIZE, color=color,
+                    line=dict(width=2)),
+        **common), row=row, col=col, secondary_y=False)
+    return pending
+
+
+def get_open_interest_plot(fig, df, row, col, color_palette, less_spread=None, midweek=None):
     """Open Interest on a panel of its own, on one axis.
 
     For a stack that would otherwise carry it on the Net Positions panel's second
@@ -486,25 +727,41 @@ def get_open_interest_plot(fig, df, row, col, color_palette, less_spread=None):
     a jump in the total was only a roll. In the Open Interest legendgroup, so the one
     legend entry switches both. Only the category reports break spreading out for
     every reportable group, so a market with neither report draws the total alone.
+
+    `midweek` is the mid-week snapshots for this market
+    (`CotIndexer.get_midweek_levels`), drawn on the total by
+    `_add_open_interest_midweek`. None or empty draws the panel exactly as before;
+    `df` and both lines stay weekly either way.
     """
     if const.OPEN_INTEREST not in df.columns:
         return fig
-    add_trace_to_all(fig, df, const.OPEN_INTEREST, row, col, "Open Interest",
+    add_trace_to_all(fig, df, const.OPEN_INTEREST, row, col, OI_NAME,
                      color_palette[4], 0)
     weeks_to_view = 52 if app_utils.is_mobile() else const.DEFAULT_WEEKS_TO_VIEW
     start = max(0, len(df) - weeks_to_view)
     window = df[const.OPEN_INTEREST].iloc[start:]
+    has_less_spread = False
     if less_spread is not None:
         less_spread = less_spread.reindex(df.index)
         if less_spread.notna().any():
+            has_less_spread = True
             fig.add_trace(go.Scattergl(
                 x=df.index, y=less_spread, name=OI_LESS_SPREAD_NAME,
                 legendgroup="open interest", showlegend=False,
                 line=dict(color=color_palette[4], width=1, dash=OI_LESS_SPREAD_DASH)),
                 row=row, col=col, secondary_y=False)
             window = pd.concat([window, less_spread.iloc[start:]])
-            _add_open_interest_readout(fig, df[const.OPEN_INTEREST], less_spread,
-                                       row, col, color_palette[4])
+    pending = None
+    if midweek is not None and not midweek.empty and len(df):
+        pending = _add_open_interest_midweek(fig, df, midweek, row, col, color_palette[4])
+        if const.OPEN_INTEREST in midweek.columns and start < len(df):
+            # A tick or the pending point beyond the weekly line must not be clipped.
+            window = pd.concat([window, midweek.loc[midweek.index >= df.index[start],
+                                                    const.OPEN_INTEREST]])
+    if has_less_spread or pending is not None:
+        _add_open_interest_readout(fig, df[const.OPEN_INTEREST],
+                                   less_spread if has_less_spread else None,
+                                   row, col, color_palette[4], pending=pending)
     lo, hi = window.min(), window.max()
     y_range = None
     if not (pd.isna(lo) or pd.isna(hi)):
@@ -516,30 +773,55 @@ def get_open_interest_plot(fig, df, row, col, color_palette, less_spread=None):
     return fig
 
 
-def _add_open_interest_readout(fig, total, less_spread, row, col, color):
+def _add_open_interest_readout(fig, total, less_spread, row, col, color, pending=None):
     """Name the two lines on the panel, with their latest prints.
 
     The legend has one Open Interest entry for the whole figure, so it cannot say
     which line is which; the dotted one is named here, as dotted. Read at the latest
     week that has both, since the category report can start later than the legacy one.
+
+    `pending` is a mid-week snapshot newer than the last weekly point (see
+    `_add_open_interest_midweek`). It prints as a second, dated line, so the first
+    line stays the weekly print whatever the day. With no excluding-spreads line the
+    first line is the weekly total alone.
     """
-    both = pd.concat([total, less_spread], axis=1).dropna()
-    if both.empty:
+    text = None
+    if less_spread is not None:
+        both = pd.concat([total, less_spread], axis=1).dropna()
+        if not both.empty:
+            t, ls = both.iloc[-1]
+            text = (f'<span style="color:{color}">{OI_NAME} {format_net(round(t))}'
+                    f'&nbsp;&nbsp;excluding spreads (dotted) {format_net(round(ls))}</span>')
+    value = None if pending is None else pending.get(const.OPEN_INTEREST)
+    if value is not None and not pd.isna(value):
+        if text is None:
+            latest = total.dropna()
+            if latest.empty:
+                return
+            text = (f'<span style="color:{color}">{OI_NAME} '
+                    f'{format_net(round(latest.iloc[-1]))}</span>')
+        text += (f'<br><span style="color:{MIDWEEK_INK}">{midweek_label(pending.name)}</span>'
+                 f'&nbsp;&nbsp;<span style="color:{color}">{format_net(round(value))}</span>')
+    if text is None:
         return
-    t, ls = both.iloc[-1]
     fig.add_annotation(
         row=row, col=col, xref="x domain", yref="y domain", x=0.01, y=0.98,
         xanchor="left", yanchor="top", showarrow=False, align="left",
-        text=(f'<span style="color:{color}">Open Interest {format_net(round(t))}'
-              f'&nbsp;&nbsp;excluding spreads (dotted) {format_net(round(ls))}</span>'),
-        font=dict(size=10), name="open_interest_readout")
+        text=text, font=dict(size=10), name="open_interest_readout")
 
 
 def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palette, show_flips=False, y_title="net position",
-                     range_weeks=None, range_group="comms", value_format=None):
+                     range_weeks=None, range_group="comms", value_format=None, midweek=None):
     """Three net-position bar series, on one axis.
 
     `value_format` prints the readout's values; None is `format_net` (contracts).
+
+    `midweek` is the mid-week snapshots for this market (`CotIndexer.get_midweek_levels`,
+    read on this panel's own three columns, indexed by snapshot date), drawn as ticks on the weekly
+    bars and open bars for a week still waiting on its weekly report (see
+    `_add_midweek_marks`). None or empty draws the panel exactly as before. `df`
+    stays weekly either way: the bars, the band and the readout's first line never
+    read a mid-week row.
 
     `range_weeks` outlines one group's rolling range (see `net_range_band`) behind the
     bars, so the reader sees where the latest bar sits inside its own lookback in
@@ -580,6 +862,14 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
                 max_pos = max(max_pos, band_hi) if not pd.isna(max_pos) else band_hi
             if not pd.isna(band_lo):
                 min_pos = min(min_pos, band_lo) if not pd.isna(min_pos) else band_lo
+    has_midweek = midweek is not None and not midweek.empty
+    if has_midweek and len(visible_df):
+        # A tick or an open bar past the tallest weekly bar must not be clipped.
+        shown = midweek.loc[midweek.index >= visible_df.index[0],
+                            [c for c in band_cols if c in midweek.columns]]
+        if shown.size and not pd.isna(shown.max().max()):
+            max_pos = shown.max().max() if pd.isna(max_pos) else max(max_pos, shown.max().max())
+            min_pos = shown.min().min() if pd.isna(min_pos) else min(min_pos, shown.min().min())
     if pd.isna(max_pos):
         max_pos = 1000
     if pd.isna(min_pos):
@@ -595,6 +885,12 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
     add_trace_to_all(fig, df, comms_col, row, col, COMM_LABEL, color_palette[0], 0, is_bar=True, opacity=0.8)
     add_trace_to_all(fig, df, lrg_col, row, col, LRG_LABEL, color_palette[1], 1, is_bar=True, opacity=0.8)
     add_trace_to_all(fig, df, sml_col, row, col, SML_LABEL, color_palette[2], 2, is_bar=True, opacity=0.7)
+
+    pending = None
+    if has_midweek:
+        pending = _add_midweek_marks(fig, df, midweek, band_cols, band_names, row, col,
+                                     color_palette, bars=fig.data[-3:],
+                                     value_format=value_format)
 
     y_dtick = get_nice_dtick(y_range[1] - y_range[0])
 
@@ -645,14 +941,80 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
             )
 
     _add_latest_net_readout(fig, df, list(zip(band_names, band_cols)), row, col,
-                            color_palette, value_format=value_format)
+                            color_palette, value_format=value_format, pending=pending)
 
     showlegend = row == 1 and col == 1
     fig = update_legend(fig, showlegend, color_palette, show_price=False)
     return fig
 
 
-def get_index_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palette, min_threshold=None, max_threshold=None, show_price=True, smooth_indexing=False):
+#: The provisional index point: hollow, so it cannot be read as one more point of the
+#: solid weekly line, and joined to that line by a dotted segment so it is plainly
+#: the same series continued rather than a stray marker.
+PROVISIONAL_SUFFIX = " provisional"
+PROVISIONAL_MARKER_SIZE = 9
+PROVISIONAL_DASH = "dot"
+
+
+def provisional_text(pending, cols):
+    """`Mon Jan 25 provisional: 95 · 8 · 2`, or None when any leg is missing."""
+    values = [pending.get(c) for c in cols]
+    if any(v is None or pd.isna(v) for v in values):
+        return None
+    return (f"{midweek_label(pending.name)}{PROVISIONAL_SUFFIX}: "
+            + " · ".join(f"{v:.0f}" for v in values))
+
+
+def add_provisional_index(fig, df, midweek, cols, names, row, col, color_palette):
+    """The newest Monday snapshot's provisional index, one hollow point per group.
+
+    `midweek` is `CotIndexer.get_midweek_index` (the index aliases by snapshot
+    date). Only the PENDING snapshot is drawn (`pending_midweek`): a past Monday
+    has been superseded by its own week's point, and a hollow dot between every
+    pair of points on three lines is clutter that says nothing the line does not.
+
+    Drawing only. The setup shading (`plot_registry._setup_highlight`) and the page
+    title's verdict colour read the weekly frame and never see this: a provisional
+    reading past a threshold is a description of Monday, not a setup.
+
+    SVG traces, not WebGL, and in the group's legendgroup: they must sit above the
+    lines and hide with them. Returns the pending row, or None.
+    """
+    pending = pending_midweek(df.index, midweek)
+    if pending is None:
+        return None
+    for slot, (c, name) in enumerate(zip(cols, names)):
+        value = pending.get(c)
+        if value is None or pd.isna(value) or c not in df.columns:
+            continue
+        last = df[c].dropna()
+        common = dict(legendgroup=name.lower(), showlegend=False, zorder=3)
+        if len(last):
+            fig.add_trace(go.Scatter(
+                x=[last.index[-1], pending.name], y=[last.iloc[-1], value], mode="lines",
+                name=name + PROVISIONAL_SUFFIX + " (link)", hoverinfo="skip",
+                line=dict(color=color_palette[slot], width=1, dash=PROVISIONAL_DASH),
+                **common), row=row, col=col, secondary_y=False)
+        fig.add_trace(go.Scatter(
+            x=[pending.name], y=[value], mode="markers",
+            name=name + PROVISIONAL_SUFFIX,
+            hovertemplate=(f"{name} {midweek_label(pending.name)}"
+                           f"{PROVISIONAL_SUFFIX}: %{{y:.0f}}<extra></extra>"),
+            marker=dict(symbol="circle-open", size=PROVISIONAL_MARKER_SIZE,
+                        color=color_palette[slot], line=dict(width=2)),
+            # The axis is fixed at 0-100 and a reading AT an edge is the one most
+            # worth seeing, so the marker is not cut in half by the plot area.
+            cliponaxis=False,
+            **common), row=row, col=col, secondary_y=False)
+    return pending
+
+
+def get_index_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palette, min_threshold=None, max_threshold=None, show_price=True, smooth_indexing=False, midweek=None):
+    """`midweek`: the provisional index of the mid-week reports, see
+    `add_provisional_index`. None draws the panel exactly as before. Not drawn on
+    a smoothed panel: the lines there are four-week means, and an unsmoothed point
+    hung off the end of one would read as a jump that is only the missing average.
+    """
     # Create a temporary smoothed copy of the dataframe for plotting
     plot_df = df.copy()
     if smooth_indexing:
@@ -662,6 +1024,9 @@ def get_index_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palette
     add_trace_to_all(fig, plot_df, comms_col, row, col, COMM_LABEL, color_palette[0], 0)
     add_trace_to_all(fig, plot_df, lrg_col, row, col, LRG_LABEL, color_palette[1], 1)
     add_trace_to_all(fig, plot_df, sml_col, row, col, SML_LABEL, color_palette[2], 2, opacity=0.9)
+    if midweek is not None and not smooth_indexing:
+        add_provisional_index(fig, df, midweek, (comms_col, lrg_col, sml_col),
+                              vc.LEG_LABELS_BY_SLOT, row, col, color_palette)
     if show_price:
         add_price_overlay(fig, df, row, col, color_palette)
         fig.update_yaxes(

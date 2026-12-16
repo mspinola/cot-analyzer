@@ -217,9 +217,15 @@ def store_poll_loop():
             # week's rather than a mix. The send is the operator copy plus the
             # subscriber fan-out; only the operator half can fail the ledger (see
             # subscribers.send_weekly_everywhere for why the fan-out must not).
+            #
+            # The week is the INDEX's newest, not status.json's: a mid-week report moves
+            # the store and not the board, and keyed on the store this mailed last
+            # week's board again every Wednesday (see release_week).
+            import release_week
             import subscribers
             outcome = weekly_email_trigger.maybe_send(
-                cotDatabase.latest_update_timestamp(),
+                release_week.charted_week(cotDatabase.latest_update_timestamp(),
+                                          get_indexer().get_available_dates()),
                 send=subscribers.send_weekly_everywhere)
             if outcome in ("sent", "failed"):
                 utils.cot_logger.info(f"Store poller: weekly email {outcome}.")

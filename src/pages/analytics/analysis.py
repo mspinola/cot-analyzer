@@ -586,6 +586,10 @@ def update_analysis_stack(palette_name, asset, lookback, selected_plots, num_col
                 if p == "index":
                     ctx.alt_df, ctx.alt_label = controls.other_contracts_frame(
                         asset, lookback, basis_view, indexer=get_indexer())
+                    ctx.midweek_index = controls.midweek_index(
+                        asset, lookback, basis_view, indexer=get_indexer())
+                elif p in registry.MIDWEEK_LEVEL_PLOTS:
+                    ctx.midweek = controls.midweek_levels(asset, indexer=get_indexer())
                 fig = spec.build(ctx) or fig
                 if spec.decorate:
                     ctx.fig = fig
@@ -599,6 +603,7 @@ def update_analysis_stack(palette_name, asset, lookback, selected_plots, num_col
     exclude_xaxes = [i for i, p in enumerate(selected_plots) if p in ["max_pain", "max_pain_historical"]]
     fig = helpers.get_update_xaxes_for_plots(fig, df, exclude_plot_indices=exclude_xaxes)
 
+    chart_subtitle = None
     try:
         # The title is a verdict, so it reads the app model's own frame rather than
         # whichever one the panels happened to need. It used to read
@@ -635,10 +640,24 @@ def update_analysis_stack(palette_name, asset, lookback, selected_plots, num_col
             f"{leg.format(lrg_s)} {latest_lrg:.0f} · "
             f"{leg.format(sml_s)} {latest_sml:.0f})</span>")
 
+        # The newest Monday snapshot's provisional reading, under the weekly one and
+        # visibly not part of it: the figure's subtitle, in neutral ink. Not beside
+        # the title, where it ran under the modebar on a narrow window, and not a
+        # <br> inside it, which Plotly lays out with the first line cut off (see
+        # get_update_layout_for_plots). The verdict colour above is settled from
+        # the weekly values before this is even read, so a provisional number
+        # cannot tint the title.
+        provisional = helpers.pending_midweek(tdf.index, controls.midweek_index(
+            asset, lookback, app_model.basis, indexer=get_indexer()))
+        if provisional is not None:
+            chart_subtitle = helpers.provisional_text(
+                provisional, (const.COMMS_IDX, const.LRG_IDX, const.SML_IDX))
+
     except (IndexError, KeyError):
         chart_title = asset  # Fallback if data is missing
 
-    fig = helpers.get_update_layout_for_plots(fig, num_rows, num_cols, chart_title)
+    fig = helpers.get_update_layout_for_plots(fig, num_rows, num_cols, chart_title,
+                                              main_subtitle=chart_subtitle)
 
     return dcc.Graph(
                      id='analysis_main_graph',
@@ -878,6 +897,10 @@ def get_cot_graphs(palette_name, selected_assets, selected_plot, lookback,
                 if selected_plot == "index":
                     ctx.alt_df, ctx.alt_label = controls.other_contracts_frame(
                         assets[plot_idx], lookback, basis, indexer=get_indexer())
+                    ctx.midweek_index = controls.midweek_index(
+                        assets[plot_idx], lookback, basis, indexer=get_indexer())
+                elif selected_plot in registry.MIDWEEK_LEVEL_PLOTS:
+                    ctx.midweek = controls.midweek_levels(assets[plot_idx], indexer=get_indexer())
                 fig = spec.build(ctx) or fig
                 if spec.decorate:
                     ctx.fig = fig

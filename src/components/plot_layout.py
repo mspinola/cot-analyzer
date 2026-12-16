@@ -143,6 +143,13 @@ def visible_weeks():
     return 52 if app_utils.is_mobile() else const.DEFAULT_WEEKS_TO_VIEW
 
 
+#: The gap between bar groups, as a fraction of the slot. Named because the
+#: mid-week marks on Net Positions (plot_traces.bar_slots) are drawn in data
+#: coordinates over the bars and have to place themselves with the same number the
+#: figure lays its bars out with.
+BAR_GAP = 0.2
+
+
 def hide_inner_facet_xlabels(fig, rows, cols):
     """Date labels on the bottom row only.
 
@@ -208,7 +215,7 @@ def get_update_xaxes_for_plots(fig, df, exclude_plot_indices=None):
     return fig
 
 
-def get_update_layout_for_plots(fig, num_rows, num_cols, main_title=None, hover_mode='x unified', show_scale_toggle=False, height=None):
+def get_update_layout_for_plots(fig, num_rows, num_cols, main_title=None, hover_mode='x unified', show_scale_toggle=False, height=None, main_subtitle=None):
     dynamic_height = height or get_figure_height(num_rows, num_cols)
 
     # Calculate Y coordinates so they are exactly N pixels above the plot area.
@@ -306,7 +313,7 @@ def get_update_layout_for_plots(fig, num_rows, num_cols, main_title=None, hover_
         hoverdistance=100,
         font=dict(size=10),
         margin=dict(t=plot_margin_top(), b=vc.PLOT_MARGIN_BOTTOM, l=10, r=10),
-        bargap=0.2,
+        bargap=BAR_GAP,
     )
 
     if show_scale_toggle:
@@ -342,6 +349,14 @@ def get_update_layout_for_plots(fig, num_rows, num_cols, main_title=None, hover_
             pad=dict(t=0),     # Move flush to the top
             font=dict(size=20, color=vc.BRIGHTER_TEXT_COLOR)
         )
+        if main_subtitle:
+            # A second line belongs HERE, never as a <br> inside `text`. With the
+            # title anchored to the container's top, Plotly lays a two-line title
+            # out one line too high and the first line is cut off above the figure
+            # (measured: the title box started 20px above it). The subtitle is its
+            # own element, placed under the title, and leaves the title where it was.
+            layout_updates['title']['subtitle'] = dict(
+                text=main_subtitle, font=dict(size=13, color=vc.TEXT_COLOR))
 
     fig.update_layout(**layout_updates)
 

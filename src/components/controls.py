@@ -215,6 +215,55 @@ def lookback_weeks(family, asset):
     return int(instrument.npf_lookback)
 
 
+def midweek_levels(asset, indexer=None):
+    """The mid-week raw levels to draw on `asset`'s panels, or None.
+
+    `CotIndexer.get_midweek_levels`: the Monday snapshots cotdata's weekly read
+    drops, indexed by snapshot date. One frame feeds the three panels that plot a
+    raw level: net positions in contracts, open interest, and net position as a
+    percent of open interest. None when there are none (every market before the
+    2026-12-16 release) so a caller passes it straight to `PlotCtx`.
+
+    None too on a cotmetrics without the method. The two repos deploy separately
+    and a page that 500s on the older one has taken the site down before, so this
+    extra degrades to "no marks" rather than gating the chart on the pair landing
+    together.
+    """
+    if not asset:
+        return None
+    if indexer is None:
+        from cotmetrics.indexer import get_indexer
+        indexer = get_indexer()
+    read = getattr(indexer, "get_midweek_levels", None)
+    if read is None:
+        return None
+    frame = read(asset)
+    return frame if frame is not None and not frame.empty else None
+
+
+def midweek_index(asset, lookback, basis, indexer=None):
+    """The provisional mid-week index for `asset`'s index panel, or None.
+
+    `CotIndexer.get_midweek_index`: each Monday snapshot scored inside the weekly
+    window, on the same `lookback` family and `basis` as the frame the panel draws
+    (pass the two exactly as they were passed to `get_symbols_data`, or the point
+    and the line it hangs off are on different scales). For drawing only.
+
+    None when there is nothing to draw, and on a cotmetrics without the method,
+    for the reason `midweek_levels` gives.
+    """
+    if not asset:
+        return None
+    if indexer is None:
+        from cotmetrics.indexer import get_indexer
+        indexer = get_indexer()
+    read = getattr(indexer, "get_midweek_index", None)
+    if read is None:
+        return None
+    frame = read(asset, lookback, basis)
+    return frame if frame is not None and not frame.empty else None
+
+
 def other_contracts_frame(asset, lookback, basis, indexer=None):
     """`(frame, label)` of the same equity market counted on the other contracts.
 

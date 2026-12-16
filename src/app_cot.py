@@ -15,6 +15,7 @@ from dash import Dash, Input, Output, State, dcc, html, no_update
 from flask import request
 from flask_compress import Compress
 
+import release_week
 import routing
 import timeline_site
 import visitors
@@ -1108,7 +1109,11 @@ def update_graphs_date(n, current_text, current_release):
         return (no_update if current_text else "CFTC Data Release: unavailable",
                 no_update)
 
-    return (f"CFTC Data Release: {release}",
+    # The text names the week the pages are built on, plus a newer mid-week report when
+    # there is one. The store keeps the raw date, so an open page still redraws when a
+    # mid-week report lands and picks up its marks.
+    week = release_week.charted_week(release, get_indexer().get_available_dates())
+    return (release_week.badge_text(release, week),
             no_update if release == current_release else release)
 
 

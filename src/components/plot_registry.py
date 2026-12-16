@@ -95,6 +95,25 @@ class PlotCtx:
     # None everywhere else draws the panel exactly as before.
     alt_df: object = None
     alt_label: str = None
+    # CotIndexer.get_midweek_levels for this asset (`controls.midweek_levels`), set
+    # by the page for the MIDWEEK_LEVEL_PLOTS panels only: the Monday snapshots the
+    # weekly frame leaves out, drawn as marks on the weekly series. None draws the
+    # panel exactly as before.
+    midweek: object = None
+    # CotIndexer.get_midweek_index for this asset on this panel's lookback and basis
+    # (`controls.midweek_index`), set by the page for the index panel only. The
+    # newest Monday snapshot is drawn as a hollow provisional point; the setup
+    # shading never reads it. None draws the panel exactly as before.
+    midweek_index: object = None
+
+
+#: The panels that draw the mid-week snapshot: the ones that plot a RAW level (net
+#: position in contracts, open interest, net position as a percent of open interest),
+#: where a Monday reading can stand beside a weekly one with nothing recomputed.
+#: Everything built from week-over-week changes or a rolling window of weekly rows
+#: is left out on purpose: a Monday row fed to those changes what they measure. The
+#: index panel has its own, provisional, point (`PlotCtx.midweek_index`).
+MIDWEEK_LEVEL_PLOTS = ("net_pos", "open_interest", "oi_pct")
 
 
 # When a panel needs a secondary y-axis.
@@ -141,7 +160,8 @@ def _oi_pct(ctx):
     h = _helpers()
     # The Net Positions column view on the percent columns; no price, no second axis.
     return h.get_open_interest_percent_plot(ctx.fig, ctx.df, ctx.row, ctx.col,
-                                            ctx.palette, range_weeks=ctx.range_weeks)
+                                            ctx.palette, range_weeks=ctx.range_weeks,
+                                            midweek=ctx.midweek)
 
 
 def _net_pos(ctx):
@@ -153,7 +173,7 @@ def _net_pos(ctx):
     # No show_price: this panel draws no price, and no second axis at all.
     return h.get_net_pos_plot(ctx.fig, ctx.df, comm, lrg, sml, ctx.row, ctx.col,
                               ctx.palette, y_title=ctx.y_title,
-                              range_weeks=ctx.range_weeks)
+                              range_weeks=ctx.range_weeks, midweek=ctx.midweek)
 
 
 def _open_interest(ctx):
@@ -165,7 +185,8 @@ def _open_interest(ctx):
         import components.category_traces as ct
         less_spread = ct.open_interest_less_spread(*ctx.category)
     return _helpers().get_open_interest_plot(ctx.fig, ctx.df, ctx.row, ctx.col,
-                                             ctx.palette, less_spread=less_spread)
+                                             ctx.palette, less_spread=less_spread,
+                                             midweek=ctx.midweek)
 
 
 def _index(ctx):
@@ -175,7 +196,7 @@ def _index(ctx):
     high = ctx.model.high if ctx.model else None
     fig = h.get_index_plot(ctx.fig, ctx.df, comm, lrg, sml, ctx.row, ctx.col,
                            ctx.palette, low, high, ctx.show_price,
-                           ctx.smooth_indexing)
+                           ctx.smooth_indexing, midweek=ctx.midweek_index)
     if ctx.alt_df is not None and ctx.alt_label:
         fig = h.add_contracts_overlay(fig, ctx.alt_df, comm, lrg, sml, ctx.row, ctx.col,
                                       ctx.palette, ctx.alt_label,
@@ -332,6 +353,9 @@ INDEX_HINT = _hint(
     "is the classic buy setup; the mirror image is the sell setup.",
     "Raw uses net contracts; % of OI divides by open interest first.",
     "COT leads price, often by weeks: wait for price confirmation.",
+    "Hollow point past the end of a line: Monday's positions scored in the same",
+    "window, shown until Friday's weekly report replaces it. Provisional: the",
+    "setup shading and the signals read the weekly line only.",
 )
 
 MOMENTUM_HINT = _hint(
@@ -368,6 +392,10 @@ NET_POS_HINT = _hint(
     "Shaded band: the commercial rolling range over the lookback, the same window",
     "the COT index is scored on. A bar at the band's top edge is index 100, at",
     "its bottom edge index 0. Top-left: each group's latest print.",
+    "Bars are the weekly report (Wednesday's positions, out Friday). A light tick",
+    "on a bar is where that group stood on the Monday of the same week; open bars",
+    "are a Monday snapshot whose weekly report is not out yet, dated in the",
+    "second line of the readout. Indexes and signals read the weekly bars only.",
 )
 
 CATEGORY_NET_HINT = _hint(
@@ -394,6 +422,9 @@ OPEN_INTEREST_HINT = _hint(
     "same total without spread positions (one trader long one month and short",
     "another). Spreads swell at every roll, so a jump in the solid line that the",
     "dotted line does not follow is rolling, not new positions.",
+    "The line is the weekly report (Wednesday's positions, out Friday). A light",
+    "tick is open interest on the Monday of that week; a hollow point on a dotted",
+    "link is a Monday whose weekly report is not out yet, dated in the readout.",
 )
 
 OI_PCT_HINT = _hint(
@@ -404,6 +435,8 @@ OI_PCT_HINT = _hint(
     "bigger bet.",
     "Shaded band: the commercial rolling range over the lookback, in %.",
     "Already divided by open interest, so the basis control does not apply.",
+    "Ticks and open bars are the Monday snapshot, as on Net Positions: that",
+    "day's net position over that day's open interest.",
 )
 
 LRG_SENTIMENT_HINT = _hint(

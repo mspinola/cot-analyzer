@@ -195,9 +195,11 @@ def _header_row():
             f'<th align="left">52w path</th></tr>')
 
 
-def pretty_date(report_date):
+def pretty_day(report_date):
+    """The date with its weekday. Read from the date, because a weekly report was a
+    Tuesday's until 2026-12-08 and is a Wednesday's since."""
     try:
-        return datetime.strptime(report_date, "%Y-%m-%d").strftime("%B %d, %Y")
+        return datetime.strptime(report_date, "%Y-%m-%d").strftime("%A %B %d, %Y")
     except (TypeError, ValueError):
         return "an unknown date"
 
@@ -286,7 +288,7 @@ def render_html(edition, base_url, unsubscribe_url=None, spark_srcs=None):
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="max-width:760px;width:100%;">
 <tr><td style="padding:0 6px 4px;">
 <div style="font-family:{FONT};font-size:20px;font-weight:bold;color:{BRIGHT};">COT Crowdedness Board</div>
-<div style="font-family:{FONT};font-size:12px;color:{TEXT};padding-top:2px;">Tuesday {pretty_date(board.report_date)} &middot; {escape(model.title)}</div>
+<div style="font-family:{FONT};font-size:12px;color:{TEXT};padding-top:2px;">{pretty_day(board.report_date)} &middot; {escape(model.title)}</div>
 </td></tr>
 <tr><td style="padding:10px 0 0;">
 <table class="b" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;font-family:{FONT};font-size:12px;color:{TEXT};">
@@ -309,7 +311,7 @@ def render_text(edition, base_url, unsubscribe_url=None):
     """The plain-text alternative. A real one rather than "enable HTML": it is what
     a screen reader or a text-only client gets, and spam filters weigh its absence."""
     board, model = edition.board, edition.model
-    lines = [f"COT Crowdedness Board, Tuesday {pretty_date(board.report_date)}",
+    lines = [f"COT Crowdedness Board, {pretty_day(board.report_date)}",
              f"{model.title}", ""]
     labels = " ".join(f"{label:>4}" for label in board_traces.WINDOW_LABELS)
     for row in board.rows:
