@@ -624,7 +624,7 @@
    "source": "RiskReversal Media (Dan Nathan)",
    "group": "YouTube",
    "asset": "Defensives",
-   "stance": 1,
+   "stance": -1,
    "fade": true
   },
   {
@@ -639,6 +639,13 @@
    "group": "YouTube",
    "asset": "Cybersecurity",
    "stance": -1,
+   "fade": true
+  },
+  {
+   "source": "RiskReversal Media (Dan Nathan)",
+   "group": "YouTube",
+   "asset": "Oil",
+   "stance": 1,
    "fade": true
   },
   {
@@ -1015,8 +1022,8 @@
    "rows": [
     [
      "Dan Nathan (Fast Money, RiskReversal)",
-     "🔴 Very bearish on AI and semis; warns of a chip glut and Oracle credit risk",
-     "🟢 Bullish semis"
+     "🔴 Very bearish on AI and semis; warns of a chip glut and Oracle credit risk. His CNBC disclosures (Dec 15) back it with trades: long a QQQ put spread and a TLT put spread, plus a USO call spread; sold XLP (staples) as his Dec 15 final trade",
+     "🟢 Bullish Nasdaq and semis; 🟢 bullish long Treasuries and staples"
     ],
     [
      "Anthony Pompliano",
@@ -1033,7 +1040,7 @@
   "bullets": [
    "The Nathan fade lines up with the mainstream \"buy the dip in AI\" view and against the newsletters.",
    "The Pompliano fade agrees with nearly every other camp on crypto, so it adds little new information this week.",
-   "Nathan's CNBC position disclosures are not yet located, so his actual positioning is unverified.",
+   "Nathan's positions are now verified from his CNBC disclosures (as of Dec 15, 4:30 PM ET): long a QQQ Dec put spread, a TLT Dec put spread, a USO call spread, WRTH and TBLA. His money matches his talk: short Nasdaq and short long bonds, so the fade is long both.",
    "The Soloway fade cuts against the YouTube camp's gold bullishness (Howell, Alden, Jikh) and sides with the gold bears (Brooks, Spectra, 42 Macro). That makes gold the most contested call this week."
   ]
  },
@@ -1844,6 +1851,20 @@
    ],
    "rows": [
     [
+     "Nathan: CNBC disclosures",
+     "Dan Nathan (CNBC Fast Money, RiskReversal)",
+     "Nasdaq, Treasuries, oil",
+     "As of Dec 15",
+     "Long QQQ put spread, TLT put spread, USO call spread: fading it is long Nasdaq, long duration, short oil"
+    ],
+    [
+     "Nathan: sell XLP (staples)",
+     "Dan Nathan (CNBC Fast Money, RiskReversal)",
+     "Defensives",
+     "Nov 2, Dec 15",
+     "Lean long staples (agrees with the herd's defensive tilt)"
+    ],
+    [
      "Nathan: bearish Nvidia",
      "Dan Nathan (CNBC Fast Money, RiskReversal)",
      "AI / semis",
@@ -2032,6 +2053,14 @@
   },
   {
    "label": "42 Macro Around the Horn, Dec 12"
+  },
+  {
+   "label": "Dan Nathan's CNBC disclosures",
+   "url": "https://www.cnbc.com/dan-nathan/"
+  },
+  {
+   "label": "Quiver CNBC pick tracker",
+   "url": "https://www.quiverquant.com/cnbctracker/"
   }
  ]
 }
