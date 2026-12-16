@@ -980,7 +980,11 @@
     "Schwab: NVDA the most net-bought stock in November; 40% of clients likely to buy the dip.",
     "Vanda: retail net sold $1.53B ex-NVDA, but record SOXL inflows.",
     "Investopedia survey (Dec 10–13): 61% call AI stocks a bubble; cash and CDs rising."
-   ]
+   ],
+   "link": {
+    "label": "Full survey history on the Sentiment Surveys monitor",
+    "url": "https://surveys.bluemagicai.com/"
+   }
   }
  ],
  "fades": {

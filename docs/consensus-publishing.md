@@ -55,7 +55,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
 | `scoreboard` | table, optional `note` | scoreboard; green/red by each cell's first word or 🟢/🔴 |
-| `camps` | list of `{name, lean, bullets?, table?}` | one box per camp |
+| `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
 | `numbers` | table | key numbers |
 | `catalysts` | list of text | next week's catalysts |

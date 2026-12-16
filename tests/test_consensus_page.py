@@ -65,6 +65,12 @@ def test_text_from_the_file_is_escaped():
     assert "<and>" not in out
 
 
+def test_a_camp_can_link_out():
+    out = cp.render(_doc(camps=[{"name": "Retail", "bullets": ["x"],
+                                 "link": {"label": "Surveys", "url": "https://surveys.bluemagicai.com/"}}]))
+    assert 'href="https://surveys.bluemagicai.com/"' in out
+
+
 def test_the_page_is_script_free_and_wears_the_monitors_header():
     out = cp.render(_doc())
     assert "<script" not in out

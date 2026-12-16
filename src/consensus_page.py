@@ -328,7 +328,10 @@ def render(doc, all_weeks=()):
             body = (_table(c["table"]) if c.get("table") else "") + _bullets(c.get("bullets"))
             lean = f' <span class="lean {_tone(c.get("lean", ""))}">{_e(c["lean"])}</span>' \
                 if c.get("lean") else ""
-            cards.append(f'<div class="camp"><h3>{_e(c["name"])}{lean}</h3>{body}</div>')
+            link = c.get("link")
+            link = (f'<p class="more"><a href="{_e(link["url"])}">{_e(link["label"])} &rarr;</a></p>'
+                    if link and link.get("url") else "")
+            cards.append(f'<div class="camp"><h3>{_e(c["name"])}{lean}</h3>{body}{link}</div>')
         parts.append(_card("Camp by camp: what each group said this week",
                            '<div class="camps">' + "".join(cards) + "</div>"))
 
@@ -405,6 +408,8 @@ li b {{ color: var(--ink); }}
 .camps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }}
 .camp {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }}
 .camp h3 {{ color: var(--ink); font-size: 0.92rem; margin: 0 0 4px; }}
+.camp .more {{ font-size: 0.82rem; margin: 8px 0 0; }}
+.camp .more a {{ color: var(--ticker); text-decoration: none; }}
 .lean {{ font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-left: 6px; }}
 nav.weeks {{ display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; margin: -4px 0 12px; }}
 nav.weeks a {{ color: var(--ink-2); text-decoration: none; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); }}
