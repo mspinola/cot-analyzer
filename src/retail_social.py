@@ -59,6 +59,13 @@ TICKER_ASSET = {
     **{t: "Oil" for t in ("USO", "XLE", "XOM", "CVX", "OXY")},
 }
 
+# ApeWisdom matches words as tickers. These are slang or plain words far more often than
+# the company (DTE is "days to expiration", ET is Eastern time), so they are left out of
+# every Reddit count.
+NOISE_TICKERS = frozenset({"DTE", "ET", "ALL", "IT", "ON", "YOU", "A", "ARE", "FOR", "NOW"})
+# Share classes of one company, counted as one ticker.
+TICKER_ALIAS = {"GOOG": "GOOGL", "BRK.A": "BRK.B", "BRKA": "BRK.B", "BRKB": "BRK.B"}
+
 # Leveraged ETF pairs: on Reddit, bull-ETF mentions vs bear-ETF mentions is the one lean
 # a mention count carries.
 LEVERED = {
@@ -119,6 +126,12 @@ def connect(path: str | Path) -> sqlite3.Connection:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(path))
     con.executescript(SCHEMA)
+    # The day a message was COLLECTED (UTC), added 2026-12-16. A quiet symbol's stream
+    # returns posts from days ago, so the posts' own dates overstate how long collection
+    # has run; the three-day rule counts these days instead. Rows from before the column
+    # have NULL and count together as one day.
+    if "fetched_day" not in {r[1] for r in con.execute("PRAGMA table_info(st)")}:
+        con.execute("ALTER TABLE st ADD COLUMN fetched_day TEXT")
     return con
 
 
@@ -129,13 +142,15 @@ def store_ape(con, day: str, sub: str, results: list[dict], fetched_at: str) -> 
     return len(rows)
 
 
-def store_st(con, symbol: str, messages: list[dict]) -> int:
+def store_st(con, symbol: str, messages: list[dict], fetched_day: str | None = None) -> int:
+    fetched_day = fetched_day or dt.datetime.now(dt.timezone.utc).date().isoformat()
     rows = []
     for m in messages:
         sent = ((m.get("entities") or {}).get("sentiment") or {}) or {}
-        rows.append((int(m["id"]), symbol, m.get("created_at"), sent.get("basic")))
+        rows.append((int(m["id"]), symbol, m.get("created_at"), sent.get("basic"), fetched_day))
     before = con.total_changes
-    con.executemany("INSERT OR IGNORE INTO st VALUES (?,?,?,?)", rows)
+    con.executemany("INSERT OR IGNORE INTO st (id, symbol, created_at, sentiment, fetched_day) "
+                    "VALUES (?,?,?,?,?)", rows)
     return con.total_changes - before
 
 
@@ -164,7 +179,7 @@ def collect(con, now: dt.datetime | None = None, fetch=_get_json,
                 msgs = (data or {}).get("messages") or []
                 if not msgs:
                     break
-                new = store_st(con, sym, msgs)
+                new = store_st(con, sym, msgs, day)
                 counts["st"] += new
                 if new < len(msgs):  # reached messages an earlier run already kept
                     break
@@ -187,6 +202,9 @@ def reddit_mentions(con, week_end: dt.date) -> dict[str, dict]:
     for day, sub, ticker, name, mentions, upvotes in con.execute(
             "SELECT day, sub, ticker, name, mentions, upvotes FROM ape "
             "WHERE day BETWEEN ? AND ?", (lo, hi)):
+        if ticker in NOISE_TICKERS:
+            continue
+        ticker = TICKER_ALIAS.get(ticker, ticker)
         t = out.setdefault(ticker, {"name": name, "mentions": 0, "upvotes": 0,
                                     "days": set(), "subs": defaultdict(int)})
         t["mentions"] += mentions
@@ -204,13 +222,15 @@ def snapshot_days(con, week_end: dt.date) -> int:
 
 def stocktwits_tags(con, week_end: dt.date) -> dict[str, dict]:
     """Symbol -> {bull, bear, untagged, days} for messages posted in the week (UTC);
-    days is the set of dates with a tagged message."""
+    days is the set of COLLECTION dates that brought in a tagged message (not the posts'
+    own dates: a quiet symbol's first poll returns days-old posts)."""
     lo, hi = _window(week_end)
     out: dict[str, dict] = {s: {"bull": 0, "bear": 0, "untagged": 0, "days": set()}
                             for s in ST_SYMBOLS}
     for symbol, day, sent, n in con.execute(
-            "SELECT symbol, substr(created_at, 1, 10) AS d, sentiment, COUNT(*) FROM st "
-            "WHERE d BETWEEN ? AND ? GROUP BY symbol, d, sentiment", (lo, hi)):
+            "SELECT symbol, COALESCE(fetched_day, 'before-2026-12-16') AS f, sentiment, "
+            "COUNT(*) FROM st WHERE substr(created_at, 1, 10) BETWEEN ? AND ? "
+            "GROUP BY symbol, f, sentiment", (lo, hi)):
         c = out.setdefault(symbol, {"bull": 0, "bear": 0, "untagged": 0, "days": set()})
         key = {"Bullish": "bull", "Bearish": "bear"}.get(sent, "untagged")
         c[key] += n
@@ -303,25 +323,32 @@ def summarize(con, week_end: dt.date, top: int = 15) -> dict:
                           f"{b:,} vs {s:,} over {_days(days)}", LEAN.get(stance, "Too few to call")])
         if stance is not None:
             stances.append({"source": "Reddit (WSB, r/stocks, r/investing)",
-                            "group": "Retail social", "asset": asset, "stance": stance,
-                            "fade": False})
+                            "group": "Retail social", "asset": asset, "stance": stance})
 
     tags = stocktwits_tags(con, week_end)
     per_asset: dict[str, list] = defaultdict(lambda: [0, 0, set()])
+    parts: dict[str, list] = defaultdict(list)
     for sym, c in tags.items():
         a = per_asset[ST_SYMBOLS.get(sym, sym)]
         a[0] += c["bull"]
         a[1] += c["bear"]
         a[2] |= c["days"]
+        if c["bull"] + c["bear"] >= 20:
+            parts[ST_SYMBOLS.get(sym, sym)].append((sym, c["bull"] / (c["bull"] + c["bear"])))
     for asset, (bull, bear, st_days) in sorted(per_asset.items()):
         stance = st_stance(bull, bear, len(st_days))
         share = f"{bull / (bull + bear):.0%} bullish" if bull + bear else "no tags"
+        # An asset's average can hide symbols that disagree (NVDA 84% with SMH 34%):
+        # name them when they are 25 points or more apart.
+        p = parts[asset]
+        if len(p) > 1 and max(x for _, x in p) - min(x for _, x in p) >= 0.25:
+            share += "; " + ", ".join(f"{s} {x:.0%}" for s, x in sorted(p))
         lean_rows.append(["StockTwits, tagged posts", asset,
                           f"{bull + bear:,} tagged over {_days(len(st_days))} ({share})",
                           LEAN.get(stance, "Too few to call")])
         if stance is not None:
             stances.append({"source": "StockTwits", "group": "Retail social",
-                            "asset": asset, "stance": stance, "fade": False})
+                            "asset": asset, "stance": stance})
 
     # WallStreetBets is most of the volume, so show it apart from the investor subs.
     wsb, rest = defaultdict(int), defaultdict(int)
