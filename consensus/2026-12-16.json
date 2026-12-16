@@ -754,10 +754,10 @@
    "fade": false
   },
   {
-   "source": "Reddit (WSB, r/stocks, r/investing)",
+   "source": "StockTwits",
    "group": "Retail social",
    "asset": "AI / semis",
-   "stance": -1,
+   "stance": 1,
    "fade": false
   },
   {
@@ -765,6 +765,20 @@
    "group": "Retail social",
    "asset": "US equities",
    "stance": -1,
+   "fade": false
+  },
+  {
+   "source": "StockTwits",
+   "group": "Retail social",
+   "asset": "Bitcoin",
+   "stance": -1,
+   "fade": false
+  },
+  {
+   "source": "Reddit (WSB, r/stocks, r/investing)",
+   "group": "Retail social",
+   "asset": "AI / semis",
+   "stance": 1,
    "fade": false
   }
  ],
@@ -1003,7 +1017,11 @@
     "BofA Fund Manager Survey: cash only 3.5%; just 4% expect a hard landing; most crowded trades are semis, defensives and USD. Hartnett: \"nowhere near bear levels\".",
     "Schwab: NVDA the most net-bought stock in November; 40% of clients likely to buy the dip.",
     "Vanda: retail net sold $1.53B ex-NVDA, but record SOXL inflows.",
-    "Investopedia survey (Dec 10–13): 61% call AI stocks a bubble; cash and CDs rising."
+    "Investopedia survey (Dec 10–13): 61% call AI stocks a bubble; cash and CDs rising.",
+    "Reddit, first day of tracking (Dec 16): NVDA took 24% of 4,363 ticker mentions across five subreddits, then SPY 12%, QQQ 5%, MU 5%. WallStreetBets was 83% of all mentions.",
+    "Investor subs (r/stocks, r/investing, r/options, r/StockMarket) also lead with NVDA and SPY, then index funds (VTI, VOO) and T-bills (SGOV): steadier money, less chasing.",
+    "Leveraged ETFs on Reddit: bull funds out-mentioned bear funds 43 to 14 on semis (SOXL vs SOXS) and 13 to 2 on the index.",
+    "StockTwits tags: semis 72% bullish (leaning bullish); SPY/QQQ/IWM only 46% bullish and Bitcoin 45%, both well below the site's usual two-thirds, so a bearish tilt."
    ],
    "link": {
     "label": "Full survey history on the Sentiment Surveys monitor",
@@ -1924,6 +1942,147 @@
    "title": "Callout voices: every call and what fading it implies"
   },
   {
+   "title": "Reddit: WallStreetBets vs the investor subs (Dec 16, one day)",
+   "columns": [
+    "#",
+    "WallStreetBets",
+    "Mentions",
+    "Other subs",
+    "Mentions"
+   ],
+   "rows": [
+    [
+     "1",
+     "NVDA",
+     "998",
+     "NVDA",
+     "34"
+    ],
+    [
+     "2",
+     "SPY",
+     "500",
+     "SPY",
+     "23"
+    ],
+    [
+     "3",
+     "QQQ",
+     "220",
+     "VTI",
+     "16"
+    ],
+    [
+     "4",
+     "MU",
+     "209",
+     "QQQ",
+     "15"
+    ],
+    [
+     "5",
+     "AMD",
+     "102",
+     "VOO",
+     "15"
+    ],
+    [
+     "6",
+     "GOOG",
+     "86",
+     "AMD",
+     "14"
+    ],
+    [
+     "7",
+     "GOOGL",
+     "73",
+     "SGOV",
+     "12"
+    ],
+    [
+     "8",
+     "ORCL",
+     "71",
+     "GOOG",
+     "12"
+    ],
+    [
+     "9",
+     "SPCX",
+     "61",
+     "AGI",
+     "9"
+    ],
+    [
+     "10",
+     "MSTR",
+     "59",
+     "GOOGL",
+     "9"
+    ]
+   ]
+  },
+  {
+   "title": "Retail social lean (Dec 16)",
+   "columns": [
+    "Read",
+    "Asset",
+    "Count",
+    "Lean"
+   ],
+   "rows": [
+    [
+     "Reddit, bull vs bear ETF mentions",
+     "US equities",
+     "13 vs 2",
+     "Bullish (small sample)"
+    ],
+    [
+     "Reddit, bull vs bear ETF mentions",
+     "AI / semis",
+     "43 vs 14",
+     "Leaning bullish"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "AI / semis",
+     "155 tagged, 72% bullish",
+     "Leaning bullish"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "US equities",
+     "140 tagged, 46% bullish",
+     "Leaning bearish"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Bitcoin",
+     "113 tagged, 45% bullish",
+     "Leaning bearish"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Treasuries",
+     "39 tagged, 92% bullish",
+     "Bullish (small sample)"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Gold",
+     "26 tagged, 46% bullish",
+     "Too few to score"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Oil",
+     "22 tagged, 36% bullish",
+     "Too few to score"
+    ]
+   ]
+  },
+  {
    "columns": [
     "When",
     "Event",
@@ -2017,9 +2176,9 @@
    ],
    [
     "Retail social (2)",
+    "Reddit via ApeWisdom (5 subreddits, 1 day), StockTwits (12 symbols, 2 passes)",
     "",
-    "StockTwits (Nov 25)",
-    "Reddit"
+    ""
    ],
    [
     "Hard checks (4)",
@@ -2028,7 +2187,7 @@
     "COT"
    ]
   ],
-  "note": "Roughly 28 of 43 voices had usable content this week. The biggest gap is retail social (Reddit), which needs a scraper."
+  "note": "Roughly 28 of 43 voices had usable content this week. Retail social is now collected daily; this week has one day of it."
  },
  "sources": [
   {
@@ -2061,6 +2220,14 @@
   {
    "label": "Quiver CNBC pick tracker",
    "url": "https://www.quiverquant.com/cnbctracker/"
+  },
+  {
+   "label": "ApeWisdom (Reddit ticker mentions)",
+   "url": "https://apewisdom.io/"
+  },
+  {
+   "label": "StockTwits",
+   "url": "https://stocktwits.com/"
   }
  ]
 }
