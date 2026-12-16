@@ -20,9 +20,9 @@ keys:
 
 ```mermaid
 flowchart LR
-  A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 UTC| DB[(retail_social.sqlite<br/>on the VPS)]
+  A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 ET| DB[(retail_social.sqlite<br/>on the VPS)]
   B[StockTwits streams<br/>SPY QQQ IWM NVDA SMH SOXL<br/>GLD TLT UUP USO BTC.X IBIT] -->|every 3 hours| DB
-  DB -->|Wednesday 12:00 UTC<br/>summarize| J[/root/retail_social/WEEK.json/]
+  DB -->|Wednesday 12:00 ET<br/>summarize| J[/root/retail_social/WEEK.json/]
   J --> W[Weekly snapshot job<br/>folds it into consensus/WEEK.json]
 ```
 
@@ -60,6 +60,8 @@ out of this public repo.
     cd /root/trading_workspace/cot-analyzer && git pull --ff-only
     python3 scripts/retail_social.py collect          # first pass; check both counts are > 0
     crontab -l 2>/dev/null | cat - server-side/retail-social.cron | crontab -
+
+Cron times are the VPS's local time (New York), so the summary lands Wednesdays at noon ET.
 
 Log: `/var/log/retail_social.log`. A `403` line for StockTwits means it is blocking the
 VPS's address; run the collector from the Mac instead (same commands, launchd or cron).
