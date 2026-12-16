@@ -35,6 +35,7 @@ def main(argv=None) -> int:
         aaii_allocation,
         aaii_say_do,
         aaii_votes,
+        bofa_card,
         naaim_card,
         plot_colors,
         sentiment,
@@ -60,11 +61,14 @@ def main(argv=None) -> int:
     say_do = aaii_say_do.read()
     if say_do is None:
         print("export-sentiment: no AAII say-against-do, card left out", file=sys.stderr)
+    bofa = bofa_card.read()
+    if bofa is None:
+        print("export-sentiment: no BofA survey file, card left out", file=sys.stderr)
     palette = viz_config.get_palette()
     try:
         sentiment_static.write(args.out, reads, plot_colors.grid_colors(palette), palette,
                                votes=votes, allocation=allocation, naaim=naaim,
-                               say_do=say_do)
+                               say_do=say_do, bofa=bofa)
     except ValueError as e:
         print(f"export-sentiment: not written: {e}", file=sys.stderr)
         return 1
@@ -74,6 +78,7 @@ def main(argv=None) -> int:
           + (f", naaim card {naaim.last:%Y-%m-%d}" if naaim is not None else "")
           + (f", aaii votes {votes.last:%Y-%m-%d}" if votes is not None else "")
           + (f", aaii allocation {allocation.last:%Y-%m}" if allocation is not None else "")
+          + (f", bofa {bofa.last:%Y-%m}" if bofa is not None else "")
           + ")")
     return 0
 

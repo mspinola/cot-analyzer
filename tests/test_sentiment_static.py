@@ -426,3 +426,15 @@ def test_the_columns_x_axes_are_dates_even_with_nothing_visible():
     fig = s.columns_figure(_reads()[s.DEFAULT_LOOKBACK], COLORS, PALETTE)
     assert all(fig.layout[k].type == "date" for k in fig.layout
                if k.startswith("xaxis") and fig.layout[k] is not None)
+
+
+def test_the_bofa_card_is_drawn_dated_and_credited():
+    from components import bofa_card as bc
+    bofa = bc.read()
+    page = st.render(_reads(), COLORS, PALETTE, bofa=bofa)
+    assert set(_payload(page)[st.BOFA_KEY]) == set(st.BOFA_BLOCKS)
+    assert f'data-card="{st.BOFA_ID}" data-survey="{st.BOFA}"' in page
+    assert f"BofA <b>{bofa.last:%b %Y}</b>" in page
+    assert bc.SOURCE in page.split("<footer>")[1].split("</footer>")[0]
+    without = st.render(_reads(), COLORS, PALETTE)
+    assert bc.TITLE not in without and bc.SOURCE not in without

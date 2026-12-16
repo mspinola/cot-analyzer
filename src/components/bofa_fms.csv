@@ -1,0 +1,14 @@
+month,published,survey_start,survey_end,cash,equities,crowded,crowded_pct,source
+2025-12,2025-12-16,2025-12-05,2025-12-11,3.3,42,Long Magnificent 7,54,https://macenews.com/bofa-global-research-fund-manager-survey-investor-optimism-high-in-december-on-run-it-hot-macro-and-policy-expectations/
+2026-01,,,,3.2,48,Long gold,51,https://macenews.com/bofa-global-research-fund-manager-survey-fund-managers-stay-bullish-in-february/
+2026-02,2026-02-17,2026-02-06,2026-02-12,3.4,48,Long gold,50,https://macenews.com/bofa-global-research-fund-manager-survey-fund-managers-stay-bullish-in-february/
+2026-03,2026-03-17,2026-03-06,2026-03-12,4.3,37,Long gold; Long global semiconductors,35,https://macenews.com/bofa-global-research-fund-manager-survey-bulls-turn-into-bears-in-march-as-world-growth-outlook-sours-and-inflation-expectations-rise/
+2026-04,2026-04-14,2026-04-02,2026-04-09,4.3,13,Long oil; Long global semiconductors,24,https://macenews.com/bofa-global-research-fund-manager-survey-global-investors-pare-risk-assets-on-sharp-reassessment-of-growth-and-inflation-expectations/
+2026-05,2026-05-19,2026-05-08,2026-05-14,3.9,50,Long global semiconductors,73,https://macenews.com/bofa-global-research-fund-manager-survey-global-investors-sharply-reduce-cash-dive-into-equities/
+2026-06,2026-06-16,2026-06-05,2026-06-11,4.1,38,Long global semiconductors,80,https://macenews.com/bofa-global-research-fund-manager-survey-global-investors-pare-risk-holdings-in-june-but-remain-stay-positive-on-world-growth-prospects/
+2026-07,2026-07-15,2026-07-02,2026-07-09,3.6,42,Long global semiconductors,82,https://macenews.com/bofa-global-research-fund-manager-survey-fund-managers-reduce-cash-holdings-move-into-stocks-and-bonds-in-july/
+2026-08,2026-08-18,2026-08-07,2026-08-13,3.5,56,Long global semiconductors,53,https://macenews.com/bofa-global-research-fund-manager-survey-fund-managers-remain-bullish-on-global-growth-prospects/
+2026-09,2026-09-15,2026-09-04,2026-09-10,3.9,49,Long global semiconductors,53,https://macenews.com/bofa-global-research-fund-manager-survey-fund-managers-cut-back-on-risk-in-september-amid-rising-uncertainty/
+2026-10,2026-10-13,2026-10-02,2026-10-08,3.9,44,Long global semiconductors,45,https://macenews.com/bofa-global-research-fund-manager-survey-lower-growth-and-lower-inflation-expectations-lead-to-tweaking-of-asset-allocations-in-october/
+2026-11,2026-11-17,2026-11-06,2026-11-12,3.6,41,Long global semiconductors,39,https://macenews.com/bofa-global-research-fund-manager-survey-fading-inflation-jitters-prompt-shift-out-of-cash-into-fixed-income/
+2026-12,2026-12-15,2026-12-04,2026-12-10,3.5,51,Long US dollar,25,https://macenews.com/bofa-global-research-fund-manager-survey-despite-lower-growth-expectations-better-inflation-outlook-has-managers-bullish-about-2027-prospects/
