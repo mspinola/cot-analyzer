@@ -1,0 +1,198 @@
+"""The weekly consensus job's two scripts: the checker that gates a week's file, and the
+gatherer's date and feed handling (no network here)."""
+import datetime as dt
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+WEEKS = Path(__file__).resolve().parent.parent / "consensus"
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+check = _load("consensus_check")
+gather = _load("consensus_gather")
+
+VOICES = {"A": {"name": "A"}, "B": {"name": "B"}, "F": {"name": "F", "callout": True}}
+
+
+def _week(tmp_path, **kw):
+    doc = {"schema": 1, "week": "2026-12-23", "bottom_line": "Split.",
+           "stances": [
+               {"source": "A", "group": "Newsletters", "asset": "Gold", "stance": -2},
+               {"source": "B", "group": "Newsletters", "asset": "Gold", "stance": -1},
+               {"source": "F", "group": "YouTube", "asset": "Gold", "stance": 2},
+           ],
+           "scoreboard": {"columns": ["Asset", "Consensus call", "Newsletters", "YouTube"],
+                          "rows": [["Gold", "Bearish", "Bearish", "Bullish"]],
+                          "row_assets": ["Gold"],
+                          "camp_groups": {"Newsletters": "Newsletters", "YouTube": "YouTube"}}}
+    doc.update(kw)
+    p = tmp_path / f"{doc['week']}.json"
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    return p
+
+
+def test_every_committed_week_passes_the_checker():
+    for p in sorted(WEEKS.glob("????-??-??.json")):
+        errors, _ = check.check(p)
+        assert not errors, (p.name, errors)
+
+
+def test_a_clean_week_has_no_errors(tmp_path):
+    errors, _ = check.check(_week(tmp_path), VOICES)
+    assert errors == []
+
+
+@pytest.mark.parametrize("text, side", [
+    ("🟢 Buy the dip", 1), ("Lean bullish", 1), ("🔴 Bearish", -1), ("Sell on a pop", -1),
+    ("Neutral", 0), ("⚖️ Split, leans bullish", None), ("Hawkish", None), ("", None),
+    ("Bullish (short end)", 1),
+])
+def test_written_side_reads_the_call(text, side):
+    assert check.written_side(text) == side
+
+
+def test_a_camp_cell_that_contradicts_its_scores_is_an_error(tmp_path):
+    sb = {"columns": ["Asset", "Newsletters"], "rows": [["Gold", "🟢 Bullish"]],
+          "row_assets": ["Gold"], "camp_groups": {"Newsletters": "Newsletters"}}
+    errors, _ = check.check(_week(tmp_path, scoreboard=sb), VOICES)
+    assert any("mean is -1.5" in e for e in errors)
+
+
+def test_out_of_range_and_duplicate_stances_are_errors(tmp_path):
+    rows = [{"source": "A", "group": "Newsletters", "asset": "Gold", "stance": 3},
+            {"source": "A", "group": "Newsletters", "asset": "Gold", "stance": 1},
+            {"source": "B", "group": "Podcasts", "asset": "Oil", "stance": 1.5}]
+    errors, _ = check.check(_week(tmp_path, stances=rows, scoreboard=None), VOICES)
+    text = " | ".join(errors)
+    assert "stance 3" in text and "twice" in text and "Podcasts" in text and "1.5" in text
+
+
+def test_the_retired_fade_key_only_warns(tmp_path):
+    rows = [{"source": "F", "group": "YouTube", "asset": "Gold", "stance": 1, "fade": True}]
+    errors, warnings = check.check(_week(tmp_path, stances=rows, scoreboard=None), VOICES)
+    assert not errors and any("'fade' key" in w for w in warnings)
+
+
+def test_html_and_private_links_are_errors(tmp_path):
+    errors, _ = check.check(_week(tmp_path, bottom_line="See <b>this</b> https://claude.ai/x"),
+                            VOICES)
+    assert any("HTML" in e for e in errors) and any("claude.ai" in e for e in errors)
+
+
+def test_a_ragged_table_and_a_misnamed_file_are_errors(tmp_path):
+    p = _week(tmp_path, numbers={"columns": ["a", "b"], "rows": [["1"]]})
+    p2 = p.with_name("2026-12-30.json")
+    p.rename(p2)
+    errors, _ = check.check(p2, VOICES)
+    assert any("1 cells for 2 columns" in e for e in errors)
+    assert any("differs from the file name" in e for e in errors)
+
+
+def test_unknown_sources_and_missing_camps_only_warn(tmp_path):
+    rows = [{"source": "Z", "group": "Newsletters", "asset": "Gold", "stance": 0}]
+    errors, warnings = check.check(_week(tmp_path, stances=rows, scoreboard=None), VOICES)
+    assert not errors
+    assert any("not in config" in w for w in warnings)
+    assert any("Retail social" in w for w in warnings)
+
+
+def test_every_committed_stance_source_is_in_the_source_list():
+    names = set(check.registry())
+    for p in sorted(WEEKS.glob("????-??-??.json")):
+        for r in json.loads(p.read_text(encoding="utf-8"))["stances"]:
+            assert r["source"] in names, (p.name, r["source"])
+
+
+# --- the gatherer ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("day, week", [
+    ("2026-12-16", "2026-12-16"),  # Wednesday: itself
+    ("2026-12-17", "2026-12-16"),  # a Thursday catch-up run files under the week just gone
+    ("2026-12-22", "2026-12-16"),  # Tuesday too
+    ("2026-12-23", "2026-12-23"),
+])
+def test_the_week_is_the_wednesday_on_or_before(day, week):
+    assert gather.week_of(dt.date.fromisoformat(day)).isoformat() == week
+
+
+RSS = b"""<?xml version="1.0"?><rss version="2.0"
+ xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
+<item><title>Fed hikes</title><link>https://x/1</link><pubDate>Tue, 15 Dec 2026 14:00:00 GMT</pubDate>
+<content:encoded><![CDATA[<p>Stay <b>defensive</b> &amp; long the dollar.</p>]]></content:encoded></item>
+<item><title>Old</title><link>https://x/0</link><pubDate>Tue, 01 Dec 2026 14:00:00 GMT</pubDate></item>
+<item><title>No date</title><link>https://x/2</link></item>
+</channel></rss>"""
+
+ATOM = b"""<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"
+ xmlns:media="http://search.yahoo.com/mrss/"><entry><title>Gold to 4000?</title>
+<link rel="alternate" href="https://youtube.com/watch?v=1"/><published>2026-12-14T12:00:00+00:00</published>
+<media:group><media:description>Why gold bottoms here</media:description></media:group></entry></feed>"""
+
+
+def test_rss_items_are_parsed_and_windowed():
+    start, end = gather.window(dt.date(2026, 12, 16))
+    items = gather.in_window(gather.parse_feed(RSS), start, end)
+    assert [i["title"] for i in items] == ["Fed hikes"]
+    assert items[0]["text"] == "Stay defensive & long the dollar."
+
+
+def test_youtube_atom_entries_carry_the_description():
+    (item,) = gather.parse_feed(ATOM)
+    assert item["link"].endswith("v=1") and item["text"] == "Why gold bottoms here"
+    assert item["date"] == dt.datetime(2026, 12, 14, 12, tzinfo=dt.timezone.utc)
+
+
+def test_a_voice_with_only_browser_reads_is_a_manual_todo(tmp_path):
+    start, end = gather.window(dt.date(2026, 12, 16))
+    r = gather.gather_voice({"name": "Kobeissi", "group": "Newsletters",
+                             "browser": ["https://x.com/KobeissiLetter"]},
+                            start, end, tmp_path, {})
+    assert r["status"] == "manual" and r["todo"] == ["open https://x.com/KobeissiLetter"]
+
+
+def test_local_files_count_only_when_new_this_week(tmp_path):
+    import os
+    ath = tmp_path / "42Macro" / "transcripts" / "ath"
+    ath.mkdir(parents=True)
+    new, old = ath / "261212trans_ath.pdf", ath / "261107trans_ath.pdf"
+    new.write_bytes(b"%PDF")
+    old.write_bytes(b"%PDF")
+    ts = lambda d: dt.datetime(*d, tzinfo=dt.timezone.utc).timestamp()  # noqa: E731
+    os.utime(new, (ts((2026, 12, 12)), ts((2026, 12, 12))))
+    os.utime(old, (ts((2026, 11, 7)), ts((2026, 11, 7))))
+    start, end = gather.window(dt.date(2026, 12, 16))
+    r = gather.gather_voice({"name": "42 Macro", "group": "Newsletters", "local": ["42macro_ath"]},
+                            start, end, tmp_path, {})
+    assert r["local_files"] == [str(new)] and r["status"] == "fetched"
+
+
+def test_the_source_list_has_the_five_camps_and_three_callout_voices():
+    voices = check.registry()
+    assert {v["group"] for v in voices.values()} == set(check.CAMPS)
+    assert sorted(n for n, v in voices.items() if v.get("callout")) == [
+        "Anthony Pompliano", "Gareth Soloway", "RiskReversal Media (Dan Nathan)"]
+    for key in (k for v in voices.values() for k in v.get("local", [])):
+        assert key == "retail_social" or key in gather.LOCAL_SOURCES
+
+
+def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypatch):
+    entries = "".join(  # 15 uploads, all on Dec 15 and 16: the week's start is cut off
+        f'<entry><title>v{h}</title><link href="https://y/{h}"/>'
+        f"<published>2026-12-{15 + h // 8}T{h % 8 + 10:02d}:00:00+00:00</published></entry>"
+        for h in range(gather.YT_FEED_CAP))
+    feed = f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>'.encode()
+    monkeypatch.setattr(gather, "fetch", lambda url, timeout=20: feed)
+    start, end = gather.window(dt.date(2026, 12, 16))
+    r = gather.gather_voice({"name": "Busy", "group": "YouTube",
+                             "youtube": ["UC" + "a" * 22]}, start, end, tmp_path, {})
+    assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])

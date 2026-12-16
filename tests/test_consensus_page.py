@@ -6,12 +6,12 @@ import pytest
 import consensus_page as cp
 
 ROWS = [
-    {"source": "A", "group": "Newsletters", "asset": "US equities", "stance": -2, "fade": False},
-    {"source": "B", "group": "Newsletters", "asset": "US equities", "stance": -1, "fade": False},
-    {"source": "C", "group": "Mainstream media", "asset": "US equities", "stance": 1, "fade": False},
-    {"source": "D", "group": "YouTube", "asset": "US equities", "stance": 0, "fade": True},
-    {"source": "A", "group": "Newsletters", "asset": "Gold", "stance": 1, "fade": False},
-    {"source": "C", "group": "Mainstream media", "asset": "Gold", "stance": -1, "fade": False},
+    {"source": "A", "group": "Newsletters", "asset": "US equities", "stance": -2},
+    {"source": "B", "group": "Newsletters", "asset": "US equities", "stance": -1},
+    {"source": "C", "group": "Mainstream media", "asset": "US equities", "stance": 1},
+    {"source": "D", "group": "YouTube", "asset": "US equities", "stance": 0},
+    {"source": "A", "group": "Newsletters", "asset": "Gold", "stance": 1},
+    {"source": "C", "group": "Mainstream media", "asset": "Gold", "stance": -1},
 ]
 
 

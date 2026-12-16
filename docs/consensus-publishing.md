@@ -5,7 +5,8 @@ monitor page's header row) that answers, once a week: what do the average invest
 the financial media think, and what is driving that story? It reads about 40 voices in
 five camps: newsletters (42 Macro included), mainstream media, popular YouTube, TV and
 podcasts (CNBC Fast Money first), and retail surveys and social. Three of them are also
-called out as fades (Dan Nathan, Anthony Pompliano, Gareth Soloway).
+called out in the fades card (Dan Nathan, Anthony Pompliano, Gareth Soloway); everywhere
+else they are sources like any other.
 
 Like surveys. and internals., it is a static site of its own: this repo renders it
 (`src/consensus_page.py`), dbmf-tracker's `deploy/publish_pages.py --key consensus`
@@ -25,8 +26,8 @@ flowchart LR
   end
   X --> J[consensus/YYYY-MM-DD.json]
   J --> PR[Pull request to cot-analyzer]
-  PR -->|merge, git pull on the VPS| V[VPS checkout]
-  V -->|cron :25 hourly<br/>publish_consensus.sh| R[export_consensus_page.py<br/>index.html + week-DATE.html]
+  PR -->|merge to main| M[origin/main]
+  M -->|cron :25 hourly on the VPS<br/>publish_consensus.sh fetches main| R[export_consensus_page.py<br/>index.html + week-DATE.html]
   R -->|publish_pages.py --key consensus| G[consensus-dashboard repo<br/>GitHub Pages]
   G --> S[consensus.bluemagicai.com]
 ```
@@ -38,8 +39,10 @@ Details tables ready to fold into the week's file.
 1. The weekly job writes `consensus/<week>.json`, where `<week>` is the date the week
    ends, and opens a pull request with that one file. The PR's tests render every
    committed week (`test_the_committed_weeks_render`), so a malformed file fails CI.
-2. After merge, `git pull` on the VPS. Within the hour the cron job renders the site and
-   publishes it; run `scripts/publish_consensus.sh` by hand to skip the wait.
+2. Merge it. Within the hour the VPS cron job fetches `origin/main`, renders the weeks in
+   its `consensus/` folder and publishes them; no `git pull` is needed (it falls back to
+   the checkout's files if the fetch fails, and `--local` renders the checkout's on
+   purpose). Run `scripts/publish_consensus.sh` by hand to skip the wait.
 3. The site: `index.html` is the newest week, `week-<date>.html` each older one, and a
    "Week 51 – Dec 16, 2026" dropdown on every page (the ISO week number of each snapshot's date) reaches all
    of them. Every run publishes every week (the publisher force-pushes exactly the files
@@ -52,6 +55,37 @@ know, so only the newest week is counted).
 
 **The repo and the site are public.** Paid sources are paraphrased in a line or two,
 never quoted at length or attached.
+
+## The weekly job
+
+Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Wednesdays after the
+retail summary (7 AM ET). It has to be the Mac: the paid 42 Macro and Howell files, the
+AAII and NAAIM store, the Chrome sign-ins (audioscrape transcripts, X) and the ssh key to
+the VPS are all there, and a cloud task reaches none of them. If the Mac sleeps through
+the time, Desktop runs it once on wake; the job files a late run under the Wednesday just
+gone and stops if the week has already passed.
+
+```mermaid
+flowchart LR
+  T[Desktop scheduled task<br/>Wed after 7 AM ET] --> S[.claude/skills/consensus-weekly]
+  S --> G[scripts/consensus_gather.py<br/>RSS, YouTube feeds, paid files,<br/>AAII/NAAIM store, VPS retail summary]
+  G --> W[~/.cache/consensus-weekly/WEEK/<br/>INDEX.md + one file per voice]
+  W --> C[Claude reads, plus Chrome:<br/>Fast Money transcripts, Quiver CNBC picks,<br/>Nathan's disclosures, X]
+  C --> J[consensus/WEEK.json<br/>stances scored -2..+2]
+  J --> K[scripts/consensus_check.py]
+  K --> PR[PR on consensus/week-WEEK<br/>Matt merges]
+```
+
+- `config/consensus_sources.toml`: the 44 voices, each with its camp, callout flag and how
+  it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
+  use these names exactly.
+- `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
+  output (including licensed survey numbers) stays in `~/.cache`.
+- `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
+  reading order, the scoring rubric, the file's sections, the PR.
+- `scripts/consensus_check.py`: the gate before the PR (and in CI through
+  `tests/test_consensus_check.py`): schema, stance range, camps, table widths, no HTML or private links, and **no scoreboard cell whose
+  words contradict its camp's average score**.
 
 ## One-time setup
 
@@ -86,7 +120,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `bottom_line` | text | first card |
 | `drivers` | `{intro, table}` | "What's driving the story" |
 | `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
-| `stances` | list of `{source, group, asset, stance, fade}`, stance an integer -2..+2 | three charts, below |
+| `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2 | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
 | `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | scoreboard; camp cells tinted by that camp's mean score with the count under them, assets scored but not written up added as rows |
@@ -105,9 +139,9 @@ label in bold.
 **What the page computes** from `stances`, so the charts and the scoreboard always agree:
 
 - *How much the herd agrees*: per asset, bull / neutral / bear counts as a stacked bar
-  and the majority side's share. Fade sources count at their own stated view.
+  and the majority side's share. Every source counts at its own stated view.
 - *Who is bullish on* `focus_asset`: one bar per source from the centre line, grouped
-  by camp, fades tagged.
+  by camp.
 - *Scoreboard camp cells*: the mean stance per asset and camp tints each written call,
   with the score and source count under it (this replaced a separate heatmap, 2026-12-16).
 

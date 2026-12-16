@@ -1,0 +1,227 @@
+"""Check a week's consensus snapshot before it goes into a pull request.
+
+The page renders whatever the file says, so this is the gate the weekly job runs on
+consensus/<week>.json before committing (and CI runs on every committed week, through
+tests/test_consensus_check.py). It fails on what would break the page or the site's
+rules, and warns on what usually means a scoring slip:
+
+Errors (exit 1)
+- not loadable, schema is not 1, `week` differs from the file name, no `bottom_line`
+- a stance row without source/group/asset, a stance that is not an integer -2..+2,
+  a camp outside the five, the same source scored twice on one asset
+- a table whose rows are not as wide as its columns
+- HTML in any text (the page escapes it, so it would show as tags), or a claude.ai link
+  (private: the repo and the site are public)
+- a scoreboard camp cell whose written call points the other way from that camp's
+  average score (written "bullish" over a mean of -0.5 or lower, or the reverse): the
+  page tints the cell by the mean, so the words and the colour would disagree
+- the page does not render
+
+Warnings
+- a source that is not in the source list (new voice? add it to the TOML)
+- a stance row that still carries the retired `fade` key
+- a written "neutral" camp cell over a mean of ±1.25 or more
+- a consensus call on the opposite side of the agreement chart's majority
+- a week that is not a Wednesday, an empty camp, fewer than 30 sources scored
+
+Usage, from the repo root:
+
+    PYTHONPATH=src .venv/bin/python scripts/consensus_check.py consensus/2026-12-23.json
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 (CI's oldest): pytest's own dependency
+    import tomli as tomllib
+
+REPO = Path(__file__).resolve().parent.parent
+SOURCES = REPO / "config" / "consensus_sources.toml"
+CAMPS = ("Mainstream media", "Newsletters", "YouTube", "TV and podcasts", "Retail social")
+HTML_RE = re.compile(r"<\s*/?\s*[a-zA-Z][^>]*>")
+MIN_SOURCES = 30
+
+
+def written_side(text) -> int | None:
+    """+1, -1, 0 for a written call, None when it says neither (Split, Hawkish, blank)."""
+    t = re.sub(r"[^\w\s/()-]", " ", str(text)).lower().strip()
+    if not t or "split" in t or "mixed" in t:
+        return None
+    first = re.split(r"[;,(]", t)[0]
+    bull = re.search(r"\b(bullish|buy|long|overweight)\b", first)
+    bear = re.search(r"\b(bearish|sell|short|underweight)\b", first)
+    if bull and not bear:
+        return 1
+    if bear and not bull:
+        return -1
+    if re.search(r"\bneutral\b", first):
+        return 0
+    return None
+
+
+def _strings(obj, path=""):
+    if isinstance(obj, str):
+        yield path, obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _strings(v, f"{path}.{k}" if path else k)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _strings(v, f"{path}[{i}]")
+
+
+def _tables(obj, path=""):
+    if isinstance(obj, dict):
+        if isinstance(obj.get("columns"), list) and isinstance(obj.get("rows"), list):
+            yield path, obj
+        for k, v in obj.items():
+            yield from _tables(v, f"{path}.{k}" if path else k)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _tables(v, f"{path}[{i}]")
+
+
+def registry() -> dict[str, dict]:
+    return {v["name"]: v for v in tomllib.loads(SOURCES.read_text(encoding="utf-8"))["voice"]}
+
+
+def check(path: Path, voices: dict | None = None) -> tuple[list[str], list[str]]:
+    """(errors, warnings) for one week's file."""
+    errors, warnings = [], []
+    voices = registry() if voices is None else voices
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        return [f"cannot load {path}: {e}"], []
+    if doc.get("schema") != 1:
+        errors.append(f"schema is {doc.get('schema')!r}, not 1")
+    if doc.get("week") != path.stem:
+        errors.append(f"week {doc.get('week')!r} differs from the file name {path.stem}")
+    else:
+        try:
+            if dt.date.fromisoformat(path.stem).weekday() != 2:
+                warnings.append(f"{path.stem} is not a Wednesday")
+        except ValueError:
+            errors.append(f"{path.stem} is not a date")
+    if not str(doc.get("bottom_line", "")).strip():
+        errors.append("no bottom_line")
+
+    # stance rows
+    stances = doc.get("stances", [])
+    seen = set()
+    for i, r in enumerate(stances):
+        where = f"stances[{i}] ({r.get('source')}, {r.get('asset')})"
+        if not all(r.get(k) for k in ("source", "group", "asset")):
+            errors.append(f"{where}: needs source, group and asset")
+            continue
+        s = r.get("stance")
+        if not isinstance(s, int) or isinstance(s, bool) or not -2 <= s <= 2:
+            errors.append(f"{where}: stance {s!r} is not an integer from -2 to +2")
+        if r["group"] not in CAMPS:
+            errors.append(f"{where}: camp {r['group']!r} is not one of {', '.join(CAMPS)}")
+        key = (r["source"], r["asset"])
+        if key in seen:
+            errors.append(f"{where}: scored twice on the same asset")
+        seen.add(key)
+        v = voices.get(r["source"])
+        if v is None:
+            warnings.append(f"{where}: source not in config/consensus_sources.toml")
+        if "fade" in r:
+            warnings.append(f"{where}: drop the old 'fade' key; the callout voices are scored "
+                            "like any other source")
+    used = {r.get("group") for r in stances}
+    for c in CAMPS:
+        if c not in used:
+            warnings.append(f"no stance rows for {c}")
+    n_src = len({r.get("source") for r in stances})
+    if n_src < MIN_SOURCES:
+        warnings.append(f"only {n_src} sources scored (a full week is 35 or more)")
+
+    # tables and text
+    for where, t in _tables(doc):
+        width = len(t["columns"])
+        for j, row in enumerate(t["rows"]):
+            if not isinstance(row, list) or len(row) != width:
+                errors.append(f"{where}.rows[{j}]: {len(row) if isinstance(row, list) else '?'} "
+                              f"cells for {width} columns")
+    for where, s in _strings(doc):
+        if HTML_RE.search(s):
+            errors.append(f"{where}: HTML in text ({HTML_RE.search(s).group(0)})")
+        if "claude.ai" in s:
+            errors.append(f"{where}: private claude.ai link in a public file")
+
+    # the scoreboard's words against the scores
+    sb = doc.get("scoreboard")
+    if isinstance(sb, dict) and sb.get("row_assets") and sb.get("camp_groups"):
+        cells = {}
+        for r in stances:
+            cells.setdefault((r.get("asset"), r.get("group")), []).append(r.get("stance", 0))
+        cols = sb["columns"]
+        majority = {}
+        for r in stances:
+            m = majority.setdefault(r.get("asset"), [0, 0, 0])
+            s = r.get("stance", 0)
+            m[0 if s > 0 else 1 if s == 0 else 2] += 1
+        for row, asset in zip(sb["rows"], sb["row_assets"]):
+            if not asset:
+                continue
+            for i, col in enumerate(cols):
+                camp = sb["camp_groups"].get(col)
+                if not camp or i >= len(row):
+                    continue
+                vals = cells.get((asset, camp))
+                side = written_side(row[i])
+                if not vals or side is None:
+                    continue
+                mean = sum(vals) / len(vals)
+                if (side > 0 and mean <= -0.5) or (side < 0 and mean >= 0.5):
+                    errors.append(f"scoreboard {asset} / {col}: written {row[i]!r} but the "
+                                  f"camp's mean is {mean:+.1f} over {len(vals)} sources")
+                elif side == 0 and abs(mean) >= 1.25:
+                    warnings.append(f"scoreboard {asset} / {col}: written {row[i]!r} but the "
+                                    f"camp's mean is {mean:+.1f}")
+            if "Consensus call" in cols and asset in majority:
+                side = written_side(row[cols.index("Consensus call")])
+                bull, _, bear = majority[asset]
+                if side and ((side > 0 and bear > bull) or (side < 0 and bull > bear)):
+                    warnings.append(f"scoreboard {asset}: consensus call "
+                                    f"{row[cols.index('Consensus call')]!r} but the rows are "
+                                    f"{bull} bullish to {bear} bearish")
+
+    # it renders
+    if not errors:
+        try:
+            import consensus_page as cp
+            cp.render(doc, [path.stem])
+        except Exception as e:  # noqa: BLE001 - any render failure blocks the PR
+            errors.append(f"render failed: {type(e).__name__}: {e}")
+    return errors, warnings
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("files", nargs="+", type=Path)
+    args = ap.parse_args(argv)
+    voices = registry()
+    bad = 0
+    for f in args.files:
+        errors, warnings = check(f, voices)
+        for w in warnings:
+            print(f"{f.name}: warning: {w}")
+        for e in errors:
+            print(f"{f.name}: ERROR: {e}")
+        print(f"{f.name}: {'FAIL' if errors else 'ok'} ({len(errors)} errors, {len(warnings)} warnings)")
+        bad += bool(errors)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

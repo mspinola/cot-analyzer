@@ -12,13 +12,17 @@
 #      Every older week goes up as an --extra, every run: the publish writes exactly the
 #      files it is given, so a week left out would be deleted from the site.
 #
-# A new week reaches the site when its JSON is merged and pulled on the VPS; the cron line
-# (server-side/publish-consensus.cron) publishes within the hour, or run this by hand
-# right after the pull. Needs no store, no params.yaml and nothing from .env.
+# The weeks come from origin/main, not the checkout: each run fetches main and renders the
+# consensus/ folder as merged, so a week is live within the hour of its pull request
+# merging, with no git pull on the VPS (the renderer code is still the checkout's, which
+# only changes with a pull and a restart like any deploy). If the fetch fails, it falls back
+# to the checkout's consensus/ and says so. --local renders the checkout's files instead
+# (a hand preview of an unmerged week). Needs no store, no params.yaml, nothing from .env.
 # docs/consensus-publishing.md has the whole picture.
 #
 #   scripts/publish_consensus.sh              # rebuild and publish if changed
 #   scripts/publish_consensus.sh --dry-run    # rebuild, say what would be pushed
+#   scripts/publish_consensus.sh --local      # use this checkout's consensus/, not main's
 #
 # Extra arguments go to publish_pages.py. CONSENSUS_PAGES_DIR overrides the clone (default
 # consensus-dashboard beside the workspace: ~/code/ on the Mac, /root/ on the VPS);
@@ -41,8 +45,23 @@ PAGES_DIR="${CONSENSUS_PAGES_DIR:-$(cd "$_WORKSPACE/.." && pwd)/consensus-dashbo
 PUBLISHER="${DBMF_TRACKER:-$_WORKSPACE/dbmf-tracker}/deploy/publish_pages.py"
 [ -f "$PUBLISHER" ] || { echo "publish_consensus.sh: no publisher at $PUBLISHER" >&2; exit 1; }
 
+_local=0
+_args=()
+for _a in "$@"; do
+    if [ "$_a" = "--local" ]; then _local=1; else _args+=("$_a"); fi
+done
+
 _tmp="$(mktemp -d)"
-trap 'rm -rf "$_tmp"' EXIT
+_weeks="$(mktemp -d)"
+trap 'rm -rf "$_tmp" "$_weeks"' EXIT
+if [ "$_local" -eq 0 ] && git -C "$REPO" fetch -q origin main 2>/dev/null \
+        && git -C "$REPO" archive FETCH_HEAD consensus | tar -x -C "$_weeks" 2>/dev/null \
+        && [ -d "$_weeks/consensus" ]; then
+    export CONSENSUS_DIR="$_weeks/consensus"
+    echo "publish_consensus.sh: weeks from origin/main ($(git -C "$REPO" rev-parse --short FETCH_HEAD))"
+elif [ "$_local" -eq 0 ]; then
+    echo "publish_consensus.sh: could not read origin/main; using the checkout's consensus/" >&2
+fi
 echo "publish_consensus.sh: $(date '+%Y-%m-%d %H:%M %Z') rendering"
 _files="$(PYTHONPATH="$REPO/src" "$_PY" scripts/export_consensus_page.py "$_tmp")"
 _extras=()
@@ -51,4 +70,4 @@ for _f in $_files; do
 done
 # publish_pages.py is stdlib only; any python3 runs it.
 "$_PY" "$PUBLISHER" --dashboard "$_tmp/index.html" --key consensus \
-    --cname consensus.bluemagicai.com --pages-dir "$PAGES_DIR" ${_extras[@]+"${_extras[@]}"} "$@"
+    --cname consensus.bluemagicai.com --pages-dir "$PAGES_DIR" ${_extras[@]+"${_extras[@]}"} ${_args[@]+"${_args[@]}"}
