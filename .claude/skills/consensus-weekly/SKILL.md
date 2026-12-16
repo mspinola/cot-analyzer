@@ -1,0 +1,168 @@
+---
+name: consensus-weekly
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Wednesdays after the 7 AM ET retail summary; the weekly scheduled task calls this.
+---
+
+# Weekly consensus snapshot
+
+Goal: one file, `consensus/<week>.json`, that answers "what do the average investor and
+the financial media think this week, and what is driving that story?", in the same
+scannable format as the weeks before it, and a pull request that adds it. Matt merges;
+the VPS cron publishes merged weeks to consensus.bluemagicai.com within the hour
+(docs/consensus-publishing.md has the schema and the publishing flow).
+
+## Rules that never bend
+
+- **Open a pull request; never merge it, never push to main**, never change anything on
+  the VPS (the only VPS access is the gatherer's read of the retail summary).
+- **The repo and the site are public.** Paid sources (42 Macro, Howell's Global Liquidity
+  Watch, anything behind a login) are paraphrased in a line or two, never quoted at
+  length, never attached. Licensed survey data (AAII, NAAIM from the marketdata store):
+  headline numbers only. No claude.ai links. No HTML in any text.
+- **Who counts** (Matt's calls): 42 Macro is part of the consensus (Newsletters). There is
+  no non-consensus benchmark: CMR and Gold Investor Research are out entirely; don't name
+  CMR. Dan Nathan, Anthony Pompliano and Gareth Soloway are scored in the herd at their
+  own stated view with `"fade": true`, and called out again in the fades card, titled
+  "Special callout: the contrarians' favorite fades" in spirit (the whole consensus is
+  the fade; these are the purest read of it).
+- One file per week, named for the **Wednesday** the week ends on. A catch-up run on a
+  later day still files under the Wednesday just gone.
+
+## 0. Should this run at all?
+
+1. `WEEK` = today if today is Wednesday, else the most recent Wednesday
+   (`scripts/consensus_gather.py` prints the one it uses).
+2. `git fetch origin`. Stop and report (no new work) if `consensus/$WEEK.json` is already on
+   `origin/main`, or a branch `consensus/week-$WEEK` already exists on origin (an earlier
+   run opened its PR; say so and link it).
+3. If today is past the following Tuesday (more than six days late), stop and report:
+   the week has passed and a snapshot built now would describe the wrong week.
+
+## 1. Branch
+
+Work on a fresh branch from `origin/main`: `git switch -c consensus/week-$WEEK origin/main`
+(in the task's worktree if it has one; never on top of Matt's uncommitted work: if the
+checkout is dirty and not a worktree, use `git worktree add`).
+
+## 2. Gather (mechanical)
+
+```bash
+.venv/bin/python scripts/consensus_gather.py --week $WEEK
+```
+
+It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
+of every voice with what was fetched and what is left to do), `voices/<slug>.md` (each
+voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid
+files), `surveys.md` (AAII, NAAIM), `retail_social.json` (the VPS collector's pre-scored
+Reddit and StockTwits rows) and `manifest.json`. It needs `CONSENSUS_VPS` (the ssh target)
+for the retail summary; the scheduled task sets it. A feed that fails is a coverage note,
+not a reason to stop.
+
+## 3. Read (judgement)
+
+Work down `INDEX.md`, camp by camp. Budget roughly 90 minutes in all; breadth beats depth.
+
+- **Feed items**: read the titles and excerpts; open the two or three posts per voice that
+  carry a market call.
+- **Local files** (paths listed): read them with the Read tool (PDFs work). 42 Macro: the
+  latest Around the Horn transcript is the main read (regime, KISS model positioning,
+  what they like and dislike). Howell: the Global Liquidity Watch's liquidity call.
+- **Browser to-dos** (Claude in Chrome; Matt is signed in to audioscrape and X):
+  - *CNBC Fast Money first* (Matt's priority): audioscrape.com/podcast/cnbcs-fast-money,
+    every episode in the week; click into each, get_page_text; final trades are at the
+    end (pages over 50 KB get cut, so scroll to the end if needed). Cross-check episode
+    titles with the simplecast feed in the voice file.
+  - *Quiver CNBC tracker* (quiverquant.com/cnbctracker/): the "Recent Recommendations -
+    All Personalities" table covers Fast Money, Halftime and Mad Money picks with a
+    direction. Keep the last 7 days. It feeds the TV camp's rows (Halftime and Mad Money
+    voices especially) and a Details table of CNBC picks by asset.
+  - *Dan Nathan*: cnbc.com/dan-nathan, click "read more", the "Disclosures as of" line is
+    his actual positions; plus his Quiver page. **Score his positions over his talk.**
+  - *X* (Pompliano, Kobeissi, Darius Dale): scroll the profile, get_page_text, keep the
+    week's posts.
+  - JavaScript `fetch` output gets blocked by the extension; read rendered page text.
+- **Search to-dos**: one web search each (guest spots for Alden, Gromen, Howell, Soloway;
+  Barron's weekly summary via intellicurious.com; Reuters Wall St Week Ahead).
+- cnbc.com article pages and bloomberg.com do not load from scripts; headlines and
+  secondary write-ups are fine.
+
+Keep a note per voice: date read, one-line evidence, and the calls. That becomes the
+voices table in Details and the coverage table.
+
+## 4. Score
+
+One `stances` row per source per asset it **addressed this week**:
+`{"source", "group", "asset", "stance", "fade"}`. `source` is the exact `name` in
+`config/consensus_sources.toml`; `group` its camp; `fade` its flag there.
+
+| Score | Means | Typical wording |
+|---|---|---|
+| +2 | clear bullish call or position, with conviction | "buy", "long", "load up", target well above spot, owns it |
+| +1 | leans bullish | "buy the dip", "constructive", "overweight", bullish with caveats |
+| 0 | genuinely balanced or "wait and see" on an asset they discussed | "range-bound", "neutral" |
+| −1 | leans bearish | "cautious", "trim", "hedge", "underweight", "rally to sell" |
+| −2 | clear bearish call or position | "sell", "short", "crash", "bubble", owns puts |
+
+- Silence is not 0: no row for an asset the voice did not discuss.
+- Positions beat words (Nathan's disclosures, final trades, 42 Macro's KISS weights).
+- Fed policy is not an asset row; it goes in drivers and the scoreboard's Fed line.
+- Assets, spelled exactly, so weeks compare: `US equities`, `AI / semis`, `Defensives`,
+  `Treasuries`, `US dollar`, `Gold`, `Oil`, `Bitcoin`, `HY credit`, `Cybersecurity`. Add a
+  new one only when three or more voices talk about it.
+- Retail social: copy `retail_social.json`'s `stances` as they are. Overrule a row only
+  with a reason in the coverage note.
+- Calibrate against last week's file (`previous_week` in the manifest): the same words
+  should get the same score. A source that moved two points needs a reason you could
+  defend in one line.
+- Mainstream is usually thin: score each outlet from its headlines (share bullish vs
+  bearish) so the camp has at least five rows.
+
+## 5. Write the file
+
+Copy the shape of the most recent week in `consensus/` (same sections, same order, same
+tone; docs/consensus-publishing.md has the schema). Scannable: tables and bullets, short
+sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer than four sentences.
+
+- `period` ("Dec 10–16, 2026"), `built_from` ("44-voice source list"), `week`, `schema: 1`.
+- `bottom_line`: one paragraph opening "The crowd is …", the split and the one thing
+  everyone agrees on.
+- `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
+  reacting); its `intro` says what changed since last week.
+- `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
+- `stances`, then `agreement_note` when one camp dominates the row count.
+- `scoreboard`: one row per asset with `row_assets` and `camp_groups` filled in. **Each
+  camp cell's words must match that camp's average score** (the page tints the cell by
+  the average; the checker fails a contradiction).
+- `camps`: one box per camp; Fast Money gets a trader table; the retail box uses the
+  summary's bullets and links surveys.bluemagicai.com.
+- `fades`: intro, table (source, their lean this week, fade says), bullets; say which fade
+  is new information and which just agrees with the herd.
+- `numbers`, `catalysts` (next week's dated events), `details` (voices table, Fast Money
+  final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
+  retail summary's tables, and "What moved since last week": sources and camp averages
+  that changed by a point or more), `coverage` (read / stale / not covered per camp, and a
+  note with "N of 44 voices"), `sources` (public URLs only).
+
+## 6. Check
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/consensus_check.py consensus/$WEEK.json
+PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_consensus_page.py tests/test_consensus_check.py
+PYTHONPATH=src .venv/bin/python scripts/export_consensus_page.py /tmp/consensus-preview
+```
+
+Fix every error. Fix warnings where they point at a real slip; list the rest in the PR.
+
+## 7. Pull request
+
+Commit only `consensus/$WEEK.json` ("Consensus: week ending <Mon D>"), push
+`consensus/week-$WEEK`, and open a PR to main (GitHub MCP `create_pull_request`, or `gh`).
+Body: the bottom line, the scoreboard's consensus calls in a short list, coverage
+(N of 44), what could not be read and why, the checker's remaining warnings, and
+"Merging publishes it to consensus.bluemagicai.com within the hour." Assign mspinola.
+Do not merge.
+
+## 8. Report
+
+End the run with: the PR link, the bottom line in one sentence, coverage, and anything
+Matt has to fix (an expired sign-in, a dead feed, a missing paid file).

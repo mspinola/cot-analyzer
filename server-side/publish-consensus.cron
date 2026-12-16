@@ -1,8 +1,9 @@
 # Root's crontab line for consensus.bluemagicai.com (docs/consensus-publishing.md).
 #
-# Hourly at :25. The site changes only when a new week's JSON is merged and pulled here, so
-# nearly every run renders, finds nothing changed and pushes nothing; hourly means a pulled
-# week is live within the hour without anyone remembering a second command. flock keeps
+# Hourly at :25. The site changes only when a new week's JSON is merged to main (the script
+# reads the weeks from origin/main, so no pull is needed), so nearly every run renders,
+# finds nothing changed and pushes nothing; hourly means a merged week is live within the
+# hour without anyone remembering a second command. flock keeps
 # runs from overlapping.
 #
 # Install (merge with the surveys line already there):
