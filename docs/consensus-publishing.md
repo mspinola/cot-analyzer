@@ -37,7 +37,7 @@ flowchart LR
 2. After merge, `git pull` on the VPS. Within the hour the cron job renders the site and
    publishes it; run `scripts/publish_consensus.sh` by hand to skip the wait.
 3. The site: `index.html` is the newest week, `week-<date>.html` each older one, and a
-   "Week N – Dec 16, 2026" dropdown on every page (Week 1 the first published) reaches all
+   "Week 51 – Dec 16, 2026" dropdown on every page (the ISO week number of each snapshot's date) reaches all
    of them. Every run publishes every week (the publisher force-pushes exactly the files
    it is given), and old week files are never deleted, so the history keeps itself.
 

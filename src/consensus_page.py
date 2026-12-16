@@ -17,7 +17,7 @@ every week and pushes when anything changed.
 
 **The site's files.** `index.html` is the newest week; every older week is
 `week-YYYY-MM-DD.html` beside it. Each page carries a "Week N – date" dropdown over all of
-them (Week 1 the first published), which navigates with a one-line onchange and lists the
+them (the ISO week number of each snapshot's date), which navigates with a one-line onchange and lists the
 same links in a <noscript> for a reader without script.
 
 What the page computes rather than reads: the agreement chart, the per-source chart and
@@ -258,10 +258,11 @@ def _pretty(week):
     return f"{d:%b} {d.day}, {d:%Y}"
 
 
-def week_label(week, all_weeks):
-    """'Week N – Dec 16, 2026', N counting from the first published week as 1."""
-    n = len(all_weeks) - list(all_weeks).index(week) if week in all_weeks else None
-    return f"Week {n} – {_pretty(week)}" if n else _pretty(week)
+def week_label(week, all_weeks=None):
+    """'Week 51 – Dec 16, 2026': the ISO week number of the snapshot's date, then the
+    date, whose year tells one year's week 51 from the next."""
+    d = datetime.strptime(week, "%Y-%m-%d").date()
+    return f"Week {d.isocalendar()[1]} – {_pretty(week)}"
 
 
 def file_name(week, all_weeks):

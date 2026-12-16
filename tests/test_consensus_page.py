@@ -82,11 +82,16 @@ def test_the_site_is_index_for_the_newest_week_and_a_file_per_older_one(store, t
     files = cp.write_site(tmp_path / "out")
     assert list(files) == ["index.html", "week-2026-12-09.html"]
     newest = files["index.html"].read_text(encoding="utf-8")
-    assert '<option value="./" selected>Week 2 – Dec 16, 2026</option>' in newest
-    assert '<option value="week-2026-12-09.html">Week 1 – Dec 9, 2026</option>' in newest
+    assert '<option value="./" selected>Week 51 – Dec 16, 2026</option>' in newest
+    assert '<option value="week-2026-12-09.html">Week 50 – Dec 9, 2026</option>' in newest
     older = files["week-2026-12-09.html"].read_text(encoding="utf-8")
     assert '<option value="week-2026-12-09.html" selected>' in older
     assert '<noscript><p><a href="./">' in older  # reachable without script
+
+
+def test_the_week_number_is_the_iso_week():
+    assert cp.week_label("2026-12-16") == "Week 51 – Dec 16, 2026"
+    assert cp.week_label("2027-01-01") == "Week 53 – Jan 1, 2027"  # ISO: still 2026's week 53
 
 
 def test_no_weeks_writes_nothing(tmp_path, monkeypatch):
