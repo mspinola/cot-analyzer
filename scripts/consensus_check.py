@@ -22,7 +22,7 @@ Warnings
 - a stance row that still carries the retired `fade` key
 - a written "neutral" camp cell over a mean of ±1.25 or more
 - a consensus call on the opposite side of the agreement chart's majority
-- a week that is not a Wednesday, an empty camp, fewer than 30 sources scored
+- a week that is not a Sunday (weeks before 2026-12-20 ended on Wednesday), an empty camp, fewer than 30 sources scored
 
 Usage, from the repo root:
 
@@ -47,6 +47,8 @@ SOURCES = REPO / "config" / "consensus_sources.toml"
 CAMPS = ("Mainstream media", "Newsletters", "YouTube", "TV and podcasts", "Retail social")
 HTML_RE = re.compile(r"<\s*/?\s*[a-zA-Z][^>]*>")
 MIN_SOURCES = 30
+#: Weeks end on Sunday from this date (Matt, 2026-12-16); earlier weeks ended Wednesday.
+SUNDAY_WEEKS_FROM = dt.date(2026, 12, 20)
 
 
 def written_side(text) -> int | None:
@@ -106,8 +108,9 @@ def check(path: Path, voices: dict | None = None) -> tuple[list[str], list[str]]
         errors.append(f"week {doc.get('week')!r} differs from the file name {path.stem}")
     else:
         try:
-            if dt.date.fromisoformat(path.stem).weekday() != 2:
-                warnings.append(f"{path.stem} is not a Wednesday")
+            d = dt.date.fromisoformat(path.stem)
+            if d >= SUNDAY_WEEKS_FROM and d.weekday() != 6:
+                warnings.append(f"{path.stem} is not a Sunday")
         except ValueError:
             errors.append(f"{path.stem} is not a date")
     if not str(doc.get("bottom_line", "")).strip():

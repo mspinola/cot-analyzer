@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Wednesdays after the 7 AM ET retail summary; the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays after the 7 AM ET retail summary; the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -25,20 +25,21 @@ the VPS cron publishes merged weeks to consensus.bluemagicai.com within the hour
   scored at their own stated view, with no "(fade)" tag or marker anywhere on the page.
   The only difference is that the fades card calls them out ("the contrarians' favorite
   fades": the whole consensus is the fade; these are the purest read of it).
-- One file per week, named for the **Wednesday** the week ends on. A catch-up run on a
-  later day still files under the Wednesday just gone.
+- One file per week, named for the **Sunday** the week ends on (Monday to Sunday; Matt
+  moved it from Wednesday on 2026-12-16, so weeks before Dec 20 end on a Wednesday). A
+  catch-up run on a later day still files under the Sunday just gone.
 
 ## 0. Should this run at all?
 
 `PY` below is the repo's venv Python. A worktree has no `.venv` of its own, so use the main
 checkout's: `PY="$(git rev-parse --path-format=absolute --git-common-dir)/../.venv/bin/python"`.
 
-1. `WEEK` = today if today is Wednesday, else the most recent Wednesday
+1. `WEEK` = today if today is Sunday, else the most recent Sunday
    (`scripts/consensus_gather.py` prints the one it uses).
 2. `git fetch origin`. Stop and report (no new work) if `consensus/$WEEK.json` is already on
    `origin/main`, or a branch `consensus/week-$WEEK` already exists on origin (an earlier
    run opened its PR; say so and link it).
-3. If today is past the following Tuesday (more than six days late), stop and report:
+3. If today is past the following Saturday (more than six days late), stop and report:
    the week has passed and a snapshot built now would describe the wrong week.
 4. **Redo** (only when Matt asks to rebuild a week that is already on main): skip 1 and 2,
    use the branch `consensus/week-$WEEK-redo`, replace the file, and say in the PR that it
@@ -146,8 +147,9 @@ Copy the shape of the most recent week in `consensus/` (same sections, same orde
 tone; docs/consensus-publishing.md has the schema). Scannable: tables and bullets, short
 sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer than four sentences.
 
-- `period` (Thursday to Wednesday, "Dec 10–16, 2026"; the gatherer also pulls the
-  Wednesday before as a grace day: use those items only if last week's file missed them), `built_from` ("44-voice source list"), `week`, `schema: 1`.
+- `period` (Monday to Sunday, "Dec 14–20, 2026"; the gatherer also pulls the Sunday
+  before as a grace day: use those items only if last week's file missed them; the first
+  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("44-voice source list"), `week`, `schema: 1`.
 - `bottom_line`: one paragraph opening "The crowd is …", the split and the one thing
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is

@@ -33,7 +33,7 @@ flowchart LR
 ```
 
 Reddit and StockTwits numbers for the retail social camp come from a collector on the VPS
-([retail-social.md](retail-social.md)); its Wednesday summary has stance rows, bullets and
+([retail-social.md](retail-social.md)); its weekly summary has stance rows, bullets and
 Details tables ready to fold into the week's file.
 
 1. The weekly job writes `consensus/<week>.json`, where `<week>` is the date the week
@@ -58,16 +58,17 @@ never quoted at length or attached.
 
 ## The weekly job
 
-Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Wednesdays after the
-retail summary (7 AM ET). It has to be the Mac: the paid 42 Macro and Howell files, the
+Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 9 AM ET,
+after the retail summary (7 AM ET). Weeks run Monday to Sunday and are named for the
+Sunday (weeks up to 2026-12-16 ended on a Wednesday). It has to be the Mac: the paid 42 Macro and Howell files, the
 AAII and NAAIM store, the Chrome sign-ins (audioscrape transcripts, X) and the ssh key to
 the VPS are all there, and a cloud task reaches none of them. If the Mac sleeps through
-the time, Desktop runs it once on wake; the job files a late run under the Wednesday just
+the time, Desktop runs it once on wake; the job files a late run under the Sunday just
 gone and stops if the week has already passed.
 
 ```mermaid
 flowchart LR
-  T[Desktop scheduled task<br/>Wed after 7 AM ET] --> S[.claude/skills/consensus-weekly]
+  T[Desktop scheduled task<br/>Sun 9 AM ET] --> S[.claude/skills/consensus-weekly]
   S --> G[scripts/consensus_gather.py<br/>RSS, YouTube feeds, paid files,<br/>AAII/NAAIM store, VPS retail summary]
   G --> W[~/.cache/consensus-weekly/WEEK/<br/>INDEX.md + one file per voice]
   W --> C[Claude reads, plus Chrome:<br/>Fast Money transcripts, Quiver CNBC picks,<br/>Nathan's disclosures, X]
