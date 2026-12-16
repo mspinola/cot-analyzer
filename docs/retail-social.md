@@ -33,8 +33,11 @@ flowchart LR
 - `stances`: rows ready for the snapshot's `stances` list, `group` "Retail social":
   - **StockTwits** per asset, from tagged messages. StockTwits leans bullish in an ordinary
     week (about two thirds of tags), so the score is measured from a net
-    (bull − bear) / tagged of +0.30: within ±0.12 is 0, within ±0.35 is ±1, beyond is ±2.
-    Fewer than 20 tagged messages: no row.
+    (bull − bear) / tagged of +0.30: within ±0.20 of it is 0, beyond is ±1, and beyond
+    ±0.45 is ±2 only with 300+ tagged posts. No row under 100 tagged posts or with tags
+    on fewer than 3 days (one day swings with that day's tape). In percent bullish: about
+    55% to 75% is neutral; 75%+ leans bullish; under 55% leans bearish; ±2 needs roughly
+    under 43% or over 88% on a big sample.
   - **Reddit** for US equities and AI / semis, from bull-ETF vs bear-ETF mentions (TQQQ,
     UPRO, SPXL vs SQQQ, SPXU, SPXS; SOXL, NVDL vs SOXS, NVDS). Bull share 85%+ is +2,
     70%+ is +1, over 50% is 0, over 35% is −1, else −2. Needs 15 mentions and 3 days.
