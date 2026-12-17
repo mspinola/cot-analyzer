@@ -457,25 +457,6 @@ def _header(doc):
             f'</div><div class="asof">{asof}</div></header>')
 
 
-def _headline(stances, focus):
-    """The numbers behind the bottom line, in one row: the focus asset first, then every
-    other asset with enough sources, each with its majority and how many voices back it."""
-    rows = [a for a in agreement(stances) if not a["thin"]]
-    rows.sort(key=lambda a: a["asset"] != focus)
-    chips = []
-    for a in rows:
-        tone = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
-        read = (a["label"] if a["majority"] == "Split"
-                else f'{a["majority"]} {round(100 * a["share"])}%')
-        chips.append(f'<span class="chip"><span class="ca">{_e(a["asset"])}</span> '
-                     f'<b class="{tone}">{_e(read)}</b> <small>of {a["n"]}</small></span>')
-    if not chips:
-        return ""
-    return ('<div class="chips">' + "".join(chips) + '</div><p class="note">Share of scored '
-            'voices on the majority side this week. Media and commentators only; surveys and '
-            'Wall Street targets are shown further down.</p>')
-
-
 #: The detail sections under the landing, in page order (Matt's order, Dec 17): id, the
 #: label in the jump bar. The landing itself (bottom line, drivers, herd trader) comes first
 #: and is not in the bar.
@@ -577,8 +558,7 @@ def render(doc, all_weeks=()):
              _jump_bar(blocks, bool(all_weeks))]
 
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
-                 f'<p>{_e(doc["bottom_line"])}</p>'
-                 f'{_headline(st, doc.get("focus_asset", "US equities"))}</section>')
+                 f'<p>{_e(doc["bottom_line"])}</p></section>')
 
     if doc.get("drivers"):
         d = doc["drivers"]
@@ -588,7 +568,9 @@ def render(doc, all_weeks=()):
     if doc.get("herd_trader"):
         h = doc["herd_trader"]
         body = (_table(h["table"], tone_cols=(0,)) + _bullets(h.get("bullets"))
-                + (f'<p class="note">{_e(h["note"])}</p>' if h.get("note") else ""))
+                + (f'<p class="note">{_e(h["note"])}</p>' if h.get("note") else "")
+                + ('<p class="note">Exact shares and voice counts for each asset are in '
+                   '<a href="#agreement">Agreement</a>.</p>' if "agreement" in blocks else ""))
         parts.append(_card("If the herd were one trader", body, sub=h.get("summary")))
 
     if blocks:
@@ -657,14 +639,7 @@ li b {{ color: var(--ink); }}
 .camp {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
   break-inside: avoid; margin: 0 0 12px; }}
 .card.bottom p.note {{ font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; line-height: 1.4; }}
-.chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }}
-.chip {{ border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
-  font-size: 0.8rem; white-space: nowrap; }}
-.chip .ca {{ color: var(--ink-2); }}
-.chip b {{ color: var(--ink); font-weight: 600; }}
-.chip b.pos {{ color: {POS}; }}
-.chip b.neg {{ color: {NEG}; }}
-.chip small {{ color: var(--muted); }}
+.note a {{ color: var(--ink-2); }}
 .camp h3 {{ color: var(--ink); font-size: 0.92rem; margin: 0 0 4px; }}
 .camp .more {{ font-size: 0.82rem; margin: 8px 0 0; }}
 .camp .more a {{ color: var(--ticker); text-decoration: none; }}

@@ -226,10 +226,12 @@ def test_an_asset_with_no_majority_says_which_way_it_leans():
     assert {a["asset"]: a["label"] for a in cp.agreement(oil)}["Oil"] == "Mostly neutral"
 
 
-def test_the_bottom_line_carries_the_headline_numbers():
-    out = cp.render(_doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1)))
-    assert 'class="chips"' in out and "Bearish 67%" in out and "of 6" in out
-    assert out.index("Bottom line") < out.index('class="chips"') < out.index("herd agrees")
+def test_the_bottom_line_is_text_only_and_the_trader_points_to_agreement():
+    doc = _doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1))
+    doc["herd_trader"] = {"summary": "s", "table": {"columns": ["Position"], "rows": [["x"]]}}
+    out = cp.render(doc)
+    assert 'class="chips"' not in out
+    assert '<a href="#agreement">Agreement</a>' in out
 
 
 def test_a_headline_only_score_is_marked_but_still_counted():

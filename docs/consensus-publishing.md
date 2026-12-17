@@ -117,7 +117,7 @@ empty on the checkout; the published site is left as it was.
 One object; `schema` is 1. Only `schema`, `week` and `bottom_line` are required; every
 other section is drawn when present and skipped when not, so a thin week still renders.
 
-**Page order.** The page opens with the landing: bottom line (with the headline chips),
+**Page order.** The page opens with the landing: bottom line (text only),
 what's driving the story, and the herd as one trader. Under a "The detail" divider come
 the favorite fades, agreement, camp by camp, scoreboard, surveys, numbers and catalysts,
 details and coverage (`SECTIONS` in `src/consensus_page.py`; Matt's order, Dec 17). A
