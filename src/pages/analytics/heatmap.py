@@ -1,6 +1,6 @@
-import functools
 import urllib.parse
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -415,7 +415,7 @@ RISK_RANK_HIGH = 95
 RISK_RANK_LOW = 5
 
 
-@functools.lru_cache(maxsize=256)
+@cadence.cadence_cached(256)
 def _spec_risk(asset, newest_date):
     """One market's weekly speculator dollar risk and its expanding percentile.
 
@@ -485,7 +485,7 @@ OFFSIDE_DEEP = -2.0
 OFFSIDE_LEG = exposure.LEG_LARGE
 
 
-@functools.lru_cache(maxsize=256)
+@cadence.cadence_cached(256)
 def _leg_offside(asset, newest_date):
     """One market's weekly offside reading, and the cost basis behind it.
 

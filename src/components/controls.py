@@ -22,6 +22,7 @@ Builders take `**overrides` merged over the shared kwargs. Semantic fields
 import functools
 import urllib.parse
 
+import cotmetrics.cadence as cadence
 import cotmetrics.models as models
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, clientside_callback, dcc, html, no_update
@@ -224,12 +225,14 @@ def midweek_levels(asset, indexer=None):
     percent of open interest. None when there are none (every market before the
     2026-12-16 release) so a caller passes it straight to `PlotCtx`.
 
+    None on the Friday-reports view (`report_view`), which shows those reports only.
+
     None too on a cotmetrics without the method. The two repos deploy separately
     and a page that 500s on the older one has taken the site down before, so this
     extra degrades to "no marks" rather than gating the chart on the pair landing
     together.
     """
-    if not asset:
+    if not asset or cadence.current_cadence() == cadence.WEEKLY:
         return None
     if indexer is None:
         from cotmetrics.indexer import get_indexer
@@ -249,10 +252,14 @@ def midweek_index(asset, lookback, basis, indexer=None):
     (pass the two exactly as they were passed to `get_symbols_data`, or the point
     and the line it hangs off are on different scales). For drawing only.
 
+    Usually None now: the latest view carries the newest snapshot as its own last row,
+    and the Friday view shows no mid-week data. It still draws when the latest index
+    could not be built and the weekly one is standing in for it.
+
     None when there is nothing to draw, and on a cotmetrics without the method,
     for the reason `midweek_levels` gives.
     """
-    if not asset:
+    if not asset or cadence.current_cadence() == cadence.WEEKLY:
         return None
     if indexer is None:
         from cotmetrics.indexer import get_indexer

@@ -9,6 +9,7 @@ import threading
 import time
 import zoneinfo
 
+import cotmetrics.cadence as cadence
 import cotmetrics.contracts as contracts
 import cotmetrics.utils as utils
 
@@ -18,6 +19,7 @@ import cotmetrics.utils as utils
 # series the pages do, and so the indexer is built with the class whichever builds it.
 contracts.set_default_contracts(contracts.EMINI)
 contracts.enable_combined_class()
+cadence.enable_latest()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO,
@@ -126,6 +128,10 @@ def warm_page_caches():
     poller below runs in the process that did that.
     """
     import weekly_reports
+
+    # The view visitors open on. This thread has no request, so it would otherwise warm
+    # the Friday-only one. weekly_reports pins itself to the Friday reports regardless.
+    cadence.set_current(cadence.LATEST)
     from pages.analytics.crowd import warm_caches as warm_crowd_caches
     from pages.analytics.crowd import warm_private_caches as warm_crowd_private_caches
     from pages.analytics.divergence import warm_caches as warm_divergence_caches

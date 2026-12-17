@@ -47,6 +47,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from html import escape
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -348,6 +349,9 @@ class EmptyBoard(RuntimeError):
     """The matrix had nothing for this week, so there is no board to send."""
 
 
+# The Friday reports whoever asks: the admin button sends from a request, and a request
+# reads the latest report by default (see report_view).
+@cadence.use_cadence(cadence.WEEKLY)
 def current_edition(model=None):
     """This week's edition: every asset class, in the page's default order, with
     the model and colours the page opens on. Raises EmptyBoard rather than

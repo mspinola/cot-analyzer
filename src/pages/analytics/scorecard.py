@@ -53,8 +53,8 @@ carries only this render's facts (the week, the basis, the model, what was not
 readable), which is what the exported PNG needs and what changes week to week.
 """
 
-import functools
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -126,7 +126,7 @@ DEFAULT_COLUMNS = 2
 UNIFORM_LOOKBACK = "52"
 
 
-@functools.lru_cache(maxsize=256)
+@cadence.cadence_cached(256)
 def _market_frame(asset, basis, newest_date):
     """One market's uniform-window readings, or None.
 
@@ -164,7 +164,7 @@ def _clean(value):
     return None if value is None or value != value else float(value)
 
 
-@functools.lru_cache(maxsize=512)
+@cadence.cadence_cached(512)
 def _setup_age(asset, model_key, newest_date, target_date):
     """How many consecutive weeks the chip's story has held, or 0.
 

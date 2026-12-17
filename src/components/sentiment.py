@@ -208,9 +208,9 @@ is context, not signal.
 current readings are subscriber-only, so the NAAIM line ends months before the other
 two. The caption names each series' last date.
 """
-import functools
 from dataclasses import dataclass, field
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.indicators as indicators
 import cotmetrics.utils as utils
@@ -1390,7 +1390,7 @@ def _stamp():
     return tuple(stamp)
 
 
-@functools.lru_cache(maxsize=4)
+@cadence.cadence_cached(4)
 def _cached(stamp, years):
     return build_read(lookback_years=years)
 

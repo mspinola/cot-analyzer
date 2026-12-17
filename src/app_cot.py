@@ -3,6 +3,7 @@ import queue
 import secrets
 import threading
 
+import cotmetrics.cadence as cadence
 import cotmetrics.contracts as contracts
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -16,6 +17,7 @@ from flask import request
 from flask_compress import Compress
 
 import release_week
+import report_view
 import routing
 import timeline_site
 import visitors
@@ -34,6 +36,7 @@ utils.launch_logger.warning("Launch app_cot")
 # the indexer, which is when the class is added.
 contracts.set_default_contracts(contracts.EMINI)
 contracts.enable_combined_class()
+cadence.enable_latest()
 
 app = Dash(
     __name__,
@@ -202,6 +205,10 @@ def _interpolate_index_with_page_title(**kwargs):
 
 
 app.interpolate_index = _interpolate_index_with_page_title
+
+
+# Before any handler that might read the index.
+report_view.install(app.server)
 
 
 @app.server.before_request
@@ -771,31 +778,29 @@ def _nav_submenu(label, pages):
 
 navbar = dbc.Navbar(
     (
-        dbc.NavbarBrand(
+        html.Div([
+            dbc.NavbarBrand("COT Analyzer", href="/", className="navbar-title"),
+            # The release line, and which reports the page is built on, side by side so
+            # the choice costs the header no height and is in reach on a phone, where
+            # the menus are folded away. Outside the brand link, or a click on the menu
+            # would also go home.
             html.Div([
-                html.P("COT Analyzer",
-                    style={
-                        'color': vc.BRIGHTER_TEXT_COLOR,
-                        'margin': 0,
-                        'fontSize': '1.5rem'
-                    }
+                html.Span(id='navbar_timestamp_text'),
+                dbc.DropdownMenu(
+                    [dbc.DropdownMenuItem(item, id=f"report_view_{view}", n_clicks=0)
+                     for view, item, _short in report_view.CHOICES],
+                    id="report_view_menu",
+                    label=report_view.CHOICES[0][2],
+                    size="sm",
+                    className="report-view-menu",
                 ),
-                html.P(id='navbar_timestamp_text',
-                    style={
-                        'fontSize': '0.75rem',
-                        'margin': 0,
-                        'color': vc.TEXT_COLOR
-                    }
-                ),
-                dcc.Interval(
-                    id='navbar_update_interval',
-                    interval=5 * 60 * 1000,  # 5 minutes in msec
-                    n_intervals=0
-                ),
-            ]),
-            href="/",
-            className="ms-3 text-decoration-none"
-        ),
+            ], className="navbar-release"),
+            dcc.Interval(
+                id='navbar_update_interval',
+                interval=5 * 60 * 1000,  # 5 minutes in msec
+                n_intervals=0
+            ),
+        ], className="ms-3"),
 
         dbc.NavbarToggler(id="navbar-toggler", n_clicks=0),
 
@@ -1064,6 +1069,17 @@ app.clientside_callback(
     Output({'type': 'nav_dropdown_item', 'href': dash.ALL}, 'active'),
     Input('url', 'pathname'),
 )
+
+app.clientside_callback(
+    report_view.MENU_JS,
+    Output("report_view_menu", "label"),
+    Output("report_view_latest", "active"),
+    Output("report_view_weekly", "active"),
+    Input("report_view_latest", "n_clicks"),
+    Input("report_view_weekly", "n_clicks"),
+    Input("url", "pathname"),
+)
+
 
 @app.callback(
     Output("navbar_timestamp_text", "children"),

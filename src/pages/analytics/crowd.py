@@ -44,8 +44,8 @@ caption names it. It no longer follows `global_model_store` either: a model pick
 another page would otherwise redraw this one with no control here to show or undo it.
 """
 
-import functools
 
+import cotmetrics.cadence as cadence
 import cotmetrics.constants as const
 import cotmetrics.models as models
 import cotmetrics.utils as utils
@@ -120,7 +120,7 @@ ORDER_LABELS = {
 FULL_HISTORY_MIN_WEEKS = tape_context.FULL_HISTORY_MIN_WEEKS
 
 
-@functools.lru_cache(maxsize=256)
+@cadence.cadence_cached(256)
 def _market_indices(asset, basis, newest_date):
     """One market's four window-index series, plus the change and path columns.
 

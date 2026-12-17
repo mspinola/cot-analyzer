@@ -38,6 +38,7 @@ import re
 import threading
 from datetime import datetime
 
+import cotmetrics.cadence as cadence
 import cotmetrics.utils as utils
 import pandas as pd
 from cotmetrics.indexer import get_indexer
@@ -53,6 +54,7 @@ WEEKS_PUBLISHED = 104
 WEEK_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 
+@cadence.use_cadence(cadence.WEEKLY)
 def published_weeks(limit=WEEKS_PUBLISHED):
     """The publishable weeks, newest first. Empty when the store is."""
     try:
@@ -140,6 +142,7 @@ def _shell(title, description, canonical, body):
 </html>"""
 
 
+@cadence.use_cadence(cadence.WEEKLY)
 def report_page(week):
     """One release as a full HTML document, or None when the week is not
     published (wrong shape, outside the window, or not in the store)."""

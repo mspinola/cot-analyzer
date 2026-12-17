@@ -1,10 +1,11 @@
 """Which report week the site is on, now that the CFTC publishes two a week.
 
 From 2026-12-16 the store takes a Monday snapshot on Wednesdays and a Wednesday
-snapshot on Fridays. cotdata's default read keeps the weekly series to the Friday
-release (cotdata ADR-0004), so every index, board and email is built on that series,
-while ``status.json`` names whichever report landed last. The two dates agree from
-Friday to Wednesday and differ from Wednesday to Friday.
+snapshot on Fridays. The weekly series keeps to the Friday release (cotdata ADR-0004),
+and the weekly email and the Friday-reports view (`report_view`) are built on it, while
+``status.json`` names whichever report landed last. The two dates agree from Friday to
+Wednesday and differ from Wednesday to Friday. The default view follows the newest
+report, so there the two always agree.
 
 Anything that means "a new week exists" must therefore ask the index, not the store.
 The weekly email used the store's date, which would have mailed last week's board a
