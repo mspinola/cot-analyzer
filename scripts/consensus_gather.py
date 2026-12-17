@@ -64,7 +64,9 @@ EXCERPT = 1500  # characters of each item's text kept
 #: Paid files on the Mac, relative to the paid-reports folder. A file counts when it was
 #: modified inside the gather window (the week plus LOCAL_SLACK days before it).
 LOCAL_SOURCES = {
-    "42macro_ath": "42Macro/transcripts/ath/*.pdf",   # weekly Around the Horn transcript
+    # 42 Macro's weekly Around the Horn. The slide deck is out by Saturday; the transcript of
+    # the same show is not published until Monday, so a Sunday run has only the deck.
+    "42macro_ath": ("42Macro/decks/ath/*.pdf", "42Macro/transcripts/ath/*.pdf"),
     "42macro_msr": "42Macro/transcripts/msr/*",       # Macro Scouting Report
     "howell": "Howell/*.pdf",                         # CrossBorder Global Liquidity Watch
     # Brent Donnelly's am/FX (Spectra Markets). Matt saves the emailed PDFs straight into

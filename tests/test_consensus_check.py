@@ -283,3 +283,12 @@ def test_local_files_can_sit_beside_the_paid_folder(tmp_path):
     found = gather.local_files(paid, gather.LOCAL_SOURCES["amfx"])
     assert sorted(p.name for p in found) == ["AMFX Top eight 17DEC26.pdf", "a.pdf"]
     assert gather.local_files(tmp_path / "missing", "x/*.pdf") == []
+
+
+def test_around_the_horn_is_read_from_the_deck_and_the_transcript(tmp_path):
+    paid = tmp_path / "trading-stuff"
+    for sub in ("decks", "transcripts"):
+        (paid / "42Macro" / sub / "ath").mkdir(parents=True)
+        (paid / "42Macro" / sub / "ath" / "a.pdf").write_text("x")
+    found = gather.local_files(paid, gather.LOCAL_SOURCES["42macro_ath"])
+    assert sorted(p.parent.parent.name for p in found) == ["decks", "transcripts"]

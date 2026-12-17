@@ -74,8 +74,12 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
 - **Feed items**: read the titles and excerpts; open the two or three posts per voice that
   carry a market call.
 - **Local files** (paths listed): read them with the Read tool (PDFs work). 42 Macro: the
-  latest Around the Horn transcript is the main read (regime, KISS model positioning,
-  what they like and dislike). Howell: the Global Liquidity Watch's liquidity call.
+  latest Around the Horn is the main read (regime, KISS model positioning, what they
+  like and dislike). The slide deck (`decks/ath`) arrives by Saturday and the transcript
+  (`transcripts/ath`) of the same show only on Monday, so on a Sunday the newest show is
+  the deck and any transcript listed is last week's show: score from the newest show,
+  and use the older transcript only for context. A deck is the slides, not the spoken
+  commentary, so take positions and regime calls from it and do not invent the talk. Howell: the Global Liquidity Watch's liquidity call.
 - **Browser to-dos** (Claude in Chrome; Matt is signed in to audioscrape and X):
   - *CNBC Fast Money first* (Matt's priority): audioscrape.com/podcast/cnbcs-fast-money,
     every episode in the week; click into each, get_page_text; final trades are at the
