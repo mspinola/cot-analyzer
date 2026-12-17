@@ -1,0 +1,70 @@
+# The consensus stories: one entry per narrative the weekly snapshot has tracked.
+#
+# A week's file lists its stories under `stories` (docs/consensus-publishing.md); the year
+# page (src/consensus_timeline.py) joins them week to week by `id` alone. So the id must
+# stay the same for as long as the story is the same story, whatever this week's headline
+# calls it. Before coining a new id, read this list: if the crowd is telling an old story
+# in new words, reuse its id and give the week its own `title`.
+#
+#   id     lower-case slug, never changed once a week has used it
+#   title  the usual name (a week may word its own)
+#   theme  the lane it is drawn in: one of consensus_timeline.THEME_ORDER
+#   about  what belongs under this id, and what does not
+#
+# A new story is added here in the same pull request as the first week that uses it.
+# A story that turns around is a new story with a new id (a "hawkish Fed" that becomes
+# "the Fed is done" is two bars, not one).
+
+[[story]]
+id = "ai-unwind"
+title = "AI unwind"
+theme = "AI and tech"
+about = "The AI and semiconductor selloff: Nvidia falling, AI capex doubted, AI debt. Not the bull case for AI."
+
+[[story]]
+id = "stocks-selloff"
+title = "A flat year turning red"
+theme = "Stocks and sectors"
+about = "The broad market breaking down: lost support, lower index targets, a year turning negative."
+
+[[story]]
+id = "bitcoin-washout"
+title = "Bitcoin washout"
+theme = "Crypto"
+about = "Bitcoin and crypto falling hard, argued as capitulation or as broken."
+
+[[story]]
+id = "gold-for-later"
+title = "Own gold for later"
+theme = "Gold and commodities"
+about = "Gold (and silver) owned as the hard asset despite pressure from rates."
+
+[[story]]
+id = "hawkish-fed"
+title = "Hawkish Fed"
+theme = "Fed and rates"
+about = "The Fed hiking or expected to hike; includes the 'policy mistake' view."
+
+[[story]]
+id = "strong-dollar"
+title = "Strong dollar"
+theme = "Dollar and FX"
+about = "The dollar rallying, as a haven or as a headwind for risk assets."
+
+[[story]]
+id = "defensive-rotation"
+title = "Hide in defensives"
+theme = "Stocks and sectors"
+about = "Rotation into staples, health care and utilities."
+
+[[story]]
+id = "cyber-growth-sleeve"
+title = "Cyber as the growth sleeve"
+theme = "AI and tech"
+about = "Cybersecurity as the growth area that holds up in a slowdown."
+
+[[story]]
+id = "credit-stress"
+title = "Weakest credit cracks"
+theme = "Credit"
+about = "Stress in high yield, CCC debt, private credit or banks' loan books."

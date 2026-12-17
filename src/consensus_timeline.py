@@ -21,6 +21,13 @@ was telling it each week.
 
 Everything here is computed from the files; nothing is stored between runs, so changing
 a constant redraws the whole year.
+
+**The pages.** `timeline.html` is the newest year and `timeline-YYYY.html` each older
+one; `consensus_page.write_site` writes them beside the weekly pages, which link here
+from their snapshot row. The x axis is the calendar year in Sunday slots, so a week the
+job missed is an absent week, not a shorter axis; a file dated mid-week (the first one,
+2026-12-16) sits in the slot of the Sunday before it. Runs are found across year ends and
+then clipped to the year drawn.
 """
 from __future__ import annotations
 
@@ -37,8 +44,9 @@ WINDOW = 4
 MAX_GAP = 1
 
 #: Lanes, top to bottom. A theme not listed here is drawn last.
-THEME_ORDER = ("Fed and rates", "Inflation", "Growth and earnings", "AI and tech",
-               "Dollar and FX", "Commodities", "Crypto", "Politics and policy")
+THEME_ORDER = ("Fed and rates", "Inflation", "Growth and recession", "Stocks and sectors",
+               "AI and tech", "Credit", "Dollar and FX", "Gold and commodities", "Crypto",
+               "Politics and policy")
 
 #: The crowd's mood inside the story: is it a reason to buy, a reason to sell, or argued
 #: both ways. Colours match the snapshot's green and red; amber is the contested middle.
@@ -83,20 +91,47 @@ def _qualifies(present):
                for i in range(len(present) - MIN_WEEKS + 1))
 
 
-def build(docs):
-    """The year's stories from its weekly docs (oldest first).
+def slot_of(week):
+    """The Sunday on or before a file's date: the slot the week is drawn in."""
+    d = date.fromisoformat(week)
+    return d - timedelta(days=(d.weekday() + 1) % 7)
 
-    Returns (weeks, kept, watching, dropped): the week dates, the stories with a
-    qualifying run, the unqualified stories still alive in the newest week, and the rest.
-    """
-    weeks = [d["week"] for d in docs]
-    seen, meta = defaultdict(dict), {}
-    for i, doc in enumerate(docs):
+
+@dataclass
+class Timeline:
+    slots: list         # every Sunday from the first year's start to the last year's end
+    dates: dict         # slot index -> the file's own date, where a file exists
+    kept: list          # stories with a qualifying run
+    watching: list      # alive at the newest week, two weeks or more, not yet qualified
+    dropped: list       # the rest
+    last: int           # slot index of the newest week
+
+    @property
+    def years(self):
+        """Years that have a week, newest first."""
+        return sorted({date.fromisoformat(w).year for w in self.dates.values()}, reverse=True)
+
+    def label(self, i):
+        return _fmt(self.dates.get(i, self.slots[i]))
+
+
+def build(docs):
+    """The stories of every week on file. `docs` are the weekly files in any order."""
+    docs = sorted(docs, key=lambda d: d["week"])
+    first, end = slot_of(docs[0]["week"]), slot_of(docs[-1]["week"])
+    start = min(first, date.fromisoformat(week_dates(date.fromisoformat(docs[0]["week"]).year)[0]))
+    stop = date.fromisoformat(week_dates(end.year)[-1])
+    slots = [(start + timedelta(days=7 * k)).isoformat()
+             for k in range((stop - start).days // 7 + 1)]
+    seen, meta, dates = defaultdict(dict), {}, {}
+    for doc in docs:
+        i = (slot_of(doc["week"]) - start).days // 7
+        dates[i] = doc["week"]
         for s in doc.get("stories", []):
             seen[s["id"]][i] = s["voices"] / s["of"] if s.get("of") else 0.0
             meta[s["id"]] = s        # the newest week's wording wins
     kept, watching, dropped = [], [], []
-    last = len(weeks) - 1
+    last = max(dates)
     for sid, cells in seen.items():
         idx, runs, cur = sorted(cells), [], []
         for i in idx:
@@ -119,7 +154,46 @@ def build(docs):
             watching.append(story)
         else:
             dropped.append(story)
-    return weeks, kept, watching, dropped
+    return Timeline(slots, dates, kept, watching, dropped, last)
+
+
+def year_view(tl, year):
+    """The timeline clipped to one calendar year, slot indices rebased to its first Sunday.
+
+    Returns (weeks, kept, watching, dropped, now): `weeks` the year's slot labels as dates
+    (a file's own date where there is one), `now` the newest week's index or None when it
+    is not in this year."""
+    idx = [i for i, w in enumerate(tl.slots) if date.fromisoformat(w).year == year]
+    lo, hi = idx[0], idx[-1]
+
+    def clip(stories):
+        out = []
+        for s in stories:
+            runs = []
+            for r in s.runs:
+                cells = {i - lo: v for i, v in r.cells.items() if lo <= i <= hi}
+                if cells:
+                    runs.append(Run(max(r.start, lo) - lo, min(r.end, hi) - lo, cells, r.qualified))
+            if runs:
+                out.append(Story(s.id, s.title, s.emoji, s.theme, s.mood, s.line, runs))
+        return out
+
+    weeks = [tl.dates.get(i, tl.slots[i]) for i in idx]
+    now = tl.last - lo if lo <= tl.last <= hi else None
+    return weeks, clip(tl.kept), clip(tl.watching), clip(tl.dropped), now
+
+
+def running(tl):
+    """Stories told in the last `WINDOW` weeks that have no qualifying run yet, most
+    recently and most widely told first: (story, weeks seen in the window, latest share)."""
+    lo = tl.last - WINDOW + 1
+    out = []
+    for s in tl.watching + tl.dropped:
+        cells = {i: v for r in s.runs for i, v in r.cells.items() if i >= lo}
+        if cells:
+            out.append((s, len(cells), max(cells), cells[max(cells)]))
+    out.sort(key=lambda t: (-t[2], -t[1], -t[3]))
+    return [(s, n, share) for s, n, _i, share in out]
 
 
 # --- drawing -----------------------------------------------------------------------------
@@ -225,7 +299,7 @@ def _wrap(text, width=12):
     return lines[:2]
 
 
-def chart(weeks, kept, watching, dropped):
+def chart(weeks, kept, watching, dropped, now=None):
     """The timeline as one inline SVG."""
     n = len(weeks)
     cw = (W - LEFT - RIGHT) / n
@@ -233,7 +307,7 @@ def chart(weeks, kept, watching, dropped):
     def x_of(i):
         return LEFT + i * cw
 
-    top_share = max((v for s in kept for r in s.runs for v in r.cells.values()), default=1)
+    top_share = max((v for s in kept for r in s.runs for v in r.cells.values()), default=1) or 1
     months = []                                   # (label, first index, last index)
     for i, wk in enumerate(weeks):
         m = _d(wk).strftime("%b")
@@ -309,9 +383,9 @@ def chart(weeks, kept, watching, dropped):
 
     grid = "".join(f'<line x1="{x_of(a):.1f}" x2="{x_of(a):.1f}" y1="{head}" y2="{height}" '
                    f'class="grid"/>' for _m, a, _b in months)
-    now_x = x_of(n - 1) + cw / 2
+    now_x = x_of(now if now is not None else 0) + cw / 2
     now = (f'<line x1="{now_x:.1f}" x2="{now_x:.1f}" y1="{lanes_top - 8}" y2="{height}" '
-           f'class="now"/>')
+           f'class="now"><title>Newest week</title></line>') if now is not None else ""
     return (f'<svg viewBox="0 0 {W} {height}" role="img" class="tl" '
             f'aria-label="Timeline of the year\'s persisting consensus stories">'
             f'{grid}{"".join(out)}{"".join(body)}{now}</svg>')
@@ -363,7 +437,118 @@ CSS = """
 td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sample { border: 1px dashed #d9a441; color: #d9a441; border-radius: 6px; padding: 8px 12px;
   font-size: 0.85rem; margin: 0 0 12px; }
+.years { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 0.85rem;
+  margin: 0 0 12px; }
+.years a { color: var(--ticker); text-decoration: none; }
+.years a:hover { text-decoration: underline; }
+.years b { color: var(--ink); }
+.years .sp { color: var(--muted); }
+.seen { white-space: nowrap; }
+.seen i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px;
+  background: var(--line); }
+.seen i.on { background: var(--ink-2); }
 """
+
+
+
+def running_table(tl):
+    """The stories of the last few weeks that are not on the timeline yet."""
+    rows = []
+    lo = tl.last - WINDOW + 1
+    for s, n, share in running(tl):
+        colour, mood = MOODS.get(s.mood, MOODS["mixed"])
+        on = {i for r in s.runs for i in r.cells}
+        boxes = "".join(f'<i class="{"on" if i in on else ""}"></i>'
+                        for i in range(lo, tl.last + 1))
+        need = MIN_WEEKS - n
+        status = ("On watch" if any(w.id == s.id for w in tl.watching)
+                  else "New this week" if n == 1 and tl.last in on else "Fading")
+        if need > 0 and tl.last in on:
+            status += f", {need} more week{'s' if need > 1 else ''} to stick"
+        rows.append(
+            f'<tr><td class="k">{_e(_label(s))}</td><td>{_e(s.theme)}</td>'
+            f'<td style="color:{colour}">{mood}</td>'
+            f'<td class="seen" title="{n} of the last {WINDOW} weeks">{boxes}</td>'
+            f'<td class="num">{round(100 * share)}%</td><td>{_e(status)}</td>'
+            f'<td>{_e(s.line)}</td></tr>')
+    if not rows:
+        return ""
+    head = "".join(f"<th>{h}</th>" for h in
+                   ("Story", "Theme", "Crowd mood", f"Last {WINDOW} weeks", "Share of voices",
+                    "Status", "In a line"))
+    return (f'<div class="tw"><table><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+
+def page_name(year, years):
+    """The year's file on the site: timeline.html for the newest, timeline-<year>.html else."""
+    return "timeline.html" if year == years[0] else f"timeline-{year}.html"
+
+
+def _card(title, body, sub=None):
+    sub = f'<p class="lede">{_e(sub)}</p>' if sub else ""
+    return f'<section class="card"><h2>{_e(title)}</h2>{sub}{body}</section>'
+
+
+def render(tl, year, nav="", base_css="", banner=""):
+    """One year's page. `nav` is the monitors row and `base_css` the site's stylesheet
+    (the caller's, so this module needs neither the snapshot page nor its imports)."""
+    weeks, kept, watching, dropped, now = year_view(tl, year)
+    years = tl.years
+    newest = year == years[0]
+    fresh = {s.id for s, _n, _share in running(tl)} if newest else set()
+    gone = [s for s in dropped if s.id not in fresh]
+    n_weeks = sum(1 for w in tl.dates.values() if date.fromisoformat(w).year == year)
+
+    links = ['<a href="./">&larr; This week\'s snapshot</a>']
+    if len(years) > 1:
+        links.append('<span class="sp">Year</span>' + " ".join(
+            f"<b>{y}</b>" if y == year else f'<a href="{page_name(y, years)}">{y}</a>'
+            for y in years))
+    parts = [nav,
+             '<header class="top"><div><div class="eyebrow">Consensus · the stories that '
+             f'lasted</div><h1><span class="tk">{year}</span> the year in consensus stories</h1>'
+             f'</div><div class="asof"><b>{n_weeks}</b> week{"s" if n_weeks != 1 else ""} on '
+             f'file<br>through {_e(_fmt(max(w for w in tl.dates.values() if w[:4] == str(year))))}'
+             '</div></header>',
+             f'<div class="years">{"".join(links)}</div>', banner]
+
+    rule = (f"A story is drawn once it has been told in {MIN_WEEKS} of {WINDOW} consecutive "
+            f"weeks; a single quiet week does not end it.")
+    if kept or watching:
+        count = (f" {len(kept)} stor{'y' if len(kept) == 1 else 'ies'} made it"
+                 + (f"; {len(gone)} came and went." if gone else "."))
+        parts.append(_card("Stories that stuck",
+                           f'<div class="tlw">{chart(weeks, kept, watching, gone, now)}</div>'
+                           + legend(), sub=rule + count))
+    else:
+        left = MIN_WEEKS - n_weeks
+        wait = (f"With {n_weeks} week{'s' if n_weeks != 1 else ''} on file, the first bars "
+                f"can appear after {left} more." if left > 0 else
+                "No story has lasted that long yet.")
+        parts.append(_card("Stories that stuck",
+                           f'<p class="note">{_e(wait)} The stories below are the ones in '
+                           'the running.</p>', sub=rule))
+    if newest and running_table(tl):
+        parts.append(_card("In the running", running_table(tl),
+                           sub=f"Told in the last {WINDOW} weeks, not on the timeline yet. "
+                               "Each box is a week, newest on the right."))
+    if kept:
+        parts.append(_card("The stories, in order", table(weeks, kept)))
+    if gone:
+        names = ", ".join(sorted(s.title for s in gone))
+        parts.append(_card("Details", f'<details class="fold"><summary>The {len(gone)} '
+                           f'stor{"y" if len(gone) == 1 else "ies"} that did not stick'
+                           f'</summary><p class="note">{_e(names)}</p></details>'))
+    parts.append('<footer><p>Stories are named and counted by Claude from the week\'s '
+                 'sources: the share is how many of the voices read that week told the '
+                 'story. This page describes what others think; it is not advice.</p></footer>')
+    title = f"The year in consensus stories, {year}"
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>{_e(title)}</title><meta name="description" content="{_e(rule)}">'
+            f'<style>{base_css}{CSS}</style></head>'
+            f'<body><main>{"".join(parts)}</main></body></html>')
 
 
 def week_dates(year):

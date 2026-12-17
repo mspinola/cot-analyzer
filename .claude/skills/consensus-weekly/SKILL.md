@@ -161,6 +161,21 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
   reacting); its `intro` says what changed since last week.
+- `stories`: the week's narratives for the year page (timeline.html), which draws a story
+  once it has been told in 3 of 4 consecutive weeks. Up to ten, the `drivers` first, each
+  `{id, title, emoji, theme, mood, voices, of, line}`:
+  - **`id` is what joins the weeks, so reuse before you coin.** Read
+    `config/consensus_stories.toml` and last week's `stories` first. Same story in new
+    words: same `id`, this week's `title`. A story that turned around (hawkish Fed to
+    "the Fed is done") is a new id. A genuinely new story: add it to the TOML (id, title,
+    theme, about) in this PR.
+  - `voices` / `of`: count as you read. Tick each story a voice told in your per-voice
+    notes; `of` is the voices read this week (Read or Partial in the coverage table),
+    `voices` how many of them told it. Leave out anything under three voices.
+  - `mood`: `greed` (told as a reason to buy), `fear` (a reason to sell or hide), `mixed`
+    (argued both ways). `theme` must be the story list's. `line`: one sentence, how the
+    crowd tells it this week.
+  - Stories that were here last week and are gone need no entry: absence is the data.
 - `beside`: the reads that are NOT in the score, shown beside the headline (Matt's call,
   Dec 16: beside it, never inside it). `{intro, tiles: [{name, read, note}], note}`. The
   page adds the first tile itself (media and commentary on US equities, from the stance
@@ -202,7 +217,8 @@ Fix every error. Fix warnings where they point at a real slip; list the rest in 
 
 ## 7. Pull request
 
-Commit only `consensus/$WEEK.json` ("Consensus: week ending <Mon D>"), push
+Commit only `consensus/$WEEK.json` (and `config/consensus_stories.toml` when the week
+adds a story; name the new ids in the PR) ("Consensus: week ending <Mon D>"), push
 `consensus/week-$WEEK`, and open a PR to main (GitHub MCP `create_pull_request`, or `gh`).
 Body: the bottom line, the scoreboard's consensus calls in a short list, coverage
 (N of 44), what could not be read and why, the checker's remaining warnings, and

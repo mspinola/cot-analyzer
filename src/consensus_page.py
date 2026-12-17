@@ -36,6 +36,7 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
+import consensus_timeline
 from components import sentiment_static as ss
 
 #: Where the weekly files live. CONSENSUS_DIR overrides it (tests, a hand preview).
@@ -418,6 +419,7 @@ def _week_nav(week, all_weeks):
                        for w in all_weeks)
     return ('<div class="weeks"><label for="week">Snapshot</label>'
             f'<select id="week" onchange="location.href=this.value">{opts}</select>'
+            f'<a class="yr" href="timeline.html">The year in stories &rarr;</a>'
             f'<noscript><p>{links}</p></noscript></div>')
 
 
@@ -564,6 +566,15 @@ def write_site(out_dir):
         path = out_dir / file_name(week, all_weeks)
         path.write_text(render(load(week), all_weeks), encoding="utf-8", newline="")
         written[path.name] = path
+    # The year pages, after the weeks: the stories that lasted (consensus_timeline).
+    if all_weeks:
+        tl = consensus_timeline.build([load(w) for w in all_weeks])
+        for year in tl.years:
+            path = out_dir / consensus_timeline.page_name(year, tl.years)
+            path.write_text(consensus_timeline.render(
+                tl, year, nav=ss.site_nav(SITE_NAME), base_css=ss.base_css() + CSS),
+                encoding="utf-8", newline="")
+            written[path.name] = path
     return written
 
 
@@ -607,6 +618,8 @@ div.weeks select {{ background: var(--surface); color: var(--ink); border: 1px s
 div.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
 div.weeks noscript p {{ margin: 0; }}
 div.weeks a {{ color: var(--ink-2); }}
+div.weeks a.yr {{ color: var(--ticker); text-decoration: none; margin-left: 10px; white-space: nowrap; }}
+div.weeks a.yr:hover {{ text-decoration: underline; }}
 /* Agreement: one stacked bar per asset. */
 .agree .ar {{ display: grid; grid-template-columns: 120px 1fr 150px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
 .agree .an {{ color: var(--ink); }}

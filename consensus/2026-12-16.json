@@ -2467,5 +2467,97 @@
   "Wall Street Journal": "https://www.wsj.com/finance",
   "Wolf Street": "https://wolfstreet.com/",
   "Yahoo Finance": "https://www.youtube.com/@YahooFinance"
- }
+ },
+ "stories": [
+  {
+   "id": "ai-unwind",
+   "title": "AI unwind",
+   "emoji": "🤖",
+   "theme": "AI and tech",
+   "mood": "fear",
+   "voices": 19,
+   "of": 40,
+   "line": "The selloff in Nvidia and the semis is not finished; Oracle is watched as the AI credit gauge"
+  },
+  {
+   "id": "stocks-selloff",
+   "title": "A flat year turning red",
+   "emoji": "📉",
+   "theme": "Stocks and sectors",
+   "mood": "fear",
+   "voices": 19,
+   "of": 40,
+   "line": "The S&P lost its Nov 20 low and the indexes are slipping negative for 2026; lower targets in play"
+  },
+  {
+   "id": "bitcoin-washout",
+   "title": "Bitcoin washout",
+   "emoji": "🪙",
+   "theme": "Crypto",
+   "mood": "mixed",
+   "voices": 13,
+   "of": 40,
+   "line": "Capitulation or more to come: the bulls are buying the panic, the bears call it broken"
+  },
+  {
+   "id": "gold-for-later",
+   "title": "Own gold for later",
+   "emoji": "🥇",
+   "theme": "Gold and commodities",
+   "mood": "greed",
+   "voices": 11,
+   "of": 40,
+   "line": "Hurt by rates now, owned as the hard asset for when the Fed turns"
+  },
+  {
+   "id": "hawkish-fed",
+   "title": "Hawkish Fed",
+   "emoji": "🦅",
+   "theme": "Fed and rates",
+   "mood": "fear",
+   "voices": 10,
+   "of": 40,
+   "line": "More hikes are coming and many call it a policy mistake"
+  },
+  {
+   "id": "strong-dollar",
+   "title": "Strong dollar",
+   "emoji": "💵",
+   "theme": "Dollar and FX",
+   "mood": "fear",
+   "voices": 8,
+   "of": 40,
+   "line": "Up eight weeks on the Fed; the crowd hides in it and blames it for weak risk assets"
+  },
+  {
+   "id": "defensive-rotation",
+   "title": "Hide in defensives",
+   "emoji": "🛡️",
+   "theme": "Stocks and sectors",
+   "mood": "fear",
+   "voices": 7,
+   "of": 40,
+   "line": "Staples, health care and utilities lead; a few call them overbought"
+  },
+  {
+   "id": "cyber-growth-sleeve",
+   "title": "Cyber as the growth sleeve",
+   "emoji": "🔐",
+   "theme": "AI and tech",
+   "mood": "greed",
+   "voices": 4,
+   "of": 40,
+   "line": "Security spending is seen holding up in a slowdown"
+  },
+  {
+   "id": "credit-stress",
+   "title": "Weakest credit cracks",
+   "emoji": "🧨",
+   "theme": "Credit",
+   "mood": "fear",
+   "voices": 3,
+   "of": 40,
+   "line": "Investment grade is calm while the lowest-rated debt blows out"
+  }
+ ]
 }

@@ -43,7 +43,8 @@ Details tables ready to fold into the week's file.
    its `consensus/` folder and publishes them; no `git pull` is needed (it falls back to
    the checkout's files if the fetch fails, and `--local` renders the checkout's on
    purpose). Run `scripts/publish_consensus.sh` by hand to skip the wait.
-3. The site: `index.html` is the newest week, `week-<date>.html` each older one, and a
+3. The site: `index.html` is the newest week, `week-<date>.html` each older one,
+   `timeline.html` the year page (below), and a
    "Week 51 – Dec 16, 2026" dropdown on every page (the ISO week number of each snapshot's date) reaches all
    of them. Every run publishes every week (the publisher force-pushes exactly the files
    it is given), and old week files are never deleted, so the history keeps itself.
@@ -84,6 +85,8 @@ flowchart LR
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
   reading order, the scoring rubric, the file's sections, the PR.
+- `config/consensus_stories.toml`: the story ids in use, so a week reuses an id instead
+  of renaming last week's story (the year page joins weeks by id).
 - `scripts/consensus_check.py`: the gate before the PR (and in CI through
   `tests/test_consensus_check.py`): schema, stance range, camps, table widths, no HTML or private links, and **no scoreboard cell whose
   words contradict its camp's average score**.
@@ -132,6 +135,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `catalysts` | list of text | next week's catalysts |
 | `details` | list of tables with `title` | folded supporting tables |
 | `source_links` | `{source: url}` | links the names in the computed "Every score, by source" fold, first under Details |
+| `stories` | list of `{id, title, emoji?, theme, mood, voices, of, line?}` | not on the weekly page: the year page, below |
 | `coverage` | table, optional `note` | which voices were read |
 | `sources` | list of `{label, url?}` | footer |
 
@@ -154,6 +158,48 @@ label in bold.
 `group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,
 `TV and podcasts`, `Retail social` (that is the display order; any other camp name
 is drawn last).
+
+## The year page: the stories that lasted
+
+`timeline.html` (and `timeline-YYYY.html` for each older year) shows a year of consensus
+stories at a glance. Every weekly page links to it from its snapshot row ("The year in
+stories"), and it links back. `src/consensus_timeline.py` renders it from the `stories`
+lists of every week on file; nothing is stored between runs.
+
+```mermaid
+flowchart LR
+  W1[week 1 stories] --> J
+  W2[week 2 stories] --> J
+  W3[week 3 stories] --> J
+  R[config/consensus_stories.toml<br/>the ids in use] -. checker: reuse ids .-> W3
+  J[join by story id] --> P{told in 3 of 4<br/>consecutive weeks?}
+  P -->|yes| B[a bar on the timeline]
+  P -->|two weeks running, newest week| O[dashed: on watch]
+  P -->|no| D[a grey dot: did not stick]
+```
+
+**A week's `stories`**: the handful of narratives the crowd was telling that week, the
+drivers first. Up to ten, each told by at least three voices.
+
+| Field | Example | What it does |
+|---|---|---|
+| `id` | `hawkish-fed` | joins this week to the others. From `config/consensus_stories.toml`; reuse the id while it is the same story, whatever this week calls it |
+| `title`, `emoji` | `Hawkish Fed`, 🦅 | the bar's label; the newest week's wording is shown |
+| `theme` | `Fed and rates` | the lane; must match the story list (`consensus_timeline.THEME_ORDER` has the lanes) |
+| `mood` | `fear` | the colour: `greed` (a reason to buy), `fear` (a reason to sell or hide), `mixed` (argued both ways) |
+| `voices`, `of` | `12`, `40` | how many of the voices read that week told the story; the bar's shading |
+| `line` | one sentence | the table under the chart |
+
+**The rule** (`MIN_WEEKS`, `WINDOW`, `MAX_GAP` in the module): a story is drawn once it
+has been told in 3 of 4 consecutive weeks. One quiet week inside a run is bridged; two
+end it, and a later return is a second bar on the same row. A story told two weeks
+running at the newest week is dashed, "on watch". Everything else is a grey dot in the
+"Did not stick" row. The "In the running" table lists what the last four weeks hold that
+is not a bar yet.
+
+The axis is the calendar year in Sunday slots, so a week the job missed is simply an
+absent week. Until three weeks are on file there are no bars, and the page says when the
+first can appear.
 
 ## Previewing a week by hand
 

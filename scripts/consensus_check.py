@@ -18,6 +18,9 @@ Errors (exit 1)
 - a scoreboard agreement level (High / Medium / Low) that is not the one the stance rows
   give, on an asset with five or more sources
 - malformed `beside` tiles or `source_links`
+- a `stories` entry without id/title/theme/mood/voices/of, an id that is not a slug or is
+  listed twice, a theme or mood the year page does not know, `voices` outside 1..`of`,
+  an id that is not in config/consensus_stories.toml, or a theme that differs from it
 - the page does not render
 
 Warnings
@@ -27,6 +30,7 @@ Warnings
 - a consensus call on the opposite side of the agreement chart's majority
 - a scored asset with no scoreboard row, High or Medium agreement written on fewer than
   five sources, a week with no `beside` tiles
+- no `stories` at all, more than ten, or a story told by fewer than three voices
 - a week that is not a Sunday (weeks before 2026-12-20 ended on Wednesday), an empty camp, fewer than 30 sources scored
 
 Usage, from the repo root:
@@ -49,6 +53,9 @@ except ModuleNotFoundError:  # Python 3.10 (CI's oldest): pytest's own dependenc
 
 REPO = Path(__file__).resolve().parent.parent
 SOURCES = REPO / "config" / "consensus_sources.toml"
+STORIES = REPO / "config" / "consensus_stories.toml"
+SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+MAX_STORIES, MIN_STORY_VOICES = 10, 3
 CAMPS = ("Mainstream media", "Newsletters", "YouTube", "TV and podcasts", "Retail social")
 HTML_RE = re.compile(r"<\s*/?\s*[a-zA-Z][^>]*>")
 MIN_SOURCES = 30
@@ -99,7 +106,57 @@ def registry() -> dict[str, dict]:
     return {v["name"]: v for v in tomllib.loads(SOURCES.read_text(encoding="utf-8"))["voice"]}
 
 
-def check(path: Path, voices: dict | None = None) -> tuple[list[str], list[str]]:
+def story_registry() -> dict[str, dict]:
+    return {v["id"]: v for v in tomllib.loads(STORIES.read_text(encoding="utf-8"))["story"]}
+
+
+def check_stories(doc, known) -> tuple[list[str], list[str]]:
+    """The `stories` list: the year page joins weeks by id, so ids are the strict part."""
+    import consensus_timeline as tl
+    errors, warnings = [], []
+    stories = doc.get("stories")
+    if stories is None:
+        return [], ["no `stories`: the year page will show nothing for this week"]
+    if not isinstance(stories, list):
+        return ["stories must be a list"], []
+    seen = set()
+    for i, s in enumerate(stories):
+        where = f"stories[{i}] ({s.get('id') if isinstance(s, dict) else s!r})"
+        if not isinstance(s, dict) or not all(
+                s.get(k) for k in ("id", "title", "theme", "mood", "voices", "of")):
+            errors.append(f"{where}: needs id, title, theme, mood, voices and of")
+            continue
+        sid = s["id"]
+        if not SLUG_RE.match(str(sid)):
+            errors.append(f"{where}: id must be a lower-case slug like hawkish-fed")
+        if sid in seen:
+            errors.append(f"{where}: listed twice")
+        seen.add(sid)
+        if s["theme"] not in tl.THEME_ORDER:
+            errors.append(f"{where}: theme {s['theme']!r} is not one of "
+                          f"{', '.join(tl.THEME_ORDER)}")
+        if s["mood"] not in tl.MOODS:
+            errors.append(f"{where}: mood {s['mood']!r} is not one of {', '.join(tl.MOODS)}")
+        v, of = s["voices"], s["of"]
+        if not all(isinstance(x, int) and not isinstance(x, bool) for x in (v, of)) \
+                or not 1 <= v <= of:
+            errors.append(f"{where}: voices {v!r} of {of!r} must be integers, 1 to of")
+        elif v < MIN_STORY_VOICES:
+            warnings.append(f"{where}: told by only {v} voices; is it a story yet?")
+        reg = known.get(sid)
+        if reg is None:
+            errors.append(f"{where}: id is not in config/consensus_stories.toml (reuse an "
+                          "existing id if it is the same story, else add it there)")
+        elif reg.get("theme") != s["theme"]:
+            errors.append(f"{where}: theme {s['theme']!r} but the story list says "
+                          f"{reg.get('theme')!r}")
+    if len(stories) > MAX_STORIES:
+        warnings.append(f"{len(stories)} stories; keep the week to {MAX_STORIES} or fewer")
+    return errors, warnings
+
+
+def check(path: Path, voices: dict | None = None,
+          stories: dict | None = None) -> tuple[list[str], list[str]]:
     """(errors, warnings) for one week's file."""
     errors, warnings = [], []
     voices = registry() if voices is None else voices
@@ -231,11 +288,17 @@ def check(path: Path, voices: dict | None = None) -> tuple[list[str], list[str]]
             isinstance(u, str) and u.startswith("https://") for u in links.values())):
         errors.append("source_links must map source names to https URLs")
 
+    e, w = check_stories(doc, story_registry() if stories is None else stories)
+    errors += e
+    warnings += w
+
     # it renders
     if not errors:
         try:
             import consensus_page as cp
             cp.render(doc, [path.stem])
+            import consensus_timeline as tl
+            tl.render(tl.build([doc]), int(path.stem[:4]))
         except Exception as e:  # noqa: BLE001 - any render failure blocks the PR
             errors.append(f"render failed: {type(e).__name__}: {e}")
     return errors, warnings
