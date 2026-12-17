@@ -134,7 +134,7 @@ pinned bar under the title links to each of those sections and to the year page.
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2. Optional `basis: "headlines"` on a row scored from headlines or titles alone: it counts the same and is drawn hollow with a "headlines" tag | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
-| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | the camp columns of the Agreement table (there is no separate scoreboard section): each camp's written call, tinted by that camp's mean score with the count under it. A row with a null asset (Fed policy) is printed as a line under the table. The `Consensus call`, `Agreement` and `Why` columns are still written and checked, but only the camp cells are drawn |
+| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | the camp columns of the Agreement table (there is no separate scoreboard section): each camp's written call, with that camp's mean score and source count under it (no cell colour; Matt, Dec 17). A row with a null asset (Fed policy) is printed as a line under the table. The `Consensus call`, `Agreement` and `Why` columns are still written and checked, but only the camp cells are drawn |
 | `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
 | `numbers` | table | key numbers |
@@ -158,8 +158,8 @@ label in bold.
   by camp.
 - *Every score, by source*: one row per source with each asset's score, so any call on
   the page can be checked.
-- *Scoreboard camp cells* (tinted only from three sources): the mean stance per asset and camp tints each written call,
-  with the score and source count under it (this replaced a separate heatmap, 2026-12-16).
+- *Camp cells of the Agreement table*: the mean stance per asset and camp, printed with
+  the source count under each written call. The cells are not coloured.
 
 `group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,
 `TV and podcasts`, `Retail social` (that is the display order; any other camp name

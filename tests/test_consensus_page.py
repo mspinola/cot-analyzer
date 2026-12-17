@@ -54,11 +54,11 @@ def test_a_clear_majority_is_named_and_thin_assets_go_last():
     assert 'class="thin"' in chart and "few sources" in chart
 
 
-def test_a_camp_cell_is_tinted_only_from_three_sources():
+def test_a_camp_cell_shows_its_score_and_count_without_a_tint():
     sb = {"columns": ["Asset", "Newsletters"], "rows": [["Stocks", "Bearish"], ["Credit", "Bearish"]],
           "row_assets": ["Stocks", "Credit"], "camp_groups": {"Newsletters": "Newsletters"}}
     out = cp._agreement_table(_rows("Stocks", -1, -1, -2) + _rows("Credit", -2, -2), sb)
-    assert out.count("background:rgba") == 1 and "-2.0 · 2 src" in out
+    assert "background:" not in out and "-2.0 · 2 src" in out and "-1.3 · 3 src" in out
 
 
 def test_a_neutral_score_prints_zero_not_plus_zero():

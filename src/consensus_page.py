@@ -21,7 +21,7 @@ them (the ISO week number of each snapshot's date), which navigates with a one-l
 same links in a <noscript> for a reader without script.
 
 What the page computes rather than reads: the agreement chart, the per-source chart and
-the scoreboard's camp tints and counts all come from the file's `stances` rows (one per source and asset,
+the camp scores and counts all come from the file's `stances` rows (one per source and asset,
 scored -2 to +2), so the three cannot disagree with each other. Everything else is prose
 and tables the weekly job wrote, rendered as given. No plotly. It wears the monitors'
 header and colours (`sentiment_static.base_css`, `site_nav`).
@@ -60,9 +60,6 @@ SPLIT_BELOW = 0.55
 #: An asset fewer sources than this spoke to is "thin": greyed and listed last in the
 #: agreement chart, because 100% of two voices is not agreement.
 THIN_SOURCES = 5
-#: A scoreboard camp cell is tinted only from this many sources; one or two voices show
-#: their score but no colour.
-TINT_SOURCES = 3
 
 
 def data_dir():
@@ -228,7 +225,7 @@ def _agreement_table(stances, sb=None):
     bear bar with the majority and the counts, then one cell per camp.
 
     The camp cells come from the week's `scoreboard` block when there is one: its written
-    call for that camp, tinted by the camp's computed mean stance, with the score and the
+    call for that camp, with the camp's computed mean stance and the
     source count under the words. `sb["row_assets"]` names, per written row, the asset in
     `stances` it is about, and `sb["camp_groups"]` maps each camp column's header to the
     `group` it averages. A written row with no asset (Fed policy) is not a table row: it
@@ -265,16 +262,13 @@ def _agreement_table(stances, sb=None):
         for col, group, i in camp_cols:
             cell = cells.get((a["asset"], group))
             text = row[i] if row is not None and i is not None and i < len(row) else ""
-            style, sub = "", ""
+            sub = ""
             if cell:
                 mean, k = cell
-                if mean and k >= TINT_SOURCES:
-                    style = (f' style="background:'
-                             f'{_rgba(POS if mean > 0 else NEG, min(abs(mean) / 2, 1) * 0.6)}"')
                 score = "0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"
                 sub = f"<small>{score} · {k} src</small>"
             shown = _e(text) if text else ("" if cell else '<span class="none">·</span>')
-            tds.append(f'<td class="cc"{style} data-l="{_e(col)}">{shown}{sub}</td>')
+            tds.append(f'<td class="cc" data-l="{_e(col)}">{shown}{sub}</td>')
         body.append(f'<tr{" class=" + chr(34) + "thin" + chr(34) if a["thin"] else ""}>'
                     + "".join(tds) + "</tr>")
     lines = []
@@ -288,9 +282,8 @@ def _agreement_table(stances, sb=None):
               'that spoke to the asset this week. Under 55% on one side there is no '
               'majority, so the label gives the lean instead; assets '
               f'with fewer than {THIN_SOURCES} sources are greyed and listed last. Camp '
-              'cells: the call, tinted by the camp\'s average score (−2 to +2), with the '
-              'score and source count under it. A dot or "No read": no view that could be '
-              f'scored. Cells with fewer than {TINT_SOURCES} sources are left untinted.</p>')
+              'cells: the call, with the camp\'s average score (−2 to +2) and source count '
+              'under it. A dot or "No read": no view that could be scored.</p>')
     note = f'<p class="note">{_e(sb["note"])}</p>' if sb.get("note") else ""
     return (f'<div class="tw"><table class="score"><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>'
@@ -381,12 +374,6 @@ def _scores_fold(stances, links):
             '<div class="tw"><table><thead><tr><th>Source</th><th>Camp</th>'
             '<th>Scores (−2 to +2)</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div></details>')
-
-
-def _rgba(hex_color, alpha):
-    h = hex_color.lstrip("#")
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-    return f"rgba({r},{g},{b},{alpha:.2f})"
 
 
 def _pretty(week):
