@@ -128,10 +128,12 @@ Windows share.
 
 ## Schedule
 
-`server-side/publish-internals.cron`: 20:15 New York time, daily, in root's crontab on
-the VPS. The ETF bars land after the Windows box's 17:30 equities task and the breadth
-series after its two routines (about 18:30 and 19:45); the surveys job's 19:15 would
-publish between the two. An unchanged page pushes nothing. Log:
+`server-side/publish-internals.cron`: 19:00 and 20:15 New York time, daily, in root's
+crontab on the VPS. The ETF bars land after the Windows box's 17:30 equities task and the
+breadth series after its two routines (about 18:30 and 19:45). 19:00 is the normal
+night's publish; 20:15 is the catch-up for a night when the first breadth pull failed and
+the 19:00 page went up with yesterday's breadth. Nothing here waits on Norgate: the 20:55
+futures run is after both. An unchanged page pushes nothing. Log:
 `/var/log/publish_internals.log`.
 
 ## View counting
