@@ -1859,6 +1859,12 @@
      "Optimism at a 12-month low",
      "Retail mood is souring",
      "CNBC, Dec 15"
+    ],
+    [
+     "Spectra Markets 2027 survey (Dec 15–16)",
+     "68% see lower 10-year yields, 71% gold above $4,000, 53% dollar up then down",
+     "Macro traders are tactically long the dollar but bearish on it for 2027",
+     "am/FX, Dec 17"
     ]
    ]
   },
@@ -1901,6 +1907,72 @@
      "+5.7"
     ]
    ]
+  },
+  {
+   "title": "Spectra Markets 2027 survey (Dec 15–16, 592 replies)",
+   "columns": [
+    "Question",
+    "Top answer",
+    "Share",
+    "Also"
+   ],
+   "rows": [
+    [
+     "Fed hikes in 2027",
+     "Two",
+     "42%",
+     "39% say one; 94% expect at least one"
+    ],
+    [
+     "Fed cuts in 2027",
+     "None",
+     "33%",
+     "30% say one; 67% expect at least one"
+    ],
+    [
+     "Dollar in 2027",
+     "Up in Q1, then down",
+     "53%",
+     "20% say down all year; 14% up all year"
+    ],
+    [
+     "Dollar position now",
+     "Close to flat",
+     "44%",
+     "40% long, 16% short"
+    ],
+    [
+     "Best currency of 2027",
+     "Yen",
+     "30%",
+     "Dollar 20%, Swiss franc 14%"
+    ],
+    [
+     "Worst currency of 2027",
+     "US dollar",
+     "21%",
+     "Euro 19%, Australian dollar 16%"
+    ],
+    [
+     "Brent at end-2027 ($83 now)",
+     "$70 to $85",
+     "50%",
+     "31% lower, 19% higher"
+    ],
+    [
+     "Gold at end-2027 ($3,700 now)",
+     "$4,000 to $4,500",
+     "45%",
+     "71% above $4,000; 10% below $3,500"
+    ],
+    [
+     "10-year yield at end-2027 (4.85% now)",
+     "4.4% to 4.6%",
+     "25%",
+     "68% below 4.8%; 20% above 5.0%"
+    ]
+   ],
+   "note": "Brent Donnelly's am/FX reader survey, run on X and in his newsletter and published Dec 17 (paid letter, paraphrased). He calls the bond view one of the strongest he has seen in these surveys, and notes that the yen also topped the survey going into three of the last four years and was the worst major currency each time. Shown beside the consensus, not counted in it."
   },
   {
    "title": "Callout voices: every call and what fading it implies",
@@ -2421,6 +2493,9 @@
    "label": "42 Macro Around the Horn, Dec 12 (paid, paraphrased)"
   },
   {
+   "label": "Spectra Markets am/FX survey, Dec 17 (paid, paraphrased)"
+  },
+  {
    "label": "ApeWisdom (Reddit ticker mentions)",
    "url": "https://apewisdom.io/"
   },
@@ -2446,9 +2521,14 @@
     "name": "Wall Street 2027 targets",
     "read": "Bullish",
     "note": "The Reuters-tracked average S&P target is about 8,590, roughly 25% above the Dec 15 close of 6,893. Strategists are far more bullish than the commentary."
+   },
+   {
+    "name": "Macro traders' 2027 survey (Spectra Markets, Dec 15–16)",
+    "read": "Long bonds and gold; dollar up, then down",
+    "note": "592 replies to Brent Donnelly's am/FX survey, run on X and in his newsletter. 68% see the 10-year yield below 4.8% at the end of 2027 (4.85% now), 71% see gold above $4,000 ($3,700 now) and 53% expect the dollar up in Q1, then down. 94% expect at least one more Fed hike in 2027 and 67% at least one cut. It is a view on next year, not on this week, and it did not ask about stocks."
    }
   ],
-  "note": "Contrarian read: commentary is bearish while survey sentiment is only average and Wall Street is bullish, so the bearishness is loud in commentary, only partly visible in managers' exposure, and absent from the retail survey and from strategists' targets."
+  "note": "Contrarian read: commentary is bearish while survey sentiment is only average and Wall Street is bullish, so the bearishness is loud in commentary, only partly visible in managers' exposure, and absent from the retail survey and from strategists' targets. Macro traders agree with the commentary on the Fed and the dollar for now, but lean the other way for 2027: lower yields and a weaker dollar later."
  },
  "source_links": {
   "42 Macro": "https://42macro.com/",

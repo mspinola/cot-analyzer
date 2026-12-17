@@ -67,6 +67,9 @@ LOCAL_SOURCES = {
     "42macro_ath": "42Macro/transcripts/ath/*.pdf",   # weekly Around the Horn transcript
     "42macro_msr": "42Macro/transcripts/msr/*",       # Macro Scouting Report
     "howell": "Howell/*.pdf",                         # CrossBorder Global Liquidity Watch
+    # Brent Donnelly's am/FX (Spectra Markets). Matt saves the emailed PDFs straight into
+    # ~/Downloads as "AMFX <title> <DDMONYY>.pdf"; an amfx/ folder beside the others works too.
+    "amfx": ("amfx/*.pdf", "../AMFX*.pdf"),
 }
 LOCAL_SLACK = 3
 #: YouTube's channel feed returns only the newest 15 uploads; a busy channel's week can
@@ -224,7 +227,7 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
             out["errors"].append(f"unknown local source {key!r}")
             continue
         lo = start - dt.timedelta(days=LOCAL_SLACK)
-        for p in sorted(paid_dir.glob(pattern)):
+        for p in local_files(paid_dir, pattern):
             m = dt.datetime.fromtimestamp(p.stat().st_mtime, dt.timezone.utc)
             if lo <= m <= end:
                 out["local_files"].append(str(p))
@@ -261,6 +264,19 @@ def voice_markdown(r: dict) -> str:
     for i in r["items"]:
         lines += [f"## {i['date']:%a %b %d %H:%M} UTC · {i['title']}", i["link"], "", i["text"], ""]
     return "\n".join(lines)
+
+
+def local_files(paid_dir: Path, patterns) -> list[Path]:
+    """Files matching one pattern or several, relative to the paid folder. A leading "../"
+    climbs out of it, for reports that are saved beside the folder, not in it."""
+    found = []
+    for pat in ([patterns] if isinstance(patterns, str) else patterns):
+        base = paid_dir
+        while pat.startswith("../"):
+            base, pat = base.parent, pat[3:]
+        if base.is_dir():
+            found += base.glob(pat)
+    return sorted(set(found))
 
 
 # --- surveys, retail, last week ---------------------------------------------------------
