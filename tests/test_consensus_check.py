@@ -223,3 +223,38 @@ def test_malformed_tiles_and_links_are_errors(tmp_path):
 
 def test_every_voice_has_a_public_url():
     assert all(v.get("url", "").startswith("https://") for v in check.registry().values())
+
+
+STORY = {"id": "hawkish-fed", "title": "Hawkish Fed", "theme": "Fed and rates",
+         "mood": "fear", "voices": 12, "of": 40}
+KNOWN = {"hawkish-fed": {"id": "hawkish-fed", "theme": "Fed and rates"}}
+
+
+def test_a_story_must_reuse_a_listed_id_and_its_theme(tmp_path):
+    assert check.check(_week(tmp_path, stories=[STORY]), VOICES, KNOWN)[0] == []
+    new = dict(STORY, id="fed-is-hawkish")
+    moved = dict(STORY, theme="Inflation")
+    errors, _ = check.check(_week(tmp_path, stories=[new, moved]), VOICES, KNOWN)
+    text = " | ".join(errors)
+    assert "not in config/consensus_stories.toml" in text and "the story list says" in text
+
+
+def test_malformed_stories_are_errors_and_thin_ones_warn(tmp_path):
+    bad = [dict(STORY, id="Hawkish Fed"), dict(STORY, mood="angry"), dict(STORY, voices=41),
+           dict(STORY), {"id": "x"}]
+    errors, _ = check.check(_week(tmp_path, stories=bad), VOICES, KNOWN)
+    text = " | ".join(errors)
+    for part in ("lower-case slug", "mood 'angry'", "voices 41", "listed twice", "needs id"):
+        assert part in text
+    _, warnings = check.check(_week(tmp_path, stories=[dict(STORY, voices=2)]), VOICES, KNOWN)
+    assert any("only 2 voices" in w for w in warnings)
+    _, warnings = check.check(_week(tmp_path), VOICES, KNOWN)
+    assert any("no `stories`" in w for w in warnings)
+
+
+def test_every_listed_story_has_a_known_theme_and_a_slug_id():
+    import consensus_timeline as tl
+    known = check.story_registry()
+    assert known
+    for sid, s in known.items():
+        assert check.SLUG_RE.match(sid) and s["theme"] in tl.THEME_ORDER and s["about"]
