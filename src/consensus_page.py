@@ -85,6 +85,25 @@ def load(week):
         return json.load(f)
 
 
+def midweek_for(week):
+    """The midweek check that follows `week`, or None: the newest file in the data
+    folder's `midweek/` whose `since` is that week. A midweek check is a partial,
+    Monday-to-Wednesday read filed between two Sundays. It is not a week: it has no file
+    of its own on the site and the year page never sees it."""
+    d = data_dir() / "midweek"
+    if not d.is_dir():
+        return None
+    for path in sorted((p for p in d.glob("*.json") if WEEK_RE.match(p.stem)), reverse=True):
+        try:
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(doc, dict) and doc.get("since") == week:
+            return doc
+    return None
+
+
 # --- what the page computes from the stance rows ---------------------------------
 
 def _split_label(bull, neutral, bear):
@@ -430,6 +449,36 @@ def week_label(week, all_weeks=None):
     return f"Week {d.isocalendar()[1]} – {_pretty(week)}"
 
 
+def _midweek(m):
+    """The midweek check, under the bottom line of the Sunday it follows: which calls
+    have moved since then, and what has not. Marked as a partial read throughout."""
+    try:
+        day = datetime.strptime(m["date"], "%Y-%m-%d")
+        when = f"{day:%a %b} {day.day}"
+    except (KeyError, ValueError):
+        when = str(m.get("date", ""))
+    changes = m.get("changes") or []
+    body = f'<p>{_e(m["summary"])}</p>' if m.get("summary") else ""
+    if changes:
+        body += _table({"columns": ["Asset", "Sunday", "Midweek", "What changed"],
+                        "rows": [[c.get("asset", ""), c.get("was", ""), c.get("now", ""),
+                                  c.get("why", "")] for c in changes]}, tone_cols=(1, 2))
+    else:
+        body += '<p class="quiet">No call has flipped since Sunday.</p>'
+    if m.get("holding"):
+        body += f'<p class="hold"><b>Holding:</b> {_e(m["holding"])}</p>'
+    body += _bullets(m.get("watch"))
+    read = (f' from {m["read"]} of {m["of"]} voices' if m.get("read") and m.get("of") else "")
+    body += (f'<p class="note">A partial read of {_e(m.get("period") or "the week so far")}'
+             f'{read}. The scores and tables below are still Sunday\'s; the next full '
+             'snapshot is on Sunday.'
+             + (f' {_e(m["note"])}' if m.get("note") else "") + '</p>')
+    n = len(changes)
+    tag = f'{n} call{"s" if n != 1 else ""} moved' if n else "no change"
+    return (f'<section class="card mid" id="midweek"><h2>Midweek check · {_e(when)}'
+            f' <span class="lean">{tag}</span></h2>{body}</section>')
+
+
 def file_name(week, all_weeks):
     """The week's file on the site: index.html for the newest, week-<date>.html else."""
     return "index.html" if all_weeks and week == all_weeks[0] else f"week-{week}.html"
@@ -548,10 +597,11 @@ def _jump_bar(present, year_link):
     return (f'<nav class="jump" aria-label="Sections"><span>Jump to</span>{links}{year}</nav>')
 
 
-def render(doc, all_weeks=()):
+def render(doc, all_weeks=(), midweek=None):
     """One week's snapshot as a full HTML document: the landing (bottom line, what is
     driving the story, the herd as one trader), then the detail sections in `SECTIONS`
-    order, with a pinned bar of links to them under the title."""
+    order, with a pinned bar of links to them under the title. `midweek` is the midweek
+    check that followed this week, when there is one: a card under the bottom line."""
     week = doc["week"]
     st = doc.get("stances", [])
     blocks = _sections(doc, st)
@@ -560,6 +610,8 @@ def render(doc, all_weeks=()):
 
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
                  f'<p>{_e(doc["bottom_line"])}</p></section>')
+    if midweek:
+        parts.append(_midweek(midweek))
 
     if doc.get("drivers"):
         d = doc["drivers"]
@@ -605,7 +657,8 @@ def write_site(out_dir):
     written = {}
     for week in all_weeks:
         path = out_dir / file_name(week, all_weeks)
-        path.write_text(render(load(week), all_weeks), encoding="utf-8", newline="")
+        path.write_text(render(load(week), all_weeks, midweek_for(week)),
+                        encoding="utf-8", newline="")
         written[path.name] = path
     # The year pages, after the weeks: the stories that lasted (consensus_timeline).
     if all_weeks:
@@ -623,6 +676,12 @@ CSS = f"""
 .card h2 {{ font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }}
 .card .lede {{ font-size: 0.85rem; margin: 0 0 10px; }}
 .card.bottom {{ border-left: 3px solid var(--ticker); }}
+.card.mid {{ border-left: 3px solid var(--muted); }}
+.card.mid > p {{ font-size: 0.9rem; color: var(--ink); margin: 0 0 8px; }}
+.card.mid p.quiet {{ color: var(--ink-2); }}
+.card.mid p.hold {{ color: var(--ink-2); margin: 8px 0 0; }}
+.card.mid p.hold b {{ color: var(--ink); }}
+.card.mid p.note {{ font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; }}
 .card.bottom p {{ color: var(--ink); font-size: 1rem; line-height: 1.55; margin: 0; }}
 .tw {{ overflow-x: auto; }}
 table {{ border-collapse: collapse; width: 100%; font-size: 0.85rem; }}

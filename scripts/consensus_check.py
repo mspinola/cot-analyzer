@@ -33,6 +33,10 @@ Warnings
 - no `stories` at all, more than ten, or a story told by fewer than three voices
 - a week that is not a Sunday (weeks before 2026-12-20 ended on Wednesday), an empty camp, fewer than 30 sources scored
 
+A midweek check (consensus/midweek/<date>.json) gets its own, shorter gate: it must
+follow a published week by one to six days, carry a summary, name only assets that week
+scored, and quote Sunday's call correctly in each `was`.
+
 Usage, from the repo root:
 
     PYTHONPATH=src .venv/bin/python scripts/consensus_check.py consensus/2026-12-23.json
@@ -327,6 +331,90 @@ def check(path: Path, voices: dict | None = None,
     return errors, warnings
 
 
+def _direction(text) -> str:
+    low = str(text).lower()
+    if "split" in low or "neutral" in low or "mixed" in low:
+        return "none"
+    return "bull" if "bull" in low else "bear" if "bear" in low else "none"
+
+
+def check_midweek(path: Path) -> tuple[list[str], list[str]]:
+    """(errors, warnings) for a midweek check, consensus/midweek/<date>.json: a partial
+    read between two Sundays that flags the calls that have moved. It must point at a
+    published week, name only assets that week scored, and say what Sunday said."""
+    errors, warnings = [], []
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        return [f"cannot load {path}: {e}"], []
+    if doc.get("schema") != 1:
+        errors.append(f"schema is {doc.get('schema')!r}, not 1")
+    if doc.get("date") != path.stem:
+        errors.append(f"date {doc.get('date')!r} differs from the file name {path.stem}")
+    for where, s in _strings(doc):
+        if HTML_RE.search(s):
+            errors.append(f"{where}: HTML in text")
+        if "claude.ai" in s:
+            errors.append(f"{where}: private claude.ai link in a public file")
+    if not str(doc.get("summary", "")).strip():
+        errors.append("no summary")
+    changes = doc.get("changes")
+    if not isinstance(changes, list):
+        errors.append("changes must be a list (empty when nothing moved)")
+        changes = []
+    week_path = path.parent.parent / f"{doc.get('since')}.json"
+    sunday = None
+    try:
+        gap = (dt.date.fromisoformat(path.stem) - dt.date.fromisoformat(str(doc.get("since")))).days
+        if not 1 <= gap <= 6:
+            errors.append(f"date is {gap} days after `since`; a midweek check sits 1 to 6 "
+                          "days after the Sunday it follows")
+        sunday = json.loads(week_path.read_text(encoding="utf-8"))
+    except ValueError:
+        errors.append(f"date {path.stem!r} or since {doc.get('since')!r} is not a date")
+    except (OSError, json.JSONDecodeError):
+        errors.append(f"since {doc.get('since')!r}: no such week file ({week_path.name})")
+    if sunday is not None:
+        import consensus_page as cp
+        agree = {a["asset"]: a for a in cp.agreement(sunday.get("stances", []))}
+        seen = set()
+        for i, c in enumerate(changes):
+            if not isinstance(c, dict) or not all(str(c.get(k, "")).strip()
+                                                  for k in ("asset", "was", "now", "why")):
+                errors.append(f"changes[{i}] needs asset, was, now and why")
+                continue
+            asset = c["asset"]
+            if asset in seen:
+                errors.append(f"changes: {asset} is listed twice")
+            seen.add(asset)
+            if asset not in agree:
+                errors.append(f"changes: {asset} was not scored in the week of {doc['since']}")
+                continue
+            a = agree[asset]
+            want = {"Bullish": "bull", "Bearish": "bear"}.get(a["majority"], "none")
+            if _direction(c["was"]) != want:
+                errors.append(f"changes {asset}: `was` says {c['was']!r} but Sunday's call "
+                              f"was {a['label']!r}")
+            if _direction(c["now"]) == _direction(c["was"]):
+                warnings.append(f"changes {asset}: {c['was']!r} to {c['now']!r} is not a "
+                                "change of direction; it belongs in `holding`")
+            if len(str(c["why"])) > MAX_CELL:
+                warnings.append(f"changes {asset}: `why` runs to {len(str(c['why']))} "
+                                f"characters (keep it under {MAX_CELL})")
+        whole = json.dumps(doc, ensure_ascii=False)
+        for alias, name in ASSET_ALIASES.items():
+            if alias in whole:
+                warnings.append(f'"{alias}" should be written "{name}"')
+        if not doc.get("read") or not doc.get("of"):
+            warnings.append("no `read` / `of`: the card cannot say how many voices it rests on")
+        if not errors:
+            try:
+                cp.render(sunday, [sunday["week"]], midweek=doc)
+            except Exception as e:  # noqa: BLE001 - any render failure blocks the PR
+                errors.append(f"render failed: {type(e).__name__}: {e}")
+    return errors, warnings
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -335,7 +423,8 @@ def main(argv=None) -> int:
     voices = registry()
     bad = 0
     for f in args.files:
-        errors, warnings = check(f, voices)
+        errors, warnings = (check_midweek(f) if f.resolve().parent.name == "midweek"
+                            else check(f, voices))
         for w in warnings:
             print(f"{f.name}: warning: {w}")
         for e in errors:

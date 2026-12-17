@@ -57,6 +57,10 @@ checkout is dirty and not a worktree, use `git worktree add`).
 CONSENSUS_VPS=root@bluemagicai.com $PY scripts/consensus_gather.py --week $WEEK
 ```
 
+If Wednesday's midweek check ran, `INDEX.md` names its gather folder near the top: read
+its mainstream and busy-YouTube files too, because those feeds only keep a few days and
+the early-week headlines are gone from Sunday's fetch.
+
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
 of every voice with what was fetched and what is left to do), `voices/<slug>.md` (each
 voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid

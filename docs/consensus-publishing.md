@@ -112,6 +112,50 @@ On the VPS:
 Log: `/var/log/publish_consensus.log`. `export-consensus: no weeks` means `consensus/` is
 empty on the checkout; the published site is left as it was.
 
+## Midweek check
+
+A second, much lighter job runs on the Mac on **Wednesdays at 9 PM ET**
+(`.claude/skills/consensus-midweek/SKILL.md`). It reads Monday-to-Wednesday coverage and
+writes `consensus/midweek/<date>.json`: which of Sunday's calls have moved, what held, and
+what to watch into the weekend. It opens a pull request like the weekly job.
+
+```mermaid
+flowchart LR
+  S[Sunday 6 PM ET<br/>full snapshot, scored] --> P[consensus/WEEK.json]
+  W[Wednesday 9 PM ET<br/>midweek check, not scored] --> M[consensus/midweek/DATE.json]
+  P --> Page[Sunday's page]
+  M -->|one card under the bottom line| Page
+  P --> Year[Year page: one entry per week]
+  W -. keeps its gather folder .-> S
+```
+
+- It is **not a week**. It has no stance rows and no stories, gets no page of its own, and
+  the year page and the week dropdown never see it (they read `consensus/*.json` only).
+- The page draws it as a "Midweek check" card under the bottom line of the week named in
+  `since`, and says in the card that it is a partial read. Everything else on the page is
+  still Sunday's. When the next Sunday publishes, the card stays on the older week's page.
+- A call counts as moved only on three or more voices pointing a different way. Three
+  days is a thin sample, so most weeks show zero to two changes.
+- AAII (Thursday morning) and NAAIM (about noon Thursday) are not fresh on a Wednesday
+  night, so the midweek check leaves the surveys alone.
+- `scripts/consensus_gather.py --midweek` gathers the days since Sunday into
+  `~/.cache/consensus-weekly/midweek-<date>/`. Sunday's gather lists that folder in its
+  `INDEX.md`, so headlines that the short feeds have dropped by Sunday are still read.
+
+| Key | Shape | Drawn as |
+|---|---|---|
+| `date`, `since` | the check's date (the file name) and the Sunday week it follows | card title; which page carries the card |
+| `period` | text, "Dec 21–23, 2026" | the card's note |
+| `summary` | text, required | first line of the card |
+| `changes` | `[{asset, was, now, why}]`, `[]` when nothing moved | table: Asset, Sunday, Midweek, What changed |
+| `holding` | text | "Holding:" line |
+| `watch` | up to three dated bullets | bullets |
+| `read`, `of` | voices read, voices on the list | the card's note |
+
+`scripts/consensus_check.py consensus/midweek/<date>.json` gates it: `since` must be a
+committed week one to six days earlier, every `asset` must have been scored that week, and
+each `was` must match the call the page computed for Sunday.
+
 ## The file
 
 One object; `schema` is 1. Only `schema`, `week` and `bottom_line` are required; every
