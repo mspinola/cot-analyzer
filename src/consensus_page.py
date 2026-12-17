@@ -642,6 +642,7 @@ h2.divider {{ display: flex; align-items: center; gap: 12px; margin: 26px 0 12px
   letter-spacing: .08em; }}
 h2.divider::before, h2.divider::after {{ content: ""; flex: 1; height: 1px; background: var(--line); }}
 /* Agreement: one stacked bar per asset. */
+.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
 td.ag {{ min-width: 190px; }}
 td.ag .bar {{ display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--wash); margin-bottom: 4px; }}
 td.ag .bar i {{ display: block; height: 100%; }}
@@ -693,6 +694,7 @@ details.fold summary {{ cursor: pointer; color: var(--ink); font-size: 0.9rem; }
 footer {{ font-size: 0.78rem; color: var(--muted); margin-top: 18px; }}
 footer a {{ color: var(--ink-2); }}
 @media (max-width: 600px) {{
+  .two {{ grid-template-columns: minmax(0, 1fr); }}
   nav.jump {{ flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }}
   nav.jump::-webkit-scrollbar {{ display: none; }}
   nav.jump a.yr {{ margin-left: 0; }}
