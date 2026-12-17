@@ -286,8 +286,10 @@ def test_the_landing_comes_first_then_the_detail_in_the_bar_order():
     assert bar.index("</a>") < body.index("Bottom line")
 
 
-def test_a_neutral_camp_call_gets_a_grey_dot_not_a_yellow_one():
-    sb = {"columns": ["Asset", "Newsletters"], "rows": [["Stocks", "🟡 Neutral"]],
-          "row_assets": ["Stocks"], "camp_groups": {"Newsletters": "Newsletters"}}
+def test_camp_calls_get_muted_dots_not_emoji_and_neutral_is_grey():
+    sb = {"columns": ["Asset", "Newsletters", "YouTube"],
+          "rows": [["Stocks", "🟡 Neutral", "🔴 Bearish"]], "row_assets": ["Stocks"],
+          "camp_groups": {"Newsletters": "Newsletters", "YouTube": "YouTube"}}
     out = cp._agreement_table(_rows("Stocks", 0, 0, 0), sb)
-    assert '<span class="nt"><i class="nd"></i> Neutral</span>' in out and "🟡" not in out
+    assert '<span class="nt"><i class="nd neu"></i> Neutral</span>' in out
+    assert '<i class="nd neg"></i> Bearish' in out and "🟡" not in out and "🔴" not in out

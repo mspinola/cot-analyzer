@@ -262,12 +262,14 @@ def _agreement_table(stances, sb=None):
                 mean, k = cell
                 score = "0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"
                 sub = f"<small>{score} · {k} src</small>"
-            # The neutral dot is drawn grey, like the neutral part of the bar, so the only
-            # colours in a row are green and red.
+            # The dots are drawn in the page's own muted green, red and grey rather than as
+            # emoji, which are far brighter than anything else in the table.
             shown = (_e(text) if text
                      else ("" if cell else '<span class="none">·</span>'))
             if "🟡" in shown:  # a neutral call: grey dot, grey word
-                shown = '<span class="nt">' + shown.replace("🟡", '<i class="nd"></i>') + "</span>"
+                shown = f'<span class="nt">{shown}</span>'
+            for emoji, cls in (("🟢", "pos"), ("🔴", "neg"), ("🟡", "neu")):
+                shown = shown.replace(emoji, f'<i class="nd {cls}"></i>')
             tds.append(f'<td class="cc" data-l="{_e(col)}">{shown}{sub}</td>')
         body.append(f'<tr{" class=" + chr(34) + "thin" + chr(34) if a["thin"] else ""}>'
                     + "".join(tds) + "</tr>")
@@ -635,7 +637,7 @@ td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
 table.score tr.thin {{ opacity: 0.55; }}
 table.score th {{ color: var(--ink); border-bottom: 1px solid var(--muted); }}
 .nt {{ color: var(--muted); }}
-i.nd {{ display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: {NEU};
+i.nd {{ display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%;
   margin-right: 2px; vertical-align: -1px; }}
 .fedline {{ font-size: 0.85rem; color: var(--ink-2); margin: 10px 0 0; }}
 .fedline b {{ color: var(--ink); }}
