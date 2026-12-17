@@ -221,8 +221,8 @@ def _card(title, body, sub=None, cls="", sid=None):
 
 
 def _agreement_table(stances, sb=None):
-    """How much the herd agrees, one row per scored asset: the stacked bull / neutral /
-    bear bar with the majority and the counts, then one cell per camp.
+    """How much the herd agrees, one row per scored asset: the majority and its share,
+    the bull / neutral / bear counts, then one cell per camp.
 
     The camp cells come from the week's `scoreboard` block when there is one: its written
     call for that camp, with the camp's computed mean stance and the
@@ -246,17 +246,12 @@ def _agreement_table(stances, sb=None):
     body = []
     for a in agreement(stances):
         n = a["n"]
-        seg = "".join(
-            f'<i class="{cls}" style="width:{100 * v / n:.1f}%" title="{label} {v}"></i>'
-            for cls, label, v in (("pos", "Bullish", a["bull"]), ("neu", "Neutral", a["neutral"]),
-                                  ("neg", "Bearish", a["bear"])) if v)
         maj = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
         label = (a["label"] if a["majority"] == "Split"
                  else f'{a["majority"]} {round(100 * a["share"])}%')
         few = " · few sources" if a["thin"] else ""
         tds = [f'<td class="k">{_e(a["asset"])}</td>',
-               f'<td class="ag"><span class="bar">{seg}</span>'
-               f'<b class="am {maj}">{_e(label)}</b>'
+               f'<td class="ag"><b class="am {maj}">{_e(label)}</b>'
                f'<small>{a["bull"]} / {a["neutral"]} / {a["bear"]} of {n}{few}</small></td>']
         row = written.get(a["asset"])
         for col, group, i in camp_cols:
@@ -280,8 +275,7 @@ def _agreement_table(stances, sb=None):
         why = row[-1] if cols and cols[-1] == "Why" and len(row) == len(cols) else ""
         lines.append(f'<p class="fedline"><b>{_e(row[0])}:</b> {_e(call)}'
                      f'{". " + _e(why) if why else ""}</p>')
-    legend = ('<p class="legend"><i class="pos"></i>bullish <i class="neu"></i>neutral '
-              '<i class="neg"></i>bearish · counts are bull / neutral / bear of the sources '
+    legend = ('<p class="legend">Counts are bull / neutral / bear of the sources '
               'that spoke to the asset this week. Under 55% on one side there is no '
               'majority, so the label gives the lean instead; assets '
               f'with fewer than {THIN_SOURCES} sources are greyed and listed last. Camp '
@@ -633,9 +627,7 @@ h2.divider {{ display: flex; align-items: center; gap: 12px; margin: 26px 0 12px
 h2.divider::before, h2.divider::after {{ content: ""; flex: 1; height: 1px; background: var(--line); }}
 /* Agreement: one stacked bar per asset. */
 .two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
-td.ag {{ min-width: 190px; }}
-td.ag .bar {{ display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--wash); margin-bottom: 4px; }}
-td.ag .bar i {{ display: block; height: 100%; }}
+td.ag {{ min-width: 150px; }}
 td.ag .am {{ font-weight: 600; color: var(--ink); }}
 td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
 table.score tr.thin {{ opacity: 0.55; }}
