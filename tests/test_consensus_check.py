@@ -349,3 +349,16 @@ def test_the_midweek_window_starts_after_sunday_and_its_folder_reaches_sunday(tm
     (tmp_path / "midweek-2026-12-16" / "INDEX.md").write_text("x")
     found = gather.midweek_captures(tmp_path, dt.date(2026, 12, 27))
     assert [p.name for p in found] == ["midweek-2026-12-23"]
+
+
+def test_survey_numbers_belong_on_the_surveys_page_not_in_the_tiles(tmp_path):
+    p = _week(tmp_path, beside={"tiles": [
+        {"name": "Retail surveys (AAII)", "read": "Neutral", "note": "Bulls 41.5%"},
+        {"name": "Active managers (NAAIM)", "read": "Light", "note": "Exposure 57.3"}]})
+    _, warnings = check.check(p, VOICES)
+    assert any("ONE tile" in w for w in warnings)
+    p = _week(tmp_path, beside={"tiles": [
+        {"name": "Investor surveys (AAII and NAAIM)", "read": "Neutral", "note": "Average.",
+         "link": {"label": "Surveys", "url": "http://insecure.example"}}]})
+    errors, warnings = check.check(p, VOICES)
+    assert any("https url" in e for e in errors) and not any("ONE tile" in w for w in warnings)

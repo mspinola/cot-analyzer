@@ -340,3 +340,10 @@ def test_a_midweek_file_is_found_by_its_sunday_and_is_never_a_week(tmp_path, mon
     written = cp.write_site(tmp_path / "site")
     assert 'id="midweek"' in written["index.html"].read_text(encoding="utf-8")
     assert not any("midweek" in name for name in written)
+
+
+def test_a_beside_tile_can_link_out():
+    out = cp.render(_doc(stances=ROWS, beside={"tiles": [
+        {"name": "Investor surveys", "read": "Neutral", "note": "About average.",
+         "link": {"label": "Surveys monitor", "url": "https://surveys.bluemagicai.com/"}}]}))
+    assert '<p class="more"><a href="https://surveys.bluemagicai.com/">Surveys monitor &rarr;</a></p>' in out
