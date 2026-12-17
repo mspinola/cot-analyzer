@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays after the 7 AM ET retail summary; the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 6 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot

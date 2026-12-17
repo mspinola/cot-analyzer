@@ -59,7 +59,7 @@ never quoted at length or attached.
 
 ## The weekly job
 
-Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 9 AM ET,
+Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 6 PM ET,
 after the retail summary (7 AM ET). Weeks run Monday to Sunday and are named for the
 Sunday (weeks up to 2026-12-16 ended on a Wednesday). It has to be the Mac: the paid 42 Macro and Howell files, the
 AAII and NAAIM store, the Chrome sign-ins (audioscrape transcripts, X) and the ssh key to
@@ -69,7 +69,7 @@ gone and stops if the week has already passed.
 
 ```mermaid
 flowchart LR
-  T[Desktop scheduled task<br/>Sun 9 AM ET] --> S[.claude/skills/consensus-weekly]
+  T[Desktop scheduled task<br/>Sun 6 PM ET] --> S[.claude/skills/consensus-weekly]
   S --> G[scripts/consensus_gather.py<br/>RSS, YouTube feeds, paid files,<br/>AAII/NAAIM store, VPS retail summary]
   G --> W[~/.cache/consensus-weekly/WEEK/<br/>INDEX.md + one file per voice]
   W --> C[Claude reads, plus Chrome:<br/>Fast Money transcripts, Quiver CNBC picks,<br/>Nathan's disclosures, X]
