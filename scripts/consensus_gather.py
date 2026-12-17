@@ -101,6 +101,30 @@ def window(week: dt.date) -> tuple[dt.datetime, dt.datetime]:
     return start, end
 
 
+def midweek_window(day: dt.date) -> tuple[dt.date, dt.datetime, dt.datetime]:
+    """(since, start, end) for a midweek check run on `day`: the Sunday it follows, then
+    that Sunday's end through the end of `day` (UTC, with the same day of grace at the
+    far end). Sunday evening is included so nothing posted after the weekly run is lost."""
+    since = week_of(day)
+    start = dt.datetime.combine(since, dt.time(12), dt.timezone.utc)
+    end = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(23, 59), dt.timezone.utc)
+    return since, start, end
+
+
+def midweek_captures(root: Path, week: dt.date) -> list[Path]:
+    """Midweek gather folders that fall inside the week ending `week`: the headlines the
+    short feeds (Bloomberg, Yahoo, a busy YouTube channel) have dropped by Sunday."""
+    found = []
+    for p in sorted(root.glob("midweek-*")):
+        try:
+            day = dt.date.fromisoformat(p.name[len("midweek-"):])
+        except ValueError:
+            continue
+        if week - dt.timedelta(days=6) <= day <= week and (p / "INDEX.md").is_file():
+            found.append(p)
+    return found
+
+
 # --- fetching and parsing feeds -----------------------------------------------------
 
 def fetch(url: str, timeout: int = 20) -> bytes:
@@ -308,12 +332,19 @@ def surveys(store: Path) -> str:
     return "\n".join(out) + "\n"
 
 
-def retail_summary(vps: str | None, week: dt.date) -> tuple[dict | None, str]:
+def retail_summary(vps: str | None, week: dt.date,
+                   live: bool = False) -> tuple[dict | None, str]:
+    """The retail social summary for the week ending `week`, read from the VPS. `live`
+    asks the collector to summarize the days up to `week` now (read-only: it prints to
+    stdout) instead of reading Sunday's saved file, for a midweek check."""
     if not vps:
         return None, "CONSENSUS_VPS not set: retail summary skipped"
+    remote = (f"/usr/bin/python3 /root/trading_workspace/cot-analyzer/scripts/retail_social.py "
+              f"summarize --week {week.isoformat()}" if live
+              else f"cat /root/retail_social/{week.isoformat()}.json")
     try:
         r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", vps,
-                            f"cat /root/retail_social/{week.isoformat()}.json"],
+                            remote],
                            capture_output=True, text=True, timeout=60)
     except Exception as e:  # noqa: BLE001
         return None, f"ssh failed: {e}"
@@ -342,14 +373,27 @@ def main(argv=None) -> int:
     ap.add_argument("--paid-dir", default=os.environ.get("CONSENSUS_PAID_DIR", "~/Downloads/trading-stuff"))
     ap.add_argument("--store", default=os.environ.get("MARKETDATA_STORE", "~/code/marketdata_store"))
     ap.add_argument("--only", help="comma-separated voice names (for a quick test)")
+    ap.add_argument("--midweek", nargs="?", const="today", metavar="DATE",
+                    help="gather for a midweek check instead: the days since the last "
+                         "Sunday up to DATE (default today), into <out root>/midweek-DATE")
     args = ap.parse_args(argv)
 
-    week = dt.date.fromisoformat(args.week) if args.week else week_of(dt.date.today())
-    if week.weekday() != 6:
-        print(f"note: {week} is not a Sunday; using it anyway", file=sys.stderr)
-    start, end = window(week)
-    out = Path(args.out or Path(os.environ.get("CONSENSUS_GATHER_OUT", "~/.cache/consensus-weekly")).expanduser()
-               / week.isoformat()).expanduser()
+    root = Path(os.environ.get("CONSENSUS_GATHER_OUT", "~/.cache/consensus-weekly")).expanduser()
+    midweek = None
+    if args.midweek:
+        midweek = dt.date.today() if args.midweek == "today" else dt.date.fromisoformat(args.midweek)
+        week, start, end = midweek_window(midweek)   # `week` is the Sunday it follows
+        if midweek == week:
+            print("consensus_gather: today is Sunday; a midweek check runs Monday to "
+                  "Saturday", file=sys.stderr)
+            return 1
+        out = Path(args.out or root / f"midweek-{midweek.isoformat()}").expanduser()
+    else:
+        week = dt.date.fromisoformat(args.week) if args.week else week_of(dt.date.today())
+        if week.weekday() != 6:
+            print(f"note: {week} is not a Sunday; using it anyway", file=sys.stderr)
+        start, end = window(week)
+        out = Path(args.out or root / week.isoformat()).expanduser()
     (out / "voices").mkdir(parents=True, exist_ok=True)
 
     voices = tomllib.loads(SOURCES.read_text(encoding="utf-8"))["voice"]
@@ -369,13 +413,22 @@ def main(argv=None) -> int:
         (out / r["file"]).write_text(voice_markdown(r), encoding="utf-8")
 
     (out / "surveys.md").write_text(surveys(Path(args.store).expanduser()), encoding="utf-8")
-    retail, retail_status = retail_summary(args.vps, week)
+    retail, retail_status = (retail_summary(args.vps, midweek, live=True) if midweek
+                             else retail_summary(args.vps, week))
     if retail is not None:
         (out / "retail_social.json").write_text(json.dumps(retail, indent=1), encoding="utf-8")
-    prev = previous_week(week)
+    if midweek:
+        # the Sunday this check follows is the file to compare against
+        prev = REPO / "consensus" / f"{week.isoformat()}.json"
+        prev = prev if prev.is_file() else None
+    else:
+        prev = previous_week(week)
+    captures = [] if midweek else midweek_captures(root, week)
 
     manifest = {
         "week": week.isoformat(), "window": [start.isoformat(), end.isoformat()],
+        "midweek": midweek.isoformat() if midweek else None,
+        "midweek_captures": [str(c) for c in captures],
         "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "previous_week": str(prev) if prev else None,
         "retail_social": retail_status,
@@ -384,9 +437,16 @@ def main(argv=None) -> int:
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
-    idx = [f"# Consensus inputs for week ending {week} ({start:%b %d}–{end:%b %d})", "",
-           f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
-           "Surveys: surveys.md", ""]
+    if midweek:
+        idx = [f"# Midweek check inputs for {midweek} ({start:%b %d}–{end:%b %d})", "",
+               f"Sunday's snapshot to compare against: {prev or 'NOT FOUND: stop and report'}",
+               f"Retail social, the week so far: {retail_status}", ""]
+    else:
+        idx = [f"# Consensus inputs for week ending {week} ({start:%b %d}–{end:%b %d})", "",
+               f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
+               "Surveys: surveys.md", ""]
+        for c in captures:
+            idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
     for g in dict.fromkeys(r["group"] for r in results):
         idx.append(f"## {g}")
         for r in (r for r in results if r["group"] == g):
@@ -400,7 +460,8 @@ def main(argv=None) -> int:
     (out / "INDEX.md").write_text("\n".join(idx), encoding="utf-8")
 
     n_ok = sum(r["status"] == "fetched" for r in results)
-    print(f"consensus_gather: week {week}, {n_ok}/{len(results)} voices fetched, "
+    print(f"consensus_gather: {'midweek ' + str(midweek) + ', since' if midweek else 'week'} {week}, "
+          f"{n_ok}/{len(results)} voices fetched, "
           f"retail: {retail_status}\n{out}")
     return 0
 

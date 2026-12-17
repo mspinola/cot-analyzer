@@ -311,3 +311,32 @@ def test_the_reading_notes_are_folded_and_other_tables_get_muted_dots():
                                             "rows": [["1", "Fed", "Hiked", "All", "🔴 Selling"]]}}))
     assert "<summary>How to read this</summary>" in out and "<li>Read with care.</li>" in out
     assert '<i class="nd neg"></i> Selling' in out and "🔴" not in out
+
+
+MIDWEEK = {"schema": 1, "date": "2026-12-23", "since": "2026-12-20", "period": "Dec 21–23",
+           "summary": "Gold cracked.", "read": 18, "of": 44, "holding": "Stocks held.",
+           "changes": [{"asset": "Gold", "was": "🟢 Bullish", "now": "Split", "why": "Two turned"}]}
+
+
+def test_the_midweek_card_sits_under_the_bottom_line_and_says_it_is_partial():
+    out = cp.render(_doc(stances=ROWS), midweek=MIDWEEK)
+    assert out.index("Bottom line") < out.index('id="midweek"') < out.index("The detail")
+    assert "Midweek check · Wed Dec 23" in out and "1 call moved" in out
+    assert "from 18 of 44 voices" in out and "still Sunday" in out
+    quiet = cp.render(_doc(stances=ROWS), midweek=dict(MIDWEEK, changes=[]))
+    assert "No call has flipped since Sunday." in quiet and "no change" in quiet
+    assert 'id="midweek"' not in cp.render(_doc(stances=ROWS))
+
+
+def test_a_midweek_file_is_found_by_its_sunday_and_is_never_a_week(tmp_path, monkeypatch):
+    (tmp_path / "midweek").mkdir()
+    (tmp_path / "midweek" / "2026-12-23.json").write_text(json.dumps(MIDWEEK), encoding="utf-8")
+    (tmp_path / "2026-12-20.json").write_text(
+        json.dumps(_doc(week="2026-12-20", stances=ROWS)), encoding="utf-8")
+    monkeypatch.setenv("CONSENSUS_DIR", str(tmp_path))
+    assert cp.weeks() == ["2026-12-20"]
+    assert cp.midweek_for("2026-12-20")["date"] == "2026-12-23"
+    assert cp.midweek_for("2026-12-13") is None
+    written = cp.write_site(tmp_path / "site")
+    assert 'id="midweek"' in written["index.html"].read_text(encoding="utf-8")
+    assert not any("midweek" in name for name in written)

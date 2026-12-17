@@ -301,3 +301,51 @@ def test_a_second_name_for_an_asset_and_a_long_landing_cell_are_warned(tmp_path)
     _, warnings = check.check(p, VOICES)
     assert any('"US stocks" should be written "US equities"' in w for w in warnings)
     assert any("herd_trader: a table cell runs to" in w for w in warnings)
+
+
+def _midweek(tmp_path, **kw):
+    """A midweek check two days after `_week`'s Sunday, in a consensus/midweek folder."""
+    week = _week(tmp_path)
+    doc = {"schema": 1, "date": "2026-12-29", "since": "2026-12-27", "period": "Dec 28–29",
+           "summary": "Gold bulls took over.", "read": 3, "of": 3,
+           "changes": [{"asset": "Gold", "was": "🔴 Bearish", "now": "🟢 Bullish",
+                        "why": "A and B turned"}]}
+    doc.update(kw)
+    (week.parent / "midweek").mkdir(exist_ok=True)
+    p = week.parent / "midweek" / f"{doc['date']}.json"
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    return p
+
+
+def test_a_clean_midweek_check_passes_and_a_quiet_one_too(tmp_path):
+    assert check.check_midweek(_midweek(tmp_path)) == ([], [])
+    assert check.check_midweek(_midweek(tmp_path, changes=[])) == ([], [])
+
+
+def test_a_midweek_check_must_quote_sunday_and_name_scored_assets(tmp_path):
+    errors, _ = check.check_midweek(_midweek(tmp_path, changes=[
+        {"asset": "Gold", "was": "🟢 Bullish", "now": "🔴 Bearish", "why": "x"},
+        {"asset": "Oil", "was": "🟢 Bullish", "now": "Split", "why": "x"}]))
+    assert any("Sunday's call was" in e for e in errors)
+    assert any("Oil was not scored" in e for e in errors)
+
+
+def test_a_midweek_check_needs_a_week_to_follow_and_a_real_change(tmp_path):
+    errors, _ = check.check_midweek(_midweek(tmp_path, since="2026-12-20"))
+    assert any("no such week file" in e for e in errors)
+    errors, _ = check.check_midweek(_midweek(tmp_path, date="2027-01-05"))
+    assert any("1 to 6 days" in e for e in errors)
+    _, warnings = check.check_midweek(_midweek(tmp_path, changes=[
+        {"asset": "Gold", "was": "🔴 Bearish", "now": "🔴 Lean bearish", "why": "x"}]))
+    assert any("not a change of direction" in w for w in warnings)
+
+
+def test_the_midweek_window_starts_after_sunday_and_its_folder_reaches_sunday(tmp_path):
+    since, start, end = gather.midweek_window(dt.date(2026, 12, 23))
+    assert since == dt.date(2026, 12, 20) and start.date() == since and end.date() == dt.date(2026, 12, 24)
+    (tmp_path / "midweek-2026-12-23").mkdir()
+    (tmp_path / "midweek-2026-12-23" / "INDEX.md").write_text("x")
+    (tmp_path / "midweek-2026-12-16").mkdir()
+    (tmp_path / "midweek-2026-12-16" / "INDEX.md").write_text("x")
+    found = gather.midweek_captures(tmp_path, dt.date(2026, 12, 27))
+    assert [p.name for p in found] == ["midweek-2026-12-23"]
