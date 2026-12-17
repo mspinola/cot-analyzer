@@ -264,8 +264,10 @@ def _agreement_table(stances, sb=None):
                 sub = f"<small>{score} · {k} src</small>"
             # The neutral dot is drawn grey, like the neutral part of the bar, so the only
             # colours in a row are green and red.
-            shown = (_e(text).replace("🟡", '<i class="nd"></i>') if text
+            shown = (_e(text) if text
                      else ("" if cell else '<span class="none">·</span>'))
+            if "🟡" in shown:  # a neutral call: grey dot, grey word
+                shown = '<span class="nt">' + shown.replace("🟡", '<i class="nd"></i>') + "</span>"
             tds.append(f'<td class="cc" data-l="{_e(col)}">{shown}{sub}</td>')
         body.append(f'<tr{" class=" + chr(34) + "thin" + chr(34) if a["thin"] else ""}>'
                     + "".join(tds) + "</tr>")
@@ -631,6 +633,8 @@ td.ag {{ min-width: 150px; }}
 td.ag .am {{ font-weight: 600; color: var(--ink); }}
 td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
 table.score tr.thin {{ opacity: 0.55; }}
+table.score th {{ color: var(--ink); border-bottom: 1px solid var(--muted); }}
+.nt {{ color: var(--muted); }}
 i.nd {{ display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: {NEU};
   margin-right: 2px; vertical-align: -1px; }}
 .fedline {{ font-size: 0.85rem; color: var(--ink-2); margin: 10px 0 0; }}
@@ -692,6 +696,7 @@ footer a {{ color: var(--ink-2); }}
   .tw td[data-l]:not(.k)::before {{ content: attr(data-l); display: block; font-size: 0.68rem;
     color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }}
   .tw td:empty {{ display: none; }}
+  table.score td.cc[data-l]::before {{ color: var(--ink-2); font-weight: 600; }}
   /* The four camp cells sit two to a line, so an asset takes half the height. */
   table.score td.cc {{ display: inline-block; width: calc(50% - 4px); box-sizing: border-box;
     vertical-align: top; padding: 4px 6px; border-radius: 4px; margin: 2px 1px; }}

@@ -290,4 +290,4 @@ def test_a_neutral_camp_call_gets_a_grey_dot_not_a_yellow_one():
     sb = {"columns": ["Asset", "Newsletters"], "rows": [["Stocks", "🟡 Neutral"]],
           "row_assets": ["Stocks"], "camp_groups": {"Newsletters": "Newsletters"}}
     out = cp._agreement_table(_rows("Stocks", 0, 0, 0), sb)
-    assert '<i class="nd"></i> Neutral' in out and "🟡" not in out
+    assert '<span class="nt"><i class="nd"></i> Neutral</span>' in out and "🟡" not in out
