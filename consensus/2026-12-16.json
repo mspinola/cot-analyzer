@@ -1149,16 +1149,6 @@
     "Bitcoin",
     "~$43–45K",
     "61% of supply at a loss"
-   ],
-   [
-    "AAII bull–bear spread",
-    "+5.7",
-    "Week to Dec 9"
-   ],
-   [
-    "NAAIM exposure",
-    "57.3",
-    "Week of Dec 9, provisional; 48.6 a week earlier"
    ]
   ]
  },
@@ -2508,14 +2498,13 @@
   "intro": "The headline score covers media and commentators only. These reads are not in it; they sit beside it so the gap between the commentary, what surveys report and what strategists forecast is visible.",
   "tiles": [
    {
-    "name": "Retail surveys (AAII, week to Dec 9)",
-    "read": "Neutral, about average",
-    "note": "Bulls 41.5%, bears 35.8%, spread +5.7 against a long-run average near +6.5. Individual investors have not turned bearish, though a separate Investopedia survey has optimism at a 12-month low."
-   },
-   {
-    "name": "Active managers (NAAIM, week of Dec 9)",
-    "read": "Lightly invested",
-    "note": "Exposure 57.3, up from 48.6 the week before (provisional). Managers are well short of fully invested, though they added last week."
+    "name": "Investor surveys (AAII and NAAIM)",
+    "read": "Neutral: about average",
+    "note": "Individual investors are close to their long-run average mood, and active managers are lightly invested but added last week. Neither has turned bearish the way the commentary has.",
+    "link": {
+     "label": "Current readings and history on the Sentiment Surveys monitor",
+     "url": "https://surveys.bluemagicai.com/"
+    }
    },
    {
     "name": "Wall Street 2027 targets",

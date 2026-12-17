@@ -201,10 +201,13 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 - `beside`: the reads that are NOT in the score, shown beside the headline (Matt's call,
   Dec 16: beside it, never inside it). `{intro, tiles: [{name, read, note}], note}`. The
   page adds the first tile itself (media and commentary on US equities, from the stance
-  rows). Write three more: **retail surveys** (AAII bulls, bears, spread against its
-  long-run average of about +6.5), **active managers** (NAAIM exposure and its change)
-  and **Wall Street targets** (the average strategist S&P target against the index, from
-  a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
+  rows). Write two more: **investor surveys** (AAII and NAAIM in ONE tile, in words only:
+  where individual investors sit against their long-run average and whether managers are
+  lightly or fully invested, with `"link": {"label": "Current readings and history on the
+  Sentiment Surveys monitor", "url": "https://surveys.bluemagicai.com/"}`; Matt, Dec 17:
+  the numbers already live on the surveys page, so no AAII or NAAIM figures in the tile
+  and no AAII or NAAIM rows in `numbers`) and **Wall Street targets** (the average
+  strategist S&P target against the index, from a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
   is coloured. The `note` under the tiles says what the gap between them means. These are
   never stance rows.
   - **Occasional surveys** get a tile of their own in the week they are published (Matt,

@@ -308,6 +308,18 @@ def check(path: Path, voices: dict | None = None,
         if not isinstance(tiles, list) or not all(
                 isinstance(t, dict) and t.get("name") and t.get("read") for t in tiles):
             errors.append("beside.tiles must be a list of {name, read, note}")
+        else:
+            for t in tiles:
+                link = t.get("link")
+                if link is not None and not (isinstance(link, dict) and link.get("label") and
+                                             str(link.get("url", "")).startswith("https://")):
+                    errors.append(f"beside tile {t['name']!r}: link must be {{label, url}} "
+                                  "with an https url")
+            survey = [t["name"] for t in tiles if re.search(r"AAII|NAAIM", t["name"])]
+            if len(survey) > 1 or any(re.search(r"\d", str(t.get("note", "")))
+                                      for t in tiles if t["name"] in survey):
+                warnings.append("AAII and NAAIM go in ONE tile, in words, with a link to the "
+                                "surveys monitor: the numbers live on surveys.bluemagicai.com")
     elif stances:
         warnings.append("no `beside` tiles (retail surveys, Wall Street targets)")
     links = doc.get("source_links")

@@ -392,14 +392,17 @@ def _beside(b, stances, focus):
         read = a["label"]
         tiles.append((f"Media and commentary on {focus}", read, tone,
                       f'{a["bull"]} bullish, {a["neutral"]} neutral, {a["bear"]} bearish of '
-                      f'{a["n"]} scored voices. This is the headline score.'))
+                      f'{a["n"]} scored voices. This is the headline score.', ""))
     for t in b.get("tiles", []):
+        link = t.get("link") if isinstance(t.get("link"), dict) else None
+        more = (f'<p class="more"><a href="{_e(link["url"])}">{_e(link["label"])} &rarr;</a></p>'
+                if link and link.get("url") and link.get("label") else "")
         tiles.append((t.get("name", ""), t.get("read", ""), _tone(t.get("read", "")),
-                      t.get("note", "")))
+                      t.get("note", ""), more))
     html_ = "".join(
         f'<div class="tile"><div class="tn">{_e(n)}</div>'
-        f'<div class="tr {tone}">{_e(r)}</div><div class="tt">{_e(note)}</div></div>'
-        for n, r, tone, note in tiles)
+        f'<div class="tr {tone}">{_e(r)}</div><div class="tt">{_e(note)}</div>{more}</div>'
+        for n, r, tone, note, more in tiles)
     return _card(b.get("title") or "Commentary vs surveys and Wall Street",
                  f'<div class="tiles">{html_}</div>'
                  + (f'<p class="note">{_e(b["note"])}</p>' if b.get("note") else ""),
@@ -700,8 +703,8 @@ li b {{ color: var(--ink); }}
 .card.bottom p.note {{ font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; line-height: 1.4; }}
 .note a {{ color: var(--ink-2); }}
 .camp h3 {{ color: var(--ink); font-size: 0.92rem; margin: 0 0 4px; }}
-.camp .more {{ font-size: 0.82rem; margin: 8px 0 0; }}
-.camp .more a {{ color: var(--ticker); text-decoration: none; }}
+.camp .more, .tile .more {{ font-size: 0.82rem; margin: 8px 0 0; }}
+.camp .more a, .tile .more a {{ color: var(--ticker); text-decoration: none; }}
 .lean {{ font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-left: 6px; }}
 div.weeks {{ display: flex; align-items: center; gap: 8px; font-size: 13px; margin: -4px 0 12px; }}
 div.weeks label {{ color: var(--muted); }}
