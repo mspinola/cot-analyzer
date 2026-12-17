@@ -119,7 +119,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 
 **Page order.** The page opens with the landing: bottom line (text only),
 what's driving the story, and the herd as one trader. Under a "The detail" divider come
-the favorite fades, agreement, camp by camp, scoreboard, surveys, numbers and catalysts,
+the favorite fades, agreement (with the camp columns), camp by camp, surveys, numbers and catalysts,
 details and coverage (`SECTIONS` in `src/consensus_page.py`; Matt's order, Dec 17). A
 pinned bar under the title links to each of those sections and to the year page.
 
@@ -128,13 +128,13 @@ pinned bar under the title links to each of those sections and to the year page.
 | `week` | `"2026-12-16"`, equal to the file name | the archive link |
 | `period`, `built_from` | text | header, right side |
 | `bottom_line` | text | first card |
-| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets, and any one-off survey published that week, such as the Spectra Markets reader survey). Shown after the scoreboard, beside the headline score and never in it |
+| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets, and any one-off survey published that week, such as the Spectra Markets reader survey). Shown after camp by camp, beside the headline score and never in it |
 | `drivers` | `{intro, table}` | "What's driving the story" |
 | `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2. Optional `basis: "headlines"` on a row scored from headlines or titles alone: it counts the same and is drawn hollow with a "headlines" tag | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
-| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | scoreboard; camp cells tinted by that camp's mean score with the count under them, assets scored but not written up added as rows |
+| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | the camp columns of the Agreement table (there is no separate scoreboard section): each camp's written call, tinted by that camp's mean score with the count under it. A row with a null asset (Fed policy) is printed as a line under the table. The `Consensus call`, `Agreement` and `Why` columns are still written and checked, but only the camp cells are drawn |
 | `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
 | `numbers` | table | key numbers |

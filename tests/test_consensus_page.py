@@ -50,14 +50,14 @@ def test_a_clear_majority_is_named_and_thin_assets_go_last():
     out = cp.agreement(rows)
     assert [(a["asset"], a["majority"], a["thin"]) for a in out] == [
         ("Stocks", "Bearish", False), ("Credit", "Bearish", True)]
-    chart = cp._agreement_chart(rows)
-    assert 'class="ar thin"' in chart and "few sources" in chart
+    chart = cp._agreement_table(rows)
+    assert 'class="thin"' in chart and "few sources" in chart
 
 
 def test_a_camp_cell_is_tinted_only_from_three_sources():
     sb = {"columns": ["Asset", "Newsletters"], "rows": [["Stocks", "Bearish"], ["Credit", "Bearish"]],
           "row_assets": ["Stocks", "Credit"], "camp_groups": {"Newsletters": "Newsletters"}}
-    out = cp._scoreboard(sb, _rows("Stocks", -1, -1, -2) + _rows("Credit", -2, -2))
+    out = cp._agreement_table(_rows("Stocks", -1, -1, -2) + _rows("Credit", -2, -2), sb)
     assert out.count("background:rgba") == 1 and "-2.0 · 2 src" in out
 
 
@@ -75,7 +75,7 @@ def test_the_beside_tiles_sit_next_to_the_computed_media_read():
     assert 'class="tr pos">Bullish' in out and "8,590 &lt;avg&gt;" in out
 
 
-def test_the_beside_card_comes_after_the_scoreboard_not_under_the_bottom_line():
+def test_the_beside_card_comes_after_the_agreement_table_not_under_the_bottom_line():
     out = cp.render(_doc(
         stances=_rows("US equities", -1, -1, -2, -1, 0, 1),
         drivers={"table": {"columns": ["Driver"], "rows": [["x"]]}},
@@ -113,15 +113,24 @@ def test_camp_means_average_within_a_camp():
     assert cells[("US equities", "Newsletters")] == (-1.5, 2)
 
 
-def test_the_scoreboard_tints_written_calls_with_the_camp_scores():
+def test_the_agreement_table_carries_the_camp_calls_and_the_fed_line():
     sb = {"columns": ["Asset", "Consensus call", "Agreement", "Newsletters", "Why"],
           "rows": [["Fed", "Hawkish", "High", "Hawkish", "dots"],
                    ["US stocks", "Split", "Low", "Bearish", "targets"]],
           "row_assets": [None, "US equities"], "camp_groups": {"Newsletters": "Newsletters"}}
-    out = cp._scoreboard(sb, ROWS)
-    assert "-1.5 · 2 src" in out          # A and B, the two newsletters on US equities
-    assert "50% of 4" in out              # the agreement share under the written level
+    out = cp._agreement_table(ROWS, sb)
+    assert "Bearish<small>-1.5 · 2 src" in out   # the written call over A and B's mean
     assert ">Gold<" in out                # scored but not written up: a row of its own
+    assert '<p class="fedline"><b>Fed:</b> Hawkish. dots</p>' in out   # not a table row
+    assert "Consensus call" not in out and "targets" not in out
+
+
+def test_the_page_has_no_separate_scoreboard_section():
+    out = cp.render(_doc(stances=ROWS, scoreboard={
+        "columns": ["Asset", "Newsletters"], "rows": [["US stocks", "Bearish"]],
+        "row_assets": ["US equities"], "camp_groups": {"Newsletters": "Newsletters"}}))
+    assert 'id="scoreboard"' not in out and "#scoreboard" not in out
+    assert 'id="agreement"' in out and "-1.5 · 2 src" in out
 
 
 def test_the_us_stocks_chart_lists_every_source_by_camp():
