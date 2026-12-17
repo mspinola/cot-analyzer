@@ -1,5 +1,9 @@
 # Root's crontab lines for the retail social collector (docs/retail-social.md).
 #
+# RETIRING (Dec 2026): the collector moves to the Windows producer (server-side/windows/,
+# docs/retail-social.md). Remove these lines from the VPS crontab once the Windows tasks
+# have run for a few days.
+#
 # Times are the VPS's local time, which is New York (ET), not UTC.
 #
 # StockTwits hourly (each pass keeps the newest ~90 messages per symbol, which for SPY or
