@@ -292,3 +292,12 @@ def test_around_the_horn_is_read_from_the_deck_and_the_transcript(tmp_path):
         (paid / "42Macro" / sub / "ath" / "a.pdf").write_text("x")
     found = gather.local_files(paid, gather.LOCAL_SOURCES["42macro_ath"])
     assert sorted(p.parent.parent.name for p in found) == ["decks", "transcripts"]
+
+
+def test_a_second_name_for_an_asset_and_a_long_landing_cell_are_warned(tmp_path):
+    long = "x" * (check.MAX_CELL + 1)
+    p = _week(tmp_path, herd_trader={"table": {"columns": ["Position", "Why"],
+                                               "rows": [["🔴 US stocks", long]]}})
+    _, warnings = check.check(p, VOICES)
+    assert any('"US stocks" should be written "US equities"' in w for w in warnings)
+    assert any("herd_trader: a table cell runs to" in w for w in warnings)

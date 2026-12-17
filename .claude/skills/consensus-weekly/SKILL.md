@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays after the 7 AM ET retail summary; the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 6 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -142,6 +142,14 @@ Leave `basis` out for a full read.
 - Assets, spelled exactly, so weeks compare: `US equities`, `AI / semis`, `Defensives`,
   `Treasuries`, `US dollar`, `Gold`, `Oil`, `Bitcoin`, `HY credit`, `Cybersecurity`. Add a
   new one only when three or more voices talk about it.
+- **One name per thing, everywhere in the file.** Use the asset names above in every
+  table, label and bullet too: `US equities`, never "US stocks"; `AI / semis`, never "AI
+  and semis"; `Oil`, never "Oil / energy" (the checker warns). An asset with no majority
+  is "Split" (with its lean), not "Mixed" or "Low"; "Thin" is only for fewer than five
+  sources; a source's own two-sided view is "mixed", scored 0.
+- **Short cells.** In the `drivers` and `herd_trader` tables keep every cell to about a
+  dozen words (90 characters; the checker warns). These are the landing tables and are
+  read at a glance: one fact or one reason per cell, the rest goes in Details.
 - Retail social: start from `retail_social.json`'s `stances`, then sanity-check each row
   against the raw counts shown beside it. Drop a StockTwits row built on fewer than three
   days of collection (the summary's `coverage` says how many) and say so in the coverage
@@ -210,8 +218,10 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 - `scoreboard`: one row per **every** scored asset with `row_assets` and `camp_groups`
   filled in. `Agreement` is High at 70% or more on one side, Medium from 55%, Low under
   it (then the call is "Split"); with fewer than five sources write "Thin (N sources)". **Each
-  camp cell's words must match that camp's average score** (the page tints the cell by
-  the average; the checker fails a contradiction).
+  camp cell's words must match that camp's average score** (the page prints the average
+  under the words; the checker fails a contradiction). Write each camp cell as marker and
+  call ("🔴 Bearish", "🟡 Neutral", "Split", "No read"); a single-voice cell names the
+  voice in brackets ("🔴 Bearish (Nathan only)"). The page draws the dots itself.
 - `camps`: one box per camp; Fast Money gets a trader table; the retail box uses the
   summary's bullets and links surveys.bluemagicai.com.
 - `fades`: intro, table (source, their lean this week, fade says), bullets; say which fade

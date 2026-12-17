@@ -59,7 +59,7 @@ never quoted at length or attached.
 
 ## The weekly job
 
-Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 9 AM ET,
+Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 6 PM ET,
 after the retail summary (7 AM ET). Weeks run Monday to Sunday and are named for the
 Sunday (weeks up to 2026-12-16 ended on a Wednesday). It has to be the Mac: the paid 42 Macro and Howell files, the
 AAII and NAAIM store, the Chrome sign-ins (audioscrape transcripts, X) and the ssh key to
@@ -69,7 +69,7 @@ gone and stops if the week has already passed.
 
 ```mermaid
 flowchart LR
-  T[Desktop scheduled task<br/>Sun 9 AM ET] --> S[.claude/skills/consensus-weekly]
+  T[Desktop scheduled task<br/>Sun 6 PM ET] --> S[.claude/skills/consensus-weekly]
   S --> G[scripts/consensus_gather.py<br/>RSS, YouTube feeds, paid files,<br/>AAII/NAAIM store, VPS retail summary]
   G --> W[~/.cache/consensus-weekly/WEEK/<br/>INDEX.md + one file per voice]
   W --> C[Claude reads, plus Chrome:<br/>Fast Money transcripts, Quiver CNBC picks,<br/>Nathan's disclosures, X]
@@ -119,7 +119,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 
 **Page order.** The page opens with the landing: bottom line (text only),
 what's driving the story, and the herd as one trader. Under a "The detail" divider come
-the favorite fades, agreement, camp by camp, scoreboard, surveys, numbers and catalysts,
+the favorite fades, agreement (with the camp columns), camp by camp, surveys, numbers and catalysts,
 details and coverage (`SECTIONS` in `src/consensus_page.py`; Matt's order, Dec 17). A
 pinned bar under the title links to each of those sections and to the year page.
 
@@ -128,13 +128,13 @@ pinned bar under the title links to each of those sections and to the year page.
 | `week` | `"2026-12-16"`, equal to the file name | the archive link |
 | `period`, `built_from` | text | header, right side |
 | `bottom_line` | text | first card |
-| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets, and any one-off survey published that week, such as the Spectra Markets reader survey). Shown after the scoreboard, beside the headline score and never in it |
+| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets, and any one-off survey published that week, such as the Spectra Markets reader survey). Shown after camp by camp, beside the headline score and never in it |
 | `drivers` | `{intro, table}` | "What's driving the story" |
 | `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2. Optional `basis: "headlines"` on a row scored from headlines or titles alone: it counts the same and is drawn hollow with a "headlines" tag | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
-| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | scoreboard; camp cells tinted by that camp's mean score with the count under them, assets scored but not written up added as rows |
+| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | the camp columns of the Agreement table (there is no separate scoreboard section): each camp's written call, with that camp's mean score and source count under it (no cell colour and no bar; every call gets a small muted dot, "No read" and neutral calls are greyed, a bracketed "(Nathan only)" is printed small under the call; Matt, Dec 17). The reading notes sit under a "How to read this" fold. A row with a null asset (Fed policy) is printed as a line under the table. The `Consensus call`, `Agreement` and `Why` columns are still written and checked, but only the camp cells are drawn |
 | `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
 | `numbers` | table | key numbers |
@@ -158,8 +158,8 @@ label in bold.
   by camp.
 - *Every score, by source*: one row per source with each asset's score, so any call on
   the page can be checked.
-- *Scoreboard camp cells* (tinted only from three sources): the mean stance per asset and camp tints each written call,
-  with the score and source count under it (this replaced a separate heatmap, 2026-12-16).
+- *Camp cells of the Agreement table*: the mean stance per asset and camp, printed with
+  the source count under each written call. The cells are not coloured.
 
 `group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,
 `TV and podcasts`, `Retail social` (that is the display order; any other camp name

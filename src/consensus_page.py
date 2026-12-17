@@ -21,7 +21,7 @@ them (the ISO week number of each snapshot's date), which navigates with a one-l
 same links in a <noscript> for a reader without script.
 
 What the page computes rather than reads: the agreement chart, the per-source chart and
-the scoreboard's camp tints and counts all come from the file's `stances` rows (one per source and asset,
+the camp scores and counts all come from the file's `stances` rows (one per source and asset,
 scored -2 to +2), so the three cannot disagree with each other. Everything else is prose
 and tables the weekly job wrote, rendered as given. No plotly. It wears the monitors'
 header and colours (`sentiment_static.base_css`, `site_nav`).
@@ -60,9 +60,6 @@ SPLIT_BELOW = 0.55
 #: An asset fewer sources than this spoke to is "thin": greyed and listed last in the
 #: agreement chart, because 100% of two voices is not agreement.
 THIN_SOURCES = 5
-#: A scoreboard camp cell is tinted only from this many sources; one or two voices show
-#: their score but no colour.
-TINT_SOURCES = 3
 
 
 def data_dir():
@@ -180,6 +177,47 @@ def _tone(text):
     return ""
 
 
+#: Markers the weekly file writes, and the class of the small dot the page draws instead:
+#: emoji are far brighter than anything else on the page.
+DOTS = (("🟢", "pos"), ("🔴", "neg"), ("🟡", "neu"))
+
+
+def _dots(escaped):
+    """Escaped text with its 🟢 🔴 🟡 markers drawn as small dots in the page's own muted
+    green, red and grey."""
+    for emoji, cls in DOTS:
+        escaped = escaped.replace(emoji, f'<i class="nd {cls}"></i>')
+    return escaped
+
+
+def _camp_call(text):
+    """(html, qualifier) for one camp's written call in the agreement table.
+
+    Every call gets a dot of the same kind: green, red, or grey for neutral and split
+    (the dot is added when the words carry none). "No read" and neutral calls are greyed.
+    A trailing "(Nathan only)" is split off as the qualifier, to be printed small under
+    the call; "(1 voice)" is dropped, since the source count under the call says it."""
+    text = str(text).strip()
+    if text.lower().startswith("no read"):
+        return f'<span class="nt">{_e(text)}</span>', ""
+    qual = ""
+    m = re.match(r"^(.*?)\s*\(([^()]*)\)$", text)
+    if m:
+        text, qual = m.group(1), m.group(2)
+        if re.fullmatch(r"\d+ (voice|source)s?", qual):
+            qual = ""
+    text = text.replace("⚖️", "").replace("⚖", "").strip()
+    low = text.lower()
+    if not any(e in text for e, _ in DOTS):
+        mark = ("🟢" if "bullish" in low else "🔴" if "bearish" in low
+                else "🟡" if "neutral" in low or "split" in low else "")
+        text = f"{mark} {text}".strip()
+    out = _dots(_e(text))
+    if "neutral" in low:
+        out = f'<span class="nt">{out}</span>'
+    return out, qual
+
+
 def _table(t, tone_cols=(), first_strong=True):
     """A {"columns", "rows"} block as a scrollable table. `tone_cols` are the column
     indexes tinted green or red by their content."""
@@ -195,7 +233,7 @@ def _table(t, tone_cols=(), first_strong=True):
                 cls.append("k")
             attr = f' class="{" ".join(cls)}"' if cls else ""
             label = _e(t["columns"][i]) if i < len(t["columns"]) else ""
-            cells.append(f'<td{attr} data-l="{label}">{_e(c)}</td>')
+            cells.append(f'<td{attr} data-l="{label}">{_dots(_e(c))}</td>')
         body.append("<tr>" + "".join(cells) + "</tr>")
     note = f'<p class="note">{_e(t["note"])}</p>' if t.get("note") else ""
     return (f'<div class="tw"><table><thead><tr>{head}</tr></thead>'
@@ -205,7 +243,7 @@ def _table(t, tone_cols=(), first_strong=True):
 def _bullets(items):
     if not items:
         return ""
-    return "<ul>" + "".join(f"<li>{_bold_lead(i)}</li>" for i in items) + "</ul>"
+    return "<ul>" + "".join(f"<li>{_dots(_bold_lead(i))}</li>" for i in items) + "</ul>"
 
 
 def _bold_lead(text):
@@ -223,28 +261,75 @@ def _card(title, body, sub=None, cls="", sid=None):
     return f'<section{anchor} class="card {cls}"><h2>{_e(title)}</h2>{sub}{body}</section>'
 
 
-def _agreement_chart(stances):
-    rows = []
+def _agreement_table(stances, sb=None, note=None):
+    """How much the herd agrees, one row per scored asset: the majority and its share,
+    the bull / neutral / bear counts, then one cell per camp.
+
+    The camp cells come from the week's `scoreboard` block when there is one: its written
+    call for that camp, with the camp's computed mean stance and the
+    source count under the words. `sb["row_assets"]` names, per written row, the asset in
+    `stances` it is about, and `sb["camp_groups"]` maps each camp column's header to the
+    `group` it averages. Calls are drawn by `_camp_call`. A written row with no asset (Fed policy) is not a table row: it
+    is printed as a line under the table. Without a scoreboard block the camp cells carry
+    the numbers alone."""
+    sb = sb or {}
+    cols = sb.get("columns") or []
+    groups = sb.get("camp_groups") or {}
+    rows = sb.get("rows") or []
+    row_assets = list(sb.get("row_assets") or [None] * len(rows))
+    written = {asset: row for row, asset in zip(rows, row_assets) if asset}
+    loose = [row for row, asset in zip(rows, row_assets) if not asset]
+    _, camps, cells = camp_means(stances)
+    camp_cols = ([(c, groups[c], i) for i, c in enumerate(cols) if c in groups]
+                 or [(c, c, None) for c in camps])
+    head = "<th>Asset</th><th>Agreement</th>" + "".join(
+        f"<th>{_e(c)}</th>" for c, _, _ in camp_cols)
+    body = []
     for a in agreement(stances):
         n = a["n"]
-        seg = "".join(
-            f'<i class="{cls}" style="width:{100 * v / n:.1f}%" title="{label} {v}"></i>'
-            for cls, label, v in (("pos", "Bullish", a["bull"]), ("neu", "Neutral", a["neutral"]),
-                                  ("neg", "Bearish", a["bear"])) if v)
         maj = {"Bullish": "pos", "Bearish": "neg"}.get(a["majority"], "")
         label = (a["label"] if a["majority"] == "Split"
                  else f'{a["majority"]} {round(100 * a["share"])}%')
         few = " · few sources" if a["thin"] else ""
-        rows.append(
-            f'<div class="ar{" thin" if a["thin"] else ""}"><span class="an">{_e(a["asset"])}</span>'
-            f'<span class="bar">{seg}</span>'
-            f'<span class="am {maj}">{_e(label)}</span>'
-            f'<span class="ac">{a["bull"]} / {a["neutral"]} / {a["bear"]} of {n}{few}</span></div>')
-    legend = ('<p class="legend"><i class="pos"></i>bullish <i class="neu"></i>neutral '
-              '<i class="neg"></i>bearish · counts are bull / neutral / bear of the sources '
-              'that spoke to the asset this week. Under 55% on one side there is no majority, so the label gives the lean instead; assets '
-              f'with fewer than {THIN_SOURCES} sources are greyed and listed last.</p>')
-    return '<div class="agree">' + "".join(rows) + "</div>" + legend
+        tds = [f'<td class="k">{_e(a["asset"])}</td>',
+               f'<td class="ag"><b class="am {maj}">{_e(label)}</b>'
+               f'<small>{a["bull"]} / {a["neutral"]} / {a["bear"]} of {n}{few}</small></td>']
+        row = written.get(a["asset"])
+        for col, group, i in camp_cols:
+            cell = cells.get((a["asset"], group))
+            text = row[i] if row is not None and i is not None and i < len(row) else ""
+            shown, qual = _camp_call(text) if text else ("", "")
+            sub = [qual] if qual else []
+            if cell:
+                mean, k = cell
+                sub.append(f'{"0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"} · {k} src')
+            elif not shown:
+                shown = '<span class="none">·</span>'
+            small = f'<small>{_e(" · ".join(sub))}</small>' if sub else ""
+            tds.append(f'<td class="cc" data-l="{_e(col)}">{shown}{small}</td>')
+        body.append(f'<tr{" class=" + chr(34) + "thin" + chr(34) if a["thin"] else ""}>'
+                    + "".join(tds) + "</tr>")
+    lines = []
+    for row in loose:  # Fed policy and the like: a call with no scores behind it
+        call = row[1] if len(row) > 1 else ""
+        why = row[-1] if cols and cols[-1] == "Why" and len(row) == len(cols) else ""
+        lines.append(f'<p class="fedline"><b>{_e(row[0])}:</b> {_e(call)}'
+                     f'{". " + _e(why) if why else ""}</p>')
+    how = [
+        "Agreement is the share of the sources that spoke to the asset this week on the "
+        "majority side; the counts under it are bullish / neutral / bearish.",
+        "Under 55% on one side there is no majority, so the label gives the lean instead.",
+        f"Assets with fewer than {THIN_SOURCES} sources are greyed and listed last.",
+        "Camp cells: the camp's call, with its average score (−2 very bearish to +2 very "
+        "bullish) and the number of sources under it.",
+        '"No read", or a dot: no outlet in that camp gave a view that could be scored.',
+    ] + [x for x in (sb.get("note"), note) if x]
+    fold = ('<details class="fold how"><summary>How to read this</summary><ul>'
+            + "".join(f"<li>{_e(x)}</li>" for x in how) + "</ul></details>")
+    return (f'<div class="tw"><table class="score"><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>' + "".join(lines)
+            + '<p class="legend">Under each call: the bull / neutral / bear count, or the '
+              'camp\'s average score (−2 to +2) and its number of sources.</p>' + fold)
 
 
 def _diverging_chart(stances, asset):
@@ -333,83 +418,6 @@ def _scores_fold(stances, links):
             f'<tbody>{"".join(rows)}</tbody></table></div></details>')
 
 
-def _level(share):
-    return "High" if share >= 0.70 else "Medium" if share >= 0.55 else "Low"
-
-
-def _scoreboard(sb, stances):
-    """The scoreboard: the weekly job's written calls, with each camp cell tinted by that
-    camp's computed mean stance and showing the source count under the words.
-
-    `sb["row_assets"]` names, per row, the asset in `stances` the row is about (None for a
-    row with no scores, such as Fed policy); `sb["camp_groups"]` maps each camp column's
-    header to the `group` it averages. An asset scored this week but missing from the
-    written rows gets a row of its own, numbers only. Without the two keys the table is
-    drawn as written, untinted."""
-    cols, rows = sb["columns"], [list(r) for r in sb["rows"]]
-    groups = sb.get("camp_groups") or {}
-    row_assets = list(sb.get("row_assets") or [None] * len(rows))
-    _, camps, cells = camp_means(stances)
-    agree = {a["asset"]: a for a in agreement(stances)}
-    camp_idx = {i: groups[c] for i, c in enumerate(cols) if c in groups}
-    i_call = cols.index("Consensus call") if "Consensus call" in cols else None
-    i_agree = cols.index("Agreement") if "Agreement" in cols else None
-    for a in agree:  # scored but not written up
-        if a not in row_assets:
-            a_ = agree[a]
-            row = [""] * len(cols)
-            row[0] = a
-            if i_call is not None:
-                row[i_call] = a_["label"]
-            if i_agree is not None:
-                row[i_agree] = _level(a_["share"])
-            if cols[-1] == "Why":
-                row[-1] = "Scored only; not in this week's write-up."
-            rows.append(row)
-            row_assets.append(a)
-    head = "".join(f"<th>{_e(c)}</th>" for c in cols)
-    body = []
-    for row, asset in zip(rows, row_assets):
-        tds = []
-        for i, c in enumerate(row):
-            lab = f' data-l="{_e(cols[i])}"' if i < len(cols) else ""
-            if i == 0:
-                tds.append(f'<td class="k"{lab}>{_e(c)}</td>')
-            elif i in camp_idx:
-                cell = cells.get((asset, camp_idx[i])) if asset else None
-                style, sub = "", ""
-                if cell:
-                    mean, n = cell
-                    if mean and n >= TINT_SOURCES:
-                        style = (f' style="background:'
-                                 f'{_rgba(POS if mean > 0 else NEG, min(abs(mean) / 2, 1) * 0.6)}"')
-                    score = "0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"
-                    sub = f"<small>{score} · {n} src</small>"
-                text = _e(c) if c else ("" if cell else '<span class="none">·</span>')
-                tds.append(f'<td class="cc"{style}{lab}>{text}{sub}</td>')
-            elif i == i_agree and asset in agree:
-                tds.append(f'<td{lab}>{_e(c)}<small>{round(100 * agree[asset]["share"])}% of '
-                           f'{agree[asset]["n"]}</small></td>')
-            else:
-                tone = _tone(c) if i == i_call else ""
-                tds.append(f'<td{f" class={chr(34)}{tone}{chr(34)}" if tone else ""}{lab}>{_e(c)}</td>')
-        body.append("<tr>" + "".join(tds) + "</tr>")
-    note = f'<p class="note">{_e(sb["note"])}</p>' if sb.get("note") else ""
-    return (f'<div class="tw"><table class="score"><thead><tr>{head}</tr></thead>'
-            f'<tbody>{"".join(body)}</tbody></table></div>{note}'
-            '<p class="note">Camp cells: the written call, tinted by the camp\'s average '
-            'score (−2 to +2, green bullish, red bearish), with the score and source count '
-            'under it. No read, or a dot: the camp gave no view that could be scored. '
-            'Cells with fewer than '
-            f'{TINT_SOURCES} sources are left untinted.</p>')
-
-
-def _rgba(hex_color, alpha):
-    h = hex_color.lstrip("#")
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-    return f"rgba({r},{g},{b},{alpha:.2f})"
-
-
 def _pretty(week):
     d = datetime.strptime(week, "%Y-%m-%d")
     return f"{d:%b} {d.day}, {d:%Y}"
@@ -461,7 +469,7 @@ def _header(doc):
 #: label in the jump bar. The landing itself (bottom line, drivers, herd trader) comes first
 #: and is not in the bar.
 SECTIONS = (("fades", "Favorite fades"), ("agreement", "Agreement"), ("camps", "Camp by camp"),
-            ("scoreboard", "Scoreboard"), ("surveys", "Surveys"),
+            ("surveys", "Surveys"),
             ("numbers", "Numbers and catalysts"), ("details", "Details"),
             ("coverage", "Coverage"))
 
@@ -478,18 +486,17 @@ def _sections(doc, st):
                              sub=f.get("intro"), sid="fades")
 
     if st:
-        pair = [_card(
-            "How much the herd agrees", _agreement_chart(st)
-            + (f'<p class="note">{_e(doc["agreement_note"])}</p>'
-               if doc.get("agreement_note") else ""),
+        parts = [_card(
+            "How much the herd agrees, asset by asset and camp by camp",
+            _agreement_table(st, doc.get("scoreboard"), doc.get("agreement_note")),
             sub="Share of sources on the majority side, per asset, from this week's scored "
-                "stances.")]
+                "stances, then what each camp says.")]
         n = sum(1 for r in st if r["asset"] == focus)
         if n:
-            pair.append(_card(f"Where each source stands on {focus}",
-                              _diverging_chart(st, focus),
-                              sub=f"Each source's stance this week, {n} sources, by camp."))
-        out["agreement"] = f'<div class="two" id="agreement">{"".join(pair)}</div>'
+            parts.append(_card(f"Where each source stands on {focus}",
+                               _diverging_chart(st, focus),
+                               sub=f"Each source's stance this week, {n} sources, by camp."))
+        out["agreement"] = f'<div id="agreement">{"".join(parts)}</div>'
 
     if doc.get("camps"):
         cards = []
@@ -504,13 +511,7 @@ def _sections(doc, st):
         out["camps"] = _card("Camp by camp: what each group said this week",
                              '<div class="camps">' + "".join(cards) + "</div>", sid="camps")
 
-    if doc.get("scoreboard"):
-        out["scoreboard"] = _card(
-            "Scoreboard: consensus per asset class", _scoreboard(doc["scoreboard"], st),
-            sub="Agreement is the share of sources on the majority side: "
-                "High 70% or more, Medium 55 to 70%, Low under 55%.", sid="scoreboard")
-
-    # After the scoreboard: the media read is established first, then the contrast.
+    # After the camps: the media read is established first, then the contrast.
     if doc.get("beside"):
         out["surveys"] = _beside(doc["beside"], st, focus).replace(
             "<section ", '<section id="surveys" ', 1)
@@ -634,7 +635,6 @@ td.neg, .neg {{ color: {NEG}; }}
 .note {{ font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; }}
 ul {{ margin: 8px 0 0; padding-left: 20px; font-size: 0.88rem; line-height: 1.5; }}
 li b {{ color: var(--ink); }}
-.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
 .camps {{ columns: 340px; column-gap: 12px; }}
 .camp {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
   break-inside: avoid; margin: 0 0 12px; }}
@@ -669,9 +669,20 @@ h2.divider {{ display: flex; align-items: center; gap: 12px; margin: 26px 0 12px
   letter-spacing: .08em; }}
 h2.divider::before, h2.divider::after {{ content: ""; flex: 1; height: 1px; background: var(--line); }}
 /* Agreement: one stacked bar per asset. */
-.agree .ar {{ display: grid; grid-template-columns: 120px 1fr 150px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
-.agree .an {{ color: var(--ink); }}
-.agree .ar.thin {{ opacity: 0.55; }}
+.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
+td.ag {{ min-width: 150px; }}
+td.ag .am {{ font-weight: 600; color: var(--ink); }}
+td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
+table.score tr.thin {{ opacity: 0.55; }}
+table.score th {{ color: var(--ink); border-bottom: 1px solid var(--muted); }}
+.nt {{ color: var(--muted); }}
+details.fold.how {{ border-top: 0; padding: 2px 0 0; }}
+details.fold.how summary {{ font-size: 0.78rem; color: var(--muted); }}
+details.fold.how ul {{ font-size: 0.78rem; color: var(--ink-2); margin: 6px 0 0; }}
+i.nd {{ display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%;
+  margin-right: 2px; vertical-align: -1px; }}
+.fedline {{ font-size: 0.85rem; color: var(--ink-2); margin: 10px 0 0; }}
+.fedline b {{ color: var(--ink); }}
 .tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }}
 .tile {{ border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }}
 .tile .tn {{ font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }}
@@ -679,10 +690,6 @@ h2.divider::before, h2.divider::after {{ content: ""; flex: 1; height: 1px; back
 .tile .tr.pos {{ color: {POS}; }} .tile .tr.neg {{ color: {NEG}; }}
 .tile .tt {{ font-size: 0.8rem; color: var(--ink-2); line-height: 1.4; }}
 td a {{ color: var(--ink); }}
-.agree .bar {{ display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--wash); }}
-.agree .bar i {{ display: block; height: 100%; }}
-.agree .am {{ font-weight: 600; line-height: 1.2; }}
-.agree .ac {{ grid-column: 2 / 4; font-size: 0.72rem; color: var(--muted); margin-top: -3px; }}
 i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ background: {NEU}; }}
 .legend {{ font-size: 0.75rem; color: var(--muted); margin: 8px 0 0; }}
 .legend i {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }}
@@ -724,7 +731,6 @@ footer a {{ color: var(--ink-2); }}
   nav.jump::-webkit-scrollbar {{ display: none; }}
   nav.jump a.yr {{ margin-left: 0; }}
   .camps {{ columns: 1; }}
-  .agree .ar {{ grid-template-columns: 84px 1fr 104px; }}
   /* Tables stack: each row a card, each cell its column's name then its value, so no
      column is pushed off the side of a phone. */
   .tw thead {{ display: none; }}
@@ -734,6 +740,7 @@ footer a {{ color: var(--ink-2); }}
   .tw td[data-l]:not(.k)::before {{ content: attr(data-l); display: block; font-size: 0.68rem;
     color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }}
   .tw td:empty {{ display: none; }}
+  table.score td.cc[data-l]::before {{ color: var(--ink-2); font-weight: 600; }}
   /* The four camp cells sit two to a line, so an asset takes half the height. */
   table.score td.cc {{ display: inline-block; width: calc(50% - 4px); box-sizing: border-box;
     vertical-align: top; padding: 4px 6px; border-radius: 4px; margin: 2px 1px; }}
