@@ -267,7 +267,10 @@ def _agreement_table(stances, sb=None):
                 mean, k = cell
                 score = "0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"
                 sub = f"<small>{score} · {k} src</small>"
-            shown = _e(text) if text else ("" if cell else '<span class="none">·</span>')
+            # The neutral dot is drawn grey, like the neutral part of the bar, so the only
+            # colours in a row are green and red.
+            shown = (_e(text).replace("🟡", '<i class="nd"></i>') if text
+                     else ("" if cell else '<span class="none">·</span>'))
             tds.append(f'<td class="cc" data-l="{_e(col)}">{shown}{sub}</td>')
         body.append(f'<tr{" class=" + chr(34) + "thin" + chr(34) if a["thin"] else ""}>'
                     + "".join(tds) + "</tr>")
@@ -636,6 +639,8 @@ td.ag .bar i {{ display: block; height: 100%; }}
 td.ag .am {{ font-weight: 600; color: var(--ink); }}
 td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
 table.score tr.thin {{ opacity: 0.55; }}
+i.nd {{ display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: {NEU};
+  margin-right: 2px; vertical-align: -1px; }}
 .fedline {{ font-size: 0.85rem; color: var(--ink-2); margin: 10px 0 0; }}
 .fedline b {{ color: var(--ink); }}
 .tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }}

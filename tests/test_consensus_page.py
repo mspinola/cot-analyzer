@@ -284,3 +284,10 @@ def test_the_landing_comes_first_then_the_detail_in_the_bar_order():
         "#fades", "#agreement", "#camps", "#surveys", "#numbers", "#coverage",
         "timeline.html"]
     assert bar.index("</a>") < body.index("Bottom line")
+
+
+def test_a_neutral_camp_call_gets_a_grey_dot_not_a_yellow_one():
+    sb = {"columns": ["Asset", "Newsletters"], "rows": [["Stocks", "🟡 Neutral"]],
+          "row_assets": ["Stocks"], "camp_groups": {"Newsletters": "Newsletters"}}
+    out = cp._agreement_table(_rows("Stocks", 0, 0, 0), sb)
+    assert '<i class="nd"></i> Neutral' in out and "🟡" not in out
