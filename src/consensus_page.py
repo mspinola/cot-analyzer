@@ -217,9 +217,10 @@ def _bold_lead(text):
     return _e(text)
 
 
-def _card(title, body, sub=None, cls=""):
+def _card(title, body, sub=None, cls="", sid=None):
     sub = f'<p class="lede">{_e(sub)}</p>' if sub else ""
-    return f'<section class="card {cls}"><h2>{_e(title)}</h2>{sub}{body}</section>'
+    anchor = f' id="{sid}"' if sid else ""
+    return f'<section{anchor} class="card {cls}"><h2>{_e(title)}</h2>{sub}{body}</section>'
 
 
 def _agreement_chart(stances):
@@ -441,7 +442,6 @@ def _week_nav(week, all_weeks):
                        for w in all_weeks)
     return ('<div class="weeks"><label for="week">Snapshot</label>'
             f'<select id="week" onchange="location.href=this.value">{opts}</select>'
-            f'<a class="yr" href="timeline.html">The year in stories &rarr;</a>'
             f'<noscript><p>{links}</p></noscript></div>')
 
 
@@ -476,11 +476,105 @@ def _headline(stances, focus):
             'Wall Street targets are shown further down.</p>')
 
 
+#: The detail sections under the landing, in page order (Matt's order, Dec 17): id, the
+#: label in the jump bar. The landing itself (bottom line, drivers, herd trader) comes first
+#: and is not in the bar.
+SECTIONS = (("fades", "Favorite fades"), ("agreement", "Agreement"), ("camps", "Camp by camp"),
+            ("scoreboard", "Scoreboard"), ("surveys", "Surveys"),
+            ("numbers", "Numbers and catalysts"), ("details", "Details"),
+            ("coverage", "Coverage"))
+
+
+def _sections(doc, st):
+    """{section id: html} for the detail sections this week has."""
+    out = {}
+    focus = doc.get("focus_asset", "US equities")
+
+    if doc.get("fades"):
+        f = doc["fades"]
+        out["fades"] = _card("The contrarians' favorite fades",
+                             _table(f["table"], tone_cols=(1, 2)) + _bullets(f.get("bullets")),
+                             sub=f.get("intro"), sid="fades")
+
+    if st:
+        pair = [_card(
+            "How much the herd agrees", _agreement_chart(st)
+            + (f'<p class="note">{_e(doc["agreement_note"])}</p>'
+               if doc.get("agreement_note") else ""),
+            sub="Share of sources on the majority side, per asset, from this week's scored "
+                "stances.")]
+        n = sum(1 for r in st if r["asset"] == focus)
+        if n:
+            pair.append(_card(f"Where each source stands on {focus}",
+                              _diverging_chart(st, focus),
+                              sub=f"Each source's stance this week, {n} sources, by camp."))
+        out["agreement"] = f'<div class="two" id="agreement">{"".join(pair)}</div>'
+
+    if doc.get("camps"):
+        cards = []
+        for c in doc["camps"]:
+            body = (_table(c["table"]) if c.get("table") else "") + _bullets(c.get("bullets"))
+            lean = f' <span class="lean {_tone(c.get("lean", ""))}">{_e(c["lean"])}</span>' \
+                if c.get("lean") else ""
+            link = c.get("link")
+            link = (f'<p class="more"><a href="{_e(link["url"])}">{_e(link["label"])} &rarr;</a></p>'
+                    if link and link.get("url") else "")
+            cards.append(f'<div class="camp"><h3>{_e(c["name"])}{lean}</h3>{body}{link}</div>')
+        out["camps"] = _card("Camp by camp: what each group said this week",
+                             '<div class="camps">' + "".join(cards) + "</div>", sid="camps")
+
+    if doc.get("scoreboard"):
+        out["scoreboard"] = _card(
+            "Scoreboard: consensus per asset class", _scoreboard(doc["scoreboard"], st),
+            sub="Agreement is the share of sources on the majority side: "
+                "High 70% or more, Medium 55 to 70%, Low under 55%.", sid="scoreboard")
+
+    # After the scoreboard: the media read is established first, then the contrast.
+    if doc.get("beside"):
+        out["surveys"] = _beside(doc["beside"], st, focus).replace(
+            "<section ", '<section id="surveys" ', 1)
+
+    if doc.get("numbers") or doc.get("catalysts"):
+        pair = ([_card("Key numbers", _table(doc["numbers"]))] if doc.get("numbers") else []) \
+            + ([_card("Catalysts ahead", _bullets(doc["catalysts"]))]
+               if doc.get("catalysts") else [])
+        out["numbers"] = f'<div class="two" id="numbers">{"".join(pair)}</div>'
+
+    if doc.get("details"):
+        folds = "".join(f'<details class="fold"><summary>{_e(t["title"])}</summary>'
+                        f'{_table(t)}</details>' for t in doc["details"])
+        if st:
+            folds = _scores_fold(st, doc.get("source_links") or {}) + folds
+        out["details"] = _card("Details", folds, sub="Supporting tables. Open a heading.",
+                               sid="details")
+
+    if doc.get("coverage"):
+        out["coverage"] = _card("Coverage: which voices were read this week",
+                                _table(doc["coverage"]), sid="coverage")
+    return out
+
+
+def _jump_bar(present, year_link):
+    """The row of section links under the title. It stays pinned while the page scrolls, so
+    any section is one tap away; on a phone it is one line that swipes sideways."""
+    links = "".join(f'<a href="#{sid}">{_e(label)}</a>' for sid, label in SECTIONS
+                    if sid in present)
+    year = ('<a class="yr" href="timeline.html">The year in stories &rarr;</a>'
+            if year_link else "")
+    if not links and not year:
+        return ""
+    return (f'<nav class="jump" aria-label="Sections"><span>Jump to</span>{links}{year}</nav>')
+
+
 def render(doc, all_weeks=()):
-    """One week's snapshot as a full HTML document."""
+    """One week's snapshot as a full HTML document: the landing (bottom line, what is
+    driving the story, the herd as one trader), then the detail sections in `SECTIONS`
+    order, with a pinned bar of links to them under the title."""
     week = doc["week"]
     st = doc.get("stances", [])
-    parts = [ss.site_nav(SITE_NAME), _header(doc), _week_nav(week, list(all_weeks))]
+    blocks = _sections(doc, st)
+    parts = [ss.site_nav(SITE_NAME), _header(doc), _week_nav(week, list(all_weeks)),
+             _jump_bar(blocks, bool(all_weeks))]
 
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
                  f'<p>{_e(doc["bottom_line"])}</p>'
@@ -497,67 +591,9 @@ def render(doc, all_weeks=()):
                 + (f'<p class="note">{_e(h["note"])}</p>' if h.get("note") else ""))
         parts.append(_card("If the herd were one trader", body, sub=h.get("summary")))
 
-    if st:
-        parts.append('<div class="two">')
-        parts.append(_card(
-            "How much the herd agrees", _agreement_chart(st)
-            + (f'<p class="note">{_e(doc["agreement_note"])}</p>'
-               if doc.get("agreement_note") else ""),
-            sub="Share of sources on the majority side, per asset, from this week's scored "
-                "stances."))
-        focus = doc.get("focus_asset", "US equities")
-        n = sum(1 for r in st if r["asset"] == focus)
-        if n:
-            parts.append(_card(f"Where each source stands on {focus}", _diverging_chart(st, focus),
-                               sub=f"Each source's stance this week, {n} sources, by camp."))
-        parts.append("</div>")
-
-    if doc.get("scoreboard"):
-        parts.append(_card("Scoreboard: consensus per asset class",
-                           _scoreboard(doc["scoreboard"], st),
-                           sub="Agreement is the share of sources on the majority side: "
-                               "High 70% or more, Medium 55 to 70%, Low under 55%."))
-
-    # After the scoreboard: the media read is established first, then the contrast.
-    if doc.get("beside"):
-        parts.append(_beside(doc["beside"], st, doc.get("focus_asset", "US equities")))
-
-    if doc.get("camps"):
-        cards = []
-        for c in doc["camps"]:
-            body = (_table(c["table"]) if c.get("table") else "") + _bullets(c.get("bullets"))
-            lean = f' <span class="lean {_tone(c.get("lean", ""))}">{_e(c["lean"])}</span>' \
-                if c.get("lean") else ""
-            link = c.get("link")
-            link = (f'<p class="more"><a href="{_e(link["url"])}">{_e(link["label"])} &rarr;</a></p>'
-                    if link and link.get("url") else "")
-            cards.append(f'<div class="camp"><h3>{_e(c["name"])}{lean}</h3>{body}{link}</div>')
-        parts.append(_card("Camp by camp: what each group said this week",
-                           '<div class="camps">' + "".join(cards) + "</div>"))
-
-    if doc.get("fades"):
-        f = doc["fades"]
-        parts.append(_card("The contrarians' favorite fades",
-                           _table(f["table"], tone_cols=(1, 2)) + _bullets(f.get("bullets")),
-                           sub=f.get("intro")))
-
-    if doc.get("numbers") or doc.get("catalysts"):
-        parts.append('<div class="two">')
-        if doc.get("numbers"):
-            parts.append(_card("Key numbers", _table(doc["numbers"])))
-        if doc.get("catalysts"):
-            parts.append(_card("Catalysts ahead", _bullets(doc["catalysts"])))
-        parts.append("</div>")
-
-    if doc.get("details"):
-        folds = "".join(f'<details class="fold"><summary>{_e(t["title"])}</summary>'
-                        f'{_table(t)}</details>' for t in doc["details"])
-        if st:
-            folds = _scores_fold(st, doc.get("source_links") or {}) + folds
-        parts.append(_card("Details", folds, sub="Supporting tables. Open a heading."))
-
-    if doc.get("coverage"):
-        parts.append(_card("Coverage: which voices were read this week", _table(doc["coverage"])))
+    if blocks:
+        parts.append('<h2 class="divider"><span>The detail</span></h2>')
+    parts += [blocks[sid] for sid, _ in SECTIONS if sid in blocks]
 
     src = []
     for s in doc.get("sources", []):
@@ -640,8 +676,23 @@ div.weeks select {{ background: var(--surface); color: var(--ink); border: 1px s
 div.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
 div.weeks noscript p {{ margin: 0; }}
 div.weeks a {{ color: var(--ink-2); }}
-div.weeks a.yr {{ color: var(--ticker); text-decoration: none; margin-left: 10px; white-space: nowrap; }}
-div.weeks a.yr:hover {{ text-decoration: underline; }}
+nav.jump {{ position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px;
+  align-items: center; padding: 8px 0; margin: 2px 0 10px; background: var(--page);
+  border-bottom: 1px solid var(--line); font-size: 0.82rem; }}
+nav.jump span {{ color: var(--muted); margin-right: 4px; text-transform: uppercase;
+  letter-spacing: .05em; font-size: 0.7rem; }}
+nav.jump a {{ color: var(--ink-2); text-decoration: none; border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 11px; white-space: nowrap; }}
+nav.jump a:hover, nav.jump a:focus-visible {{ color: var(--ink); border-color: var(--muted); }}
+nav.jump a.yr {{ margin-left: auto; border-color: transparent; color: var(--ticker); }}
+nav.jump a.yr:hover {{ text-decoration: underline; }}
+[id] {{ scroll-margin-top: 56px; }}
+html {{ scroll-behavior: smooth; }}
+@media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior: auto; }} }}
+h2.divider {{ display: flex; align-items: center; gap: 12px; margin: 26px 0 12px;
+  font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .08em; }}
+h2.divider::before, h2.divider::after {{ content: ""; flex: 1; height: 1px; background: var(--line); }}
 /* Agreement: one stacked bar per asset. */
 .agree .ar {{ display: grid; grid-template-columns: 120px 1fr 150px; gap: 2px 10px; align-items: center; margin: 7px 0; font-size: 0.85rem; }}
 .agree .an {{ color: var(--ink); }}
@@ -694,6 +745,9 @@ footer {{ font-size: 0.78rem; color: var(--muted); margin-top: 18px; }}
 footer a {{ color: var(--ink-2); }}
 @media (max-width: 600px) {{
   .two {{ grid-template-columns: minmax(0, 1fr); }}
+  nav.jump {{ flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }}
+  nav.jump::-webkit-scrollbar {{ display: none; }}
+  nav.jump a.yr {{ margin-left: 0; }}
   .camps {{ columns: 1; }}
   .agree .ar {{ grid-template-columns: 84px 1fr 104px; }}
   /* Tables stack: each row a card, each cell its column's name then its value, so no
