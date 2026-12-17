@@ -619,7 +619,7 @@ box: root's crontab runs `scripts/publish_surveys.sh` daily at 19:15, which need
 
 ## 11. Publish internals.bluemagicai.com (cron)
 
-The static copy of the Market Internals page goes up the same way, an hour later:
+The static copy of the Market Internals page goes up the same way:
 `scripts/publish_internals.sh` daily at 19:00 and 20:15, after each of the two breadth pulls,
 into a `/root/internals-dashboard` clone. Setup and failure notes:
 [docs/internals-publishing.md](../docs/internals-publishing.md). The crontab line is
