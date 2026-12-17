@@ -177,6 +177,47 @@ def _tone(text):
     return ""
 
 
+#: Markers the weekly file writes, and the class of the small dot the page draws instead:
+#: emoji are far brighter than anything else on the page.
+DOTS = (("🟢", "pos"), ("🔴", "neg"), ("🟡", "neu"))
+
+
+def _dots(escaped):
+    """Escaped text with its 🟢 🔴 🟡 markers drawn as small dots in the page's own muted
+    green, red and grey."""
+    for emoji, cls in DOTS:
+        escaped = escaped.replace(emoji, f'<i class="nd {cls}"></i>')
+    return escaped
+
+
+def _camp_call(text):
+    """(html, qualifier) for one camp's written call in the agreement table.
+
+    Every call gets a dot of the same kind: green, red, or grey for neutral and split
+    (the dot is added when the words carry none). "No read" and neutral calls are greyed.
+    A trailing "(Nathan only)" is split off as the qualifier, to be printed small under
+    the call; "(1 voice)" is dropped, since the source count under the call says it."""
+    text = str(text).strip()
+    if text.lower().startswith("no read"):
+        return f'<span class="nt">{_e(text)}</span>', ""
+    qual = ""
+    m = re.match(r"^(.*?)\s*\(([^()]*)\)$", text)
+    if m:
+        text, qual = m.group(1), m.group(2)
+        if re.fullmatch(r"\d+ (voice|source)s?", qual):
+            qual = ""
+    text = text.replace("⚖️", "").replace("⚖", "").strip()
+    low = text.lower()
+    if not any(e in text for e, _ in DOTS):
+        mark = ("🟢" if "bullish" in low else "🔴" if "bearish" in low
+                else "🟡" if "neutral" in low or "split" in low else "")
+        text = f"{mark} {text}".strip()
+    out = _dots(_e(text))
+    if "neutral" in low:
+        out = f'<span class="nt">{out}</span>'
+    return out, qual
+
+
 def _table(t, tone_cols=(), first_strong=True):
     """A {"columns", "rows"} block as a scrollable table. `tone_cols` are the column
     indexes tinted green or red by their content."""
@@ -192,7 +233,7 @@ def _table(t, tone_cols=(), first_strong=True):
                 cls.append("k")
             attr = f' class="{" ".join(cls)}"' if cls else ""
             label = _e(t["columns"][i]) if i < len(t["columns"]) else ""
-            cells.append(f'<td{attr} data-l="{label}">{_e(c)}</td>')
+            cells.append(f'<td{attr} data-l="{label}">{_dots(_e(c))}</td>')
         body.append("<tr>" + "".join(cells) + "</tr>")
     note = f'<p class="note">{_e(t["note"])}</p>' if t.get("note") else ""
     return (f'<div class="tw"><table><thead><tr>{head}</tr></thead>'
@@ -202,7 +243,7 @@ def _table(t, tone_cols=(), first_strong=True):
 def _bullets(items):
     if not items:
         return ""
-    return "<ul>" + "".join(f"<li>{_bold_lead(i)}</li>" for i in items) + "</ul>"
+    return "<ul>" + "".join(f"<li>{_dots(_bold_lead(i))}</li>" for i in items) + "</ul>"
 
 
 def _bold_lead(text):
@@ -220,7 +261,7 @@ def _card(title, body, sub=None, cls="", sid=None):
     return f'<section{anchor} class="card {cls}"><h2>{_e(title)}</h2>{sub}{body}</section>'
 
 
-def _agreement_table(stances, sb=None):
+def _agreement_table(stances, sb=None, note=None):
     """How much the herd agrees, one row per scored asset: the majority and its share,
     the bull / neutral / bear counts, then one cell per camp.
 
@@ -228,7 +269,7 @@ def _agreement_table(stances, sb=None):
     call for that camp, with the camp's computed mean stance and the
     source count under the words. `sb["row_assets"]` names, per written row, the asset in
     `stances` it is about, and `sb["camp_groups"]` maps each camp column's header to the
-    `group` it averages. A written row with no asset (Fed policy) is not a table row: it
+    `group` it averages. Calls are drawn by `_camp_call`. A written row with no asset (Fed policy) is not a table row: it
     is printed as a line under the table. Without a scoreboard block the camp cells carry
     the numbers alone."""
     sb = sb or {}
@@ -257,20 +298,15 @@ def _agreement_table(stances, sb=None):
         for col, group, i in camp_cols:
             cell = cells.get((a["asset"], group))
             text = row[i] if row is not None and i is not None and i < len(row) else ""
-            sub = ""
+            shown, qual = _camp_call(text) if text else ("", "")
+            sub = [qual] if qual else []
             if cell:
                 mean, k = cell
-                score = "0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"
-                sub = f"<small>{score} · {k} src</small>"
-            # The dots are drawn in the page's own muted green, red and grey rather than as
-            # emoji, which are far brighter than anything else in the table.
-            shown = (_e(text) if text
-                     else ("" if cell else '<span class="none">·</span>'))
-            if "🟡" in shown:  # a neutral call: grey dot, grey word
-                shown = f'<span class="nt">{shown}</span>'
-            for emoji, cls in (("🟢", "pos"), ("🔴", "neg"), ("🟡", "neu")):
-                shown = shown.replace(emoji, f'<i class="nd {cls}"></i>')
-            tds.append(f'<td class="cc" data-l="{_e(col)}">{shown}{sub}</td>')
+                sub.append(f'{"0.0" if round(mean, 1) == 0 else f"{mean:+.1f}"} · {k} src')
+            elif not shown:
+                shown = '<span class="none">·</span>'
+            small = f'<small>{_e(" · ".join(sub))}</small>' if sub else ""
+            tds.append(f'<td class="cc" data-l="{_e(col)}">{shown}{small}</td>')
         body.append(f'<tr{" class=" + chr(34) + "thin" + chr(34) if a["thin"] else ""}>'
                     + "".join(tds) + "</tr>")
     lines = []
@@ -279,16 +315,21 @@ def _agreement_table(stances, sb=None):
         why = row[-1] if cols and cols[-1] == "Why" and len(row) == len(cols) else ""
         lines.append(f'<p class="fedline"><b>{_e(row[0])}:</b> {_e(call)}'
                      f'{". " + _e(why) if why else ""}</p>')
-    legend = ('<p class="legend">Counts are bull / neutral / bear of the sources '
-              'that spoke to the asset this week. Under 55% on one side there is no '
-              'majority, so the label gives the lean instead; assets '
-              f'with fewer than {THIN_SOURCES} sources are greyed and listed last. Camp '
-              'cells: the call, with the camp\'s average score (−2 to +2) and source count '
-              'under it. A dot or "No read": no view that could be scored.</p>')
-    note = f'<p class="note">{_e(sb["note"])}</p>' if sb.get("note") else ""
+    how = [
+        "Agreement is the share of the sources that spoke to the asset this week on the "
+        "majority side; the counts under it are bullish / neutral / bearish.",
+        "Under 55% on one side there is no majority, so the label gives the lean instead.",
+        f"Assets with fewer than {THIN_SOURCES} sources are greyed and listed last.",
+        "Camp cells: the camp's call, with its average score (−2 very bearish to +2 very "
+        "bullish) and the number of sources under it.",
+        '"No read", or a dot: no outlet in that camp gave a view that could be scored.',
+    ] + [x for x in (sb.get("note"), note) if x]
+    fold = ('<details class="fold how"><summary>How to read this</summary><ul>'
+            + "".join(f"<li>{_e(x)}</li>" for x in how) + "</ul></details>")
     return (f'<div class="tw"><table class="score"><thead><tr>{head}</tr></thead>'
-            f'<tbody>{"".join(body)}</tbody></table></div>'
-            + "".join(lines) + note + legend)
+            f'<tbody>{"".join(body)}</tbody></table></div>' + "".join(lines)
+            + '<p class="legend">Under each call: the bull / neutral / bear count, or the '
+              'camp\'s average score (−2 to +2) and its number of sources.</p>' + fold)
 
 
 def _diverging_chart(stances, asset):
@@ -447,9 +488,7 @@ def _sections(doc, st):
     if st:
         parts = [_card(
             "How much the herd agrees, asset by asset and camp by camp",
-            _agreement_table(st, doc.get("scoreboard"))
-            + (f'<p class="note">{_e(doc["agreement_note"])}</p>'
-               if doc.get("agreement_note") else ""),
+            _agreement_table(st, doc.get("scoreboard"), doc.get("agreement_note")),
             sub="Share of sources on the majority side, per asset, from this week's scored "
                 "stances, then what each camp says.")]
         n = sum(1 for r in st if r["asset"] == focus)
@@ -637,6 +676,9 @@ td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
 table.score tr.thin {{ opacity: 0.55; }}
 table.score th {{ color: var(--ink); border-bottom: 1px solid var(--muted); }}
 .nt {{ color: var(--muted); }}
+details.fold.how {{ border-top: 0; padding: 2px 0 0; }}
+details.fold.how summary {{ font-size: 0.78rem; color: var(--muted); }}
+details.fold.how ul {{ font-size: 0.78rem; color: var(--ink-2); margin: 6px 0 0; }}
 i.nd {{ display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%;
   margin-right: 2px; vertical-align: -1px; }}
 .fedline {{ font-size: 0.85rem; color: var(--ink-2); margin: 10px 0 0; }}

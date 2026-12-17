@@ -59,6 +59,13 @@ MAX_STORIES, MIN_STORY_VOICES = 10, 3
 CAMPS = ("Mainstream media", "Newsletters", "YouTube", "TV and podcasts", "Retail social")
 HTML_RE = re.compile(r"<\s*/?\s*[a-zA-Z][^>]*>")
 MIN_SOURCES = 30
+#: Other spellings of an asset that have crept into the write-up, and the name the scores
+#: use. One name per thing, so "US stocks" is not read as something other than US equities.
+ASSET_ALIASES = {"US stocks": "US equities", "AI and semis": "AI / semis",
+                 "Oil / energy": "Oil"}
+#: Longest cell in the drivers and herd trader tables: about a dozen words, so the two
+#: landing tables can be scanned. Detail belongs in the Details folds.
+MAX_CELL = 90
 #: Weeks end on Sunday from this date (Matt, 2026-12-16); earlier weeks ended Wednesday.
 SUNDAY_WEEKS_FROM = dt.date(2026, 12, 20)
 
@@ -224,6 +231,19 @@ def check(path: Path, voices: dict | None = None,
             errors.append(f"{where}: HTML in text ({HTML_RE.search(s).group(0)})")
         if "claude.ai" in s:
             errors.append(f"{where}: private claude.ai link in a public file")
+
+    # one name per thing, and table cells short enough to scan
+    whole = json.dumps(doc, ensure_ascii=False)
+    for alias, name in ASSET_ALIASES.items():
+        if alias in whole:
+            warnings.append(f'"{alias}" should be written "{name}", the asset\'s name in '
+                            "the scores, so a reader does not take them for two things")
+    for key in ("drivers", "herd_trader"):
+        for row in ((doc.get(key) or {}).get("table") or {}).get("rows", []):
+            for c in row:
+                if len(str(c)) > MAX_CELL:
+                    warnings.append(f"{key}: a table cell runs to {len(str(c))} characters "
+                                    f"(keep it under {MAX_CELL}): {str(c)[:40]!r}…")
 
     # the scoreboard's words against the scores
     sb = doc.get("scoreboard")

@@ -293,3 +293,21 @@ def test_camp_calls_get_muted_dots_not_emoji_and_neutral_is_grey():
     out = cp._agreement_table(_rows("Stocks", 0, 0, 0), sb)
     assert '<span class="nt"><i class="nd neu"></i> Neutral</span>' in out
     assert '<i class="nd neg"></i> Bearish' in out and "🟡" not in out and "🔴" not in out
+
+
+def test_every_camp_call_reads_the_same_way():
+    assert cp._camp_call("No read") == ('<span class="nt">No read</span>', "")
+    assert cp._camp_call("Bearish (Nathan only)") == ('<i class="nd neg"></i> Bearish', "Nathan only")
+    assert cp._camp_call("Bearish (1 voice)") == ('<i class="nd neg"></i> Bearish', "")
+    assert cp._camp_call("⚖️ Split") == ('<i class="nd neu"></i> Split', "")
+    assert cp._camp_call("🟢 Lean bullish")[0] == '<i class="nd pos"></i> Lean bullish'
+
+
+def test_the_reading_notes_are_folded_and_other_tables_get_muted_dots():
+    out = cp.render(_doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1),
+                         agreement_note="Read with care.",
+                         drivers={"table": {"columns": ["#", "Driver", "What happened",
+                                                        "Who it moves", "Reaction"],
+                                            "rows": [["1", "Fed", "Hiked", "All", "🔴 Selling"]]}}))
+    assert "<summary>How to read this</summary>" in out and "<li>Read with care.</li>" in out
+    assert '<i class="nd neg"></i> Selling' in out and "🔴" not in out
