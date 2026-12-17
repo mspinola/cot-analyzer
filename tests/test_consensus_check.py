@@ -267,3 +267,19 @@ def test_basis_takes_only_headlines(tmp_path):
              "basis": "guess"}]
     errors, _ = check.check(_week(tmp_path, stances=rows, scoreboard=None), VOICES)
     assert len([e for e in errors if "basis" in e]) == 1
+
+
+def test_local_files_can_sit_beside_the_paid_folder(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "consensus_gather", SCRIPTS / "consensus_gather.py")
+    gather = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gather)
+    paid = tmp_path / "trading-stuff"
+    (paid / "amfx").mkdir(parents=True)
+    (paid / "amfx" / "a.pdf").write_text("x")
+    (tmp_path / "AMFX Top eight 17DEC26.pdf").write_text("x")
+    (tmp_path / "other.pdf").write_text("x")
+    found = gather.local_files(paid, gather.LOCAL_SOURCES["amfx"])
+    assert sorted(p.name for p in found) == ["AMFX Top eight 17DEC26.pdf", "a.pdf"]
+    assert gather.local_files(tmp_path / "missing", "x/*.pdf") == []

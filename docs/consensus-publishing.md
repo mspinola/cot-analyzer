@@ -122,7 +122,7 @@ other section is drawn when present and skipped when not, so a thin week still r
 | `week` | `"2026-12-16"`, equal to the file name | the archive link |
 | `period`, `built_from` | text | header, right side |
 | `bottom_line` | text | first card |
-| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets). Shown after the scoreboard, beside the headline score and never in it |
+| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets, and any one-off survey published that week, such as the Spectra Markets reader survey). Shown after the scoreboard, beside the headline score and never in it |
 | `drivers` | `{intro, table}` | "What's driving the story" |
 | `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2. Optional `basis: "headlines"` on a row scored from headlines or titles alone: it counts the same and is drawn hollow with a "headlines" tag | three charts, below |

@@ -191,6 +191,16 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
   is coloured. The `note` under the tiles says what the gap between them means. These are
   never stance rows.
+  - **Occasional surveys** get a tile of their own in the week they are published (Matt,
+    Dec 17). The one to expect is Brent Donnelly's am/FX reader survey (Spectra Markets,
+    run on X and in his newsletter, a few hundred macro traders): the gatherer lists new
+    `AMFX*.pdf` files under the Spectra voice. Tile name: who was asked, by whom and when.
+    `read`: the two or three strongest majorities in plain words. `note`: the number of
+    respondents, each headline share, the horizon (his year-ahead survey is a view on
+    next year, not on this week) and what it did not ask. Add one Details table with the
+    top answer per question. Headline shares only: it is a paid, confidential letter, so
+    no charts, no long quotes and none of his trade ideas. A survey is never a stance
+    row; Donnelly's own view, from the same letters, is scored like any newsletter.
 - `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
 - `stances`, then `agreement_note` when one camp dominates the row count.
 - `scoreboard`: one row per **every** scored asset with `row_assets` and `camp_groups`

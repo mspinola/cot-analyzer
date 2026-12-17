@@ -69,8 +69,9 @@ feeds = ["https://research.santiagocapital.com/feed"]
 name = "Spectra Markets (Brent Donnelly)"
 url = "https://www.spectramarkets.com/"
 group = "Newsletters"
+local = ["amfx"]
 search = "Brent Donnelly Spectra Markets this week"
-note = "Paid daily; use free excerpts, the SentimentViz digest or his X posts"
+note = "Paid daily (am/FX). Matt saves the PDFs to ~/Downloads as AMFX*.pdf: read them with pdftotext and paraphrase briefly. A few times a year an issue reports his reader survey (run on X and in the newsletter): its charts are images, so render the pages (pdftoppm -r 110 -png) and read them, then add it beside the headline as a tile, never as stance rows"
 
 [[voice]]
 name = "Prinsights (Nomi Prins)"
