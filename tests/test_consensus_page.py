@@ -248,3 +248,28 @@ def test_a_headline_only_score_is_marked_but_still_counted():
 
 def plain_rows():
     return _rows("US equities", -1, -1, -2, -1, 0, 0)
+
+
+def test_the_landing_comes_first_then_the_detail_in_the_bar_order():
+    doc = _doc(
+        stances=_rows("US equities", -1, -1, -2, -1, 0, 1),
+        drivers={"table": {"columns": ["Driver"], "rows": [["x"]]}},
+        herd_trader={"table": {"columns": ["Position"], "rows": [["x"]]}},
+        fades={"table": {"columns": ["Source"], "rows": [["x"]]}},
+        camps=[{"name": "Newsletters", "bullets": ["x"]}],
+        beside={"tiles": [{"name": "AAII", "read": "Average", "note": "n"}]},
+        numbers={"columns": ["Number"], "rows": [["x"]]},
+        coverage={"columns": ["Camp"], "rows": [["x"]]})
+    out = cp.render(doc, ["2026-12-16"])
+    body = out[out.index("<body>"):]
+    order = ["Bottom line", "driving the story", "If the herd were one trader", "The detail",
+             'id="fades"', 'id="agreement"', 'id="camps"', 'id="surveys"', 'id="numbers"',
+             'id="coverage"']
+    spots = [body.index(x) for x in order]
+    assert spots == sorted(spots)
+    # the bar links only the sections this week has, in the same order, then the year page
+    bar = body[body.index('<nav class="jump"'):body.index("</nav>", body.index('<nav class="jump"'))]
+    assert [h for h in __import__("re").findall(r'href="([^"]+)"', bar)] == [
+        "#fades", "#agreement", "#camps", "#surveys", "#numbers", "#coverage",
+        "timeline.html"]
+    assert bar.index("</a>") < body.index("Bottom line")
