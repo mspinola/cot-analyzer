@@ -14,7 +14,7 @@ the VPS cron publishes merged weeks to consensus.bluemagicai.com within the hour
 ## Rules that never bend
 
 - **Open a pull request; never merge it, never push to main**, never change anything on
-  the VPS (the only VPS access is the gatherer's read of the retail summary).
+  the VPS (the only VPS access is the gatherer's fallback read of the retail summary).
 - **The repo and the site are public.** Paid sources (42 Macro, Howell's Global Liquidity
   Watch, anything behind a login) are paraphrased in a line or two, never quoted at
   length, never attached. Licensed survey data (AAII, NAAIM from the marketdata store):
@@ -60,9 +60,11 @@ CONSENSUS_VPS=root@bluemagicai.com $PY scripts/consensus_gather.py --week $WEEK
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
 of every voice with what was fetched and what is left to do), `voices/<slug>.md` (each
 voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid
-files), `surveys.md` (AAII, NAAIM), `retail_social.json` (the VPS collector's pre-scored
-Reddit and StockTwits rows) and `manifest.json`. It needs `CONSENSUS_VPS` (the ssh target)
-for the retail summary (`root@bluemagicai.com`, Matt's normal ssh login). A feed that
+files), `surveys.md` (AAII, NAAIM), `retail_social.json` (the collector's pre-scored
+Reddit and StockTwits rows) and `manifest.json`. The retail summary comes from the
+marketdata store (`social/retail_social/weekly/<week>.json`, written on the Windows
+producer at 7 AM and synced to the Mac); `CONSENSUS_VPS` (`root@bluemagicai.com`) is only a
+fallback while the old VPS collector still runs. A feed that
 fails is a coverage note, not a reason to stop. YouTube feeds hold only the newest 15
 uploads, so a busy channel (Bloomberg, Meet Kevin, Jikh) gets a to-do to browse its Videos
 tab for the start of the week.

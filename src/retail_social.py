@@ -278,6 +278,44 @@ def _pct(x: float) -> str:
     return f"{x:+.0%}" if x else "0%"
 
 
+# --- export ------------------------------------------------------------------------------
+
+EXPORT_TABLES = {  # file name -> (query, header); whole tables, in a stable order
+    "ape.csv": ("SELECT day, sub, ticker, name, rank, mentions, upvotes, fetched_at FROM ape "
+                "ORDER BY day, sub, ticker",
+                ["day", "sub", "ticker", "name", "rank", "mentions", "upvotes", "fetched_at"]),
+    "stocktwits.csv": ("SELECT id, symbol, created_at, sentiment, fetched_day FROM st "
+                       "ORDER BY symbol, id",
+                       ["id", "symbol", "created_at", "sentiment", "fetched_day"]),
+}
+
+
+def export(con, out: str | Path) -> dict:
+    """Write every collected row as CSV into OUT (the marketdata store's copy).
+
+    Whole tables, rewritten each time, so the copy is complete on its own: the working DB
+    can be rebuilt from it, and a backup that diffs CSV stores each day as a small change.
+    Each file is written to ``<name>.tmp`` and renamed, so a sync that runs mid-write never
+    carries half a file (the store's syncs skip ``*.tmp``)."""
+    import csv
+
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    counts = {}
+    for name, (query, header) in EXPORT_TABLES.items():
+        tmp = out / (name + ".tmp")
+        with tmp.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(header)
+            n = 0
+            for row in con.execute(query):
+                w.writerow(row)
+                n += 1
+        tmp.replace(out / name)
+        counts[name] = n
+    return counts
+
+
 def summarize(con, week_end: dt.date, top: int = 15) -> dict:
     """One week as consensus-snapshot fragments. Keys:
 
