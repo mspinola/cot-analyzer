@@ -141,10 +141,18 @@ def camp_means(stances):
     return assets, camps, {k: (sum(v) / len(v), len(v)) for k, v in cells.items()}
 
 
+def headline_only(row):
+    """True for a score that rests on headlines or titles alone, not a full read. It counts
+    like any other score; the page only marks it, so a thin 0 is not mistaken for a
+    considered neutral."""
+    return row.get("basis") == "headlines"
+
+
 def source_stances(stances, asset):
-    """[(camp, source, stance)] for one asset, by camp then most bullish first."""
+    """[(camp, source, stance, headline_only)] for one asset, by camp then most bullish
+    first."""
     rank = {c: i for i, c in enumerate(CAMP_ORDER)}
-    rows = [(r["group"], r["source"], r.get("stance", 0))
+    rows = [(r["group"], r["source"], r.get("stance", 0), headline_only(r))
             for r in stances if r["asset"] == asset]
     return sorted(rows, key=lambda r: (rank.get(r[0], 99), -r[2], r[1]))
 
@@ -240,21 +248,30 @@ def _agreement_chart(stances):
 
 def _diverging_chart(stances, asset):
     rows, last = [], None
-    for camp, source, s in source_stances(stances, asset):
+    thin = 0
+    for camp, source, s, weak in source_stances(stances, asset):
+        thin += weak
         if camp != last:
             rows.append(f'<div class="dg">{_e(camp)}</div>')
             last = camp
         side = "pos" if s > 0 else "neg" if s < 0 else "neu"
         width = 50 * abs(s) / 2
         left = 50 if s >= 0 else 50 - width
-        bar = (f'<i class="{side}" style="left:{left:.0f}%;width:{max(width, 1.2):.0f}%"></i>'
-               if s else '<i class="neu dot" style="left:50%"></i>')
-        rows.append(f'<div class="dr"><span class="dn"><span>{_e(source)}</span></span>'
+        hollow = " hollow" if weak else ""
+        bar = (f'<i class="{side}{hollow}" style="left:{left:.0f}%;'
+               f'width:{max(width, 1.2):.0f}%"></i>'
+               if s else f'<i class="neu dot{hollow}" style="left:50%"></i>')
+        tag = '<em class="hl" title="Scored from headlines or titles only">headlines</em>' \
+            if weak else ""
+        rows.append(f'<div class="dr"><span class="dn"><span>{_e(source)}</span>{tag}</span>'
                     f'<span class="track">{bar}</span><span class="dv">{f"{s:+d}" if s else "0"}</span></div>')
     axis = ('<div class="dr axis"><span class="dn"></span><span class="track">'
             '<b style="left:0">−2 bearish</b><b style="left:50%">0</b>'
             '<b style="right:0">+2 bullish</b></span><span class="dv"></span></div>')
-    return '<div class="div">' + "".join(rows) + axis + "</div>"
+    key = (f'<p class="note"><i class="hk"></i> Hollow marks: {thin} of these scores rest on '
+           'headlines or titles only, not a full read. They count the same; a 0 there means '
+           'the headlines were mixed.</p>' if thin else "")
+    return '<div class="div">' + "".join(rows) + axis + "</div>" + key
 
 
 def _beside(b, stances, focus):
@@ -291,9 +308,12 @@ def _scores_fold(stances, links):
     rank = {c: i for i, c in enumerate(CAMP_ORDER)}
     by = defaultdict(list)
     camp = {}
+    weak = set()
     for r in stances:
         by[r["source"]].append((r["asset"], r.get("stance", 0)))
         camp[r["source"]] = r["group"]
+        if headline_only(r):
+            weak.add(r["source"])
     rows = []
     for src in sorted(by, key=lambda s_: (rank.get(camp[s_], 99), s_)):
         url = links.get(src)
@@ -301,6 +321,8 @@ def _scores_fold(stances, links):
         scores = " · ".join(
             f'<span class="{"pos" if v > 0 else "neg" if v < 0 else ""}">{_e(a)} '
             f'{f"{v:+d}" if v else "0"}</span>' for a, v in by[src])
+        if src in weak:
+            name += ' <em class="hl">headlines</em>'
         rows.append(f'<tr><td class="k" data-l="Source">{name}</td>'
                     f'<td data-l="Camp">{_e(camp[src])}</td>'
                     f'<td data-l="Scores">{scores}</td></tr>')
@@ -648,6 +670,15 @@ i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ backgroun
 .div .track::before {{ content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }}
 .div .track i {{ position: absolute; top: 0; height: 100%; border-radius: 2px; }}
 .div .track i.dot {{ width: 8px; height: 8px; top: 1px; margin-left: -4px; border-radius: 50%; }}
+.div .track i.hollow {{ background: transparent !important; border: 1.5px solid currentColor;
+  box-sizing: border-box; }}
+.div .track i.pos.hollow {{ color: {POS}; }}
+.div .track i.neg.hollow {{ color: {NEG}; }}
+.div .track i.neu.hollow {{ color: var(--muted); }}
+em.hl {{ font-style: normal; font-size: 0.66rem; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 3px; padding: 0 4px; margin-left: 6px; white-space: nowrap; flex: none; }}
+i.hk {{ display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  border: 1.5px solid var(--muted); vertical-align: -1px; }}
 .div .dv {{ text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }}
 .div .axis .track {{ height: 14px; }}
 .div .axis .track::before {{ display: none; }}

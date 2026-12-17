@@ -198,6 +198,9 @@ def check(path: Path, voices: dict | None = None,
         v = voices.get(r["source"])
         if v is None:
             warnings.append(f"{where}: source not in config/consensus_sources.toml")
+        if r.get("basis") not in (None, "headlines"):
+            errors.append(f"{where}: basis must be 'headlines' or left out, "
+                          f"got {r.get('basis')!r}")
         if "fade" in r:
             warnings.append(f"{where}: drop the old 'fade' key; the callout voices are scored "
                             "like any other source")

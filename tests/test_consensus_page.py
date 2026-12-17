@@ -230,3 +230,21 @@ def test_the_bottom_line_carries_the_headline_numbers():
     out = cp.render(_doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1)))
     assert 'class="chips"' in out and "Bearish 67%" in out and "of 6" in out
     assert out.index("Bottom line") < out.index('class="chips"') < out.index("herd agrees")
+
+
+def test_a_headline_only_score_is_marked_but_still_counted():
+    rows = _rows("US equities", -1, -1, -2, -1, 0, 0)
+    rows[4]["basis"] = "headlines"          # one of the two zeros rests on headlines
+    plain = cp.agreement(_rows("US equities", -1, -1, -2, -1, 0, 0))
+    assert cp.agreement(rows) == plain      # the flag never changes the count
+    assert [r[3] for r in cp.source_stances(rows, "US equities")].count(True) == 1
+    out = cp.render(_doc(stances=rows))
+    assert 'class="neu dot hollow"' in out and out.count('class="neu dot"') == 1
+    assert "1 of these scores rest on headlines" in out
+    assert 'US equities4</span><em class="hl"' in out
+    clean = cp.render(_doc(stances=plain_rows()))
+    assert 'dot hollow"' not in clean and "rest on headlines" not in clean
+
+
+def plain_rows():
+    return _rows("US equities", -1, -1, -2, -1, 0, 0)

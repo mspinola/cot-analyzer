@@ -316,13 +316,15 @@
    "source": "AP Research",
    "group": "Newsletters",
    "asset": "US equities",
-   "stance": -1
+   "stance": -1,
+   "basis": "headlines"
   },
   {
    "source": "AP Research",
    "group": "Newsletters",
    "asset": "Cybersecurity",
-   "stance": 1
+   "stance": 1,
+   "basis": "headlines"
   },
   {
    "source": "Navigating The Market",
@@ -376,55 +378,64 @@
    "source": "Bloomberg",
    "group": "Mainstream media",
    "asset": "US equities",
-   "stance": 0
+   "stance": 0,
+   "basis": "headlines"
   },
   {
    "source": "Bloomberg",
    "group": "Mainstream media",
    "asset": "US dollar",
-   "stance": 1
+   "stance": 1,
+   "basis": "headlines"
   },
   {
    "source": "Bloomberg",
    "group": "Mainstream media",
    "asset": "Gold",
-   "stance": 1
+   "stance": 1,
+   "basis": "headlines"
   },
   {
    "source": "Wall Street Journal",
    "group": "Mainstream media",
    "asset": "US equities",
-   "stance": -1
+   "stance": -1,
+   "basis": "headlines"
   },
   {
    "source": "Wall Street Journal",
    "group": "Mainstream media",
    "asset": "AI / semis",
-   "stance": -1
+   "stance": -1,
+   "basis": "headlines"
   },
   {
    "source": "Wall Street Journal",
    "group": "Mainstream media",
    "asset": "US dollar",
-   "stance": 1
+   "stance": 1,
+   "basis": "headlines"
   },
   {
    "source": "Wall Street Journal",
    "group": "Mainstream media",
    "asset": "Gold",
-   "stance": -1
+   "stance": -1,
+   "basis": "headlines"
   },
   {
    "source": "Wall Street Journal",
    "group": "Mainstream media",
    "asset": "Oil",
-   "stance": 0
+   "stance": 0,
+   "basis": "headlines"
   },
   {
    "source": "Wall Street Journal",
    "group": "Mainstream media",
    "asset": "Bitcoin",
-   "stance": -1
+   "stance": -1,
+   "basis": "headlines"
   },
   {
    "source": "Yahoo Finance",
@@ -448,37 +459,43 @@
    "source": "MarketWatch",
    "group": "Mainstream media",
    "asset": "AI / semis",
-   "stance": 0
+   "stance": 0,
+   "basis": "headlines"
   },
   {
    "source": "MarketWatch",
    "group": "Mainstream media",
    "asset": "Bitcoin",
-   "stance": 1
+   "stance": 1,
+   "basis": "headlines"
   },
   {
    "source": "The Motley Fool",
    "group": "Mainstream media",
    "asset": "US equities",
-   "stance": 0
+   "stance": 0,
+   "basis": "headlines"
   },
   {
    "source": "The Motley Fool",
    "group": "Mainstream media",
    "asset": "AI / semis",
-   "stance": 1
+   "stance": 1,
+   "basis": "headlines"
   },
   {
    "source": "Meet Kevin",
    "group": "YouTube",
    "asset": "US equities",
-   "stance": -2
+   "stance": -2,
+   "basis": "headlines"
   },
   {
    "source": "Meet Kevin",
    "group": "YouTube",
    "asset": "AI / semis",
-   "stance": -2
+   "stance": -2,
+   "basis": "headlines"
   },
   {
    "source": "Graham Stephan",
@@ -754,13 +771,15 @@
    "source": "CNBC Squawk Box / on the Street",
    "group": "TV and podcasts",
    "asset": "US equities",
-   "stance": -1
+   "stance": -1,
+   "basis": "headlines"
   },
   {
    "source": "CNBC Squawk Box / on the Street",
    "group": "TV and podcasts",
    "asset": "AI / semis",
-   "stance": -1
+   "stance": -1,
+   "basis": "headlines"
   }
  ],
  "scoreboard": {

@@ -258,3 +258,12 @@ def test_every_listed_story_has_a_known_theme_and_a_slug_id():
     assert known
     for sid, s in known.items():
         assert check.SLUG_RE.match(sid) and s["theme"] in tl.THEME_ORDER and s["about"]
+
+
+def test_basis_takes_only_headlines(tmp_path):
+    rows = [{"source": "A", "group": "Newsletters", "asset": "Gold", "stance": -1,
+             "basis": "headlines"},
+            {"source": "B", "group": "Newsletters", "asset": "Gold", "stance": -1,
+             "basis": "guess"}]
+    errors, _ = check.check(_week(tmp_path, stances=rows, scoreboard=None), VOICES)
+    assert len([e for e in errors if "basis" in e]) == 1
