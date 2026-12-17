@@ -111,6 +111,12 @@ One `stances` row per source per asset it **addressed this week**:
 `{"source", "group", "asset", "stance"}`. `source` is the exact `name` in
 `config/consensus_sources.toml`; `group` its camp. No `fade` key.
 
+Add `"basis": "headlines"` to every row of a source you scored from headlines, video or
+clip titles, or subtitles alone (no article body, transcript or video watched). The row
+counts the same; the page draws it hollow with a "headlines" tag, so a 0 that only means
+"the headlines were mixed" is not read as a considered neutral (Matt's call, Dec 16).
+Leave `basis` out for a full read.
+
 | Score | Means | Typical wording |
 |---|---|---|
 | +2 | clear bullish call or position, with conviction | "buy", "long", "load up", target well above spot, owns it |
