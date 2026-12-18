@@ -188,8 +188,16 @@ note = "Score from the podcast transcripts (Surveillance first); headlines RSS a
 name = "Barron's"
 url = "https://www.barrons.com/"
 group = "Mainstream media"
+# Barron's own free podcast feeds: Barron's Live (weekly, a strategist or the editors on
+# the market), Streetwise (weekly), Numbers by Barron's (every trading day, three numbers).
+# No transcripts in these feeds, so the read is the episode titles and descriptions.
+feeds = [
+  "https://feeds.simplecast.com/XyZBmBkh",
+  "https://video-api.shdsvc.dowjones.io/api/podcasts/streetwise/feed",
+  "https://video-api.shdsvc.dowjones.io/api/podcasts/numbers%20by%20barron%27s%20new/feed",
+]
 search = "Barron's stock market this week"
-note = "Free only: intellicurious.com's Barron's summary when it has one, Barron's headlines in search results; barrons.com blocks fetching"
+note = "Free only: Barron's podcast episode descriptions, intellicurious.com's Barron's summary when it has one, Barron's headlines in search results; barrons.com blocks fetching"
 
 [[voice]]
 name = "Wall Street Journal"
