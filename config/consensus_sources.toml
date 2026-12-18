@@ -161,7 +161,7 @@ url = "https://liquiditywatch.substack.com/"
 group = "Newsletters"
 feeds = ["https://liquiditywatch.substack.com/feed"]
 
-# --- Mainstream media (7) ----------------------------------------------------------
+# --- Mainstream media (9) ----------------------------------------------------------
 # Matt has no Barron's, WSJ or Bloomberg subscription: free proxies only. Score each
 # outlet from the week's free headlines, clips and podcast transcripts (share bullish vs
 # bearish), never from paywalled articles. An outlet with nothing reachable in a week goes
@@ -244,6 +244,20 @@ youtube = ["MotleyFool"]
 note = "fool.com's feeds answer 401 to scripts; YouTube uploads and free articles only"
 
 # --- YouTube (14, three of them in the fades callout) --------------------------------------------
+
+[[voice]]
+name = "FT Unhedged"
+url = "https://www.ft.com/unhedged-podcast"
+group = "Mainstream media"
+feeds = ["https://feeds.acast.com/public/shows/6478a825654260001190a7cb"]
+note = "Financial Times markets podcast, Tuesdays and Thursdays. Score from the episode descriptions; most link a free transcript on ft.com, worth opening in Chrome when the call is unclear"
+
+[[voice]]
+name = "Schwab On Investing"
+url = "https://www.schwab.com/learn/on-investing"
+group = "Mainstream media"
+feeds = ["https://feeds.schwab.com/oninvesting"]
+note = "Weekly, Fridays: Liz Ann Sonders on stocks and Kathy Jones or Collin Martin on bonds. Long episode write-up in the feed (the disclosures after it are not content)"
 
 [[voice]]
 name = "Meet Kevin"

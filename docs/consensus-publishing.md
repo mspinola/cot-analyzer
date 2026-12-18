@@ -78,7 +78,7 @@ flowchart LR
   K --> PR[PR on consensus/week-WEEK<br/>Matt merges]
 ```
 
-- `config/consensus_sources.toml`: the 44 voices, each with its camp, callout flag and how
+- `config/consensus_sources.toml`: the 46 voices, each with its camp, callout flag and how
   it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
   use these names exactly. Voices who mostly appear on other people's shows (Lyn Alden,
   Luke Gromen, Michael Howell, Gareth Soloway) also carry `guest` names: the gatherer
