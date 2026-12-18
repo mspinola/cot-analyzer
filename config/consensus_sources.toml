@@ -14,10 +14,51 @@
 #   local    keys of LOCAL_SOURCES in the gatherer: paid files on the Mac
 #   browser  pages the weekly job reads in Chrome (signed-in or script-hostile sites)
 #   search   what to search the web for when there is no feed (guest spots, headlines)
+#   guest    names to look for in the TITLES of this week's uploads from the interview
+#            shows under [guests] below. For voices who mostly appear on other people's
+#            channels. A hit is listed with the voice as "[guest on <show>] <title>".
 #
 # Adding a voice: add a block here. Removing one: delete it (old weeks keep their rows).
 # Matt's rules for who counts are in the project notes: 42 Macro is consensus; no
 # non-consensus benchmark; Gold Investor Research and CMR are out.
+
+# The interview shows watched for guest spots. Each one hosted Luke Gromen, Michael Howell
+# or Lyn Alden in 2026 (checked Dec 17, 2026); channel ids, not handles, because several
+# handles are taken by look-alike channels. Clip and re-upload channels that put a famous
+# name in every title are left out on purpose. Add a show: one more line.
+[guests]
+hosts = [
+  {name = "Wealthion", youtube = "UCKMeK-HGHfUFFArZ91rzv5A"},
+  {name = "Monetary Matters", youtube = "UCeyqw1Ns_cnhSJh5XvXPWgw"},
+  {name = "MacroVoices", youtube = "UCICRehoZjq3ZtAWgRJX118A"},
+  {name = "Natalie Brunell", youtube = "UCru3nlhzHrbgK21x0MdB_eg"},
+  {name = "The Julia La Roche Show", youtube = "UCZzKVx5EBb42XoTQKCIllxg"},
+  {name = "51 Insights", youtube = "UCfPiQjXv5bhY28Gz-cRLdpw"},
+  {name = "Bitcoin Magazine", youtube = "UCtOV5M-T3GcsJAq8QKaf0lg"},
+  {name = "What Bitcoin Did", youtube = "UCtvg5cXLY_tHDJeBoRySBtg"},
+  {name = "Forward Guidance", youtube = "UCkrwgzhIBKccuDsi_SvZtnQ"},
+  {name = "The David Lin Report", youtube = "UClBMLpP3UHXLmgEypMmXPuA"},
+  {name = "Excess Returns", youtube = "UCPYvx_y92dvI1PSdiho0ALw"},
+  {name = "Thoughtful Money", youtube = "UCjqe6xtZYTfvA4pHs0HgJsQ"},
+  {name = "Palisades Gold Radio", youtube = "UC6X0ttmzTAJt_2ebcqcIbYw"},
+  {name = "Soar Financially", youtube = "UCiq8gIFmHOAWjVoQPzJWwng"},
+  {name = "Mauldin Economics", youtube = "UCUb-ua-LxOZ1d6WhThgMGRA"},
+  {name = "State of the Markets", youtube = "UC5DJT6sQVqdHsA3SKXm5eDA"},
+  {name = "Gday Bitcoin", youtube = "UCzXGuHqIgHVpwj8lTYuDGfQ"},
+  {name = "Dot Plot", youtube = "UC4MpJgsm0epEp4AYAEab_Fw"},
+  {name = "BTC Sessions", youtube = "UChzLnWVsl3puKQwc5PoO6Zg"},
+  {name = "The Resource Insider", youtube = "UCnOgbmTFSu1Gnj_1ON-kIWA"},
+  {name = "The Reserve Asset", youtube = "UCMvq93DliJElDuIbjlWkWbQ"},
+  {name = "Ryan Tansom", youtube = "UC2rdzLG8bcdxhQZE6efIr_A"},
+  {name = "GoldSilver", youtube = "UCThv5tYUVaG4ZPA3p6EXZbQ"},
+  {name = "Stansberry Research", youtube = "UCVgL_VeHteGecp5nn0NRztQ"},
+  {name = "Metals and Miners", youtube = "UCrZHVmwAFyWEPJ6fGmQv9QQ"},
+  {name = "Resource Talks", youtube = "UCBaoncRxZ_qtV2h9EhRhwrw"},
+  {name = "Cointelegraph", youtube = "UCRqBu-grVX1p97WaX4d-OuQ"},
+  {name = "Kitco News", youtube = "UC9ijza42jVR3T6b8bColgvg"},
+  {name = "Real Vision", youtube = "UCGXWKlq1Oxr3ddEtmKhAkPg"},
+  {name = "George Gammon", youtube = "UCpvyOqtEc86X8w8_Se0t4-w"},
+]
 
 # --- Newsletters (15) -------------------------------------------------------------
 
@@ -230,8 +271,9 @@ search = "Bloomberg Wall Street Week David Westin this week"
 name = "Lyn Alden"
 url = "https://www.lynalden.com/"
 group = "YouTube"
+guest = ["Lyn Alden", "Lynn Alden"]
 search = "Lyn Alden interview this week"
-note = "Newsletter every ~6 weeks; mostly guest spots. dollarcollapse.com 'top three videos' helps"
+note = "Newsletter every ~6 weeks; mostly guest spots (her own channel is dormant). dollarcollapse.com 'top three videos' helps"
 
 [[voice]]
 name = "Michael Howell"
@@ -239,12 +281,15 @@ url = "https://capitalwars.substack.com/"
 group = "YouTube"
 local = ["howell"]
 feeds = ["https://capitalwars.substack.com/feed"]
+guest = ["Michael Howell", "Mike Howell"]
 search = "Michael Howell CrossBorder Capital interview this week"
 
 [[voice]]
 name = "Luke Gromen"
 url = "https://fftt-llc.com/"
 group = "YouTube"
+youtube = ["UC3dgTGurzmoefBchduxs4Gg"]  # Luke Gromen - FFTT, LLC: an upload every 2-3 weeks
+guest = ["Luke Gromen", "Gromen"]
 search = "Luke Gromen interview this week"
 
 [[voice]]
@@ -271,6 +316,7 @@ url = "https://www.youtube.com/channel/UCwTu6kD2igaLMpxswtcdxlg"
 group = "YouTube"
 callout = true
 youtube = ["UCwTu6kD2igaLMpxswtcdxlg"]
+guest = ["Gareth Soloway", "Soloway"]
 search = "Gareth Soloway gold silver this week"
 note = "Mostly gold and silver calls; guest-spot re-posts on thephaser.com and beforeitsnews.com"
 

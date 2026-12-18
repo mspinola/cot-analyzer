@@ -3,6 +3,7 @@ gatherer's date and feed handling (no network here)."""
 import datetime as dt
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -196,6 +197,61 @@ def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypa
     r = gather.gather_voice({"name": "Busy", "group": "YouTube",
                              "youtube": ["UC" + "a" * 22]}, start, end, tmp_path, {})
     assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])
+
+
+def _uploads(*titles):
+    return [{"title": t, "link": f"https://y/{n}", "host": "Wealthion", "text": "",
+             "date": dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)}
+            for n, t in enumerate(titles)]
+
+
+def test_guest_spots_match_whole_names_in_titles_only():
+    ups = _uploads("Luke Gromen: the dollar endgame", "GROMEN on gold", "Gromenator clips",
+                   "Markets wrap")
+    ups[3]["text"] = "Past guests include Luke Gromen"   # descriptions are not matched
+    hits = gather.guest_spots(["Luke Gromen", "Gromen"], ups, set())
+    assert [h["title"] for h in hits] == ["[guest on Wealthion] Luke Gromen: the dollar endgame",
+                                          "[guest on Wealthion] GROMEN on gold"]
+    assert ups[0]["title"] == "Luke Gromen: the dollar endgame"   # shared list untouched
+
+
+def test_a_guest_voice_gets_host_uploads_once_and_counts_as_fetched(tmp_path):
+    start, end = gather.window(dt.date(2026, 12, 20))
+    ups = _uploads("Lyn Alden on fiscal dominance", "Michael Howell: liquidity peak")
+    v = {"name": "Lyn Alden", "group": "YouTube", "guest": ["Lyn Alden"], "search": "x"}
+    r = gather.gather_voice(v, start, end, tmp_path, {}, ups)
+    assert r["status"] == "fetched" and len(r["items"]) == 1
+    assert r["items"][0]["title"].startswith("[guest on Wealthion] Lyn Alden")
+    assert gather.guest_spots(["Lyn Alden"], ups, {"https://y/0"}) == []   # already held
+    assert gather.gather_voice(v, start, end, tmp_path, {})["status"] == "manual"
+
+
+def test_host_feeds_are_read_once_and_a_dead_host_is_a_note(monkeypatch):
+    feed = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Mike Howell returns'
+            b'</title><link href="https://y/9"/><published>2026-12-15T10:00:00+00:00'
+            b"</published></entry></feed>")
+    calls = []
+
+    def fake(url, timeout=20):
+        calls.append(url)
+        if "bad" in url:
+            raise OSError("gone")
+        return feed
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    hosts = [{"name": "Good", "youtube": "UC" + "g" * 22}, {"name": "Bad", "youtube": "UCbad" + "b" * 19}]
+    items, errors = gather.host_uploads(hosts, start, end, {})
+    assert len(calls) == 2 and [i["host"] for i in items] == ["Good"]
+    assert len(errors) == 1 and errors[0].startswith("guest host Bad")
+
+
+def test_the_guest_hosts_in_the_source_list_are_channel_ids():
+    config = check.tomllib.loads(check.SOURCES.read_text(encoding="utf-8"))
+    hosts = config["guests"]["hosts"]
+    assert len({h["youtube"] for h in hosts}) == len(hosts) >= 20
+    assert all(h["name"] and re.fullmatch(r"UC[\w-]{22}", h["youtube"]) for h in hosts)
+    assert {v["name"] for v in config["voice"] if v.get("guest")} == {
+        "Lyn Alden", "Michael Howell", "Luke Gromen", "Gareth Soloway"}
 
 
 def test_a_written_agreement_level_must_match_the_rows(tmp_path):

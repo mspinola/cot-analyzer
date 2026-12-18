@@ -80,7 +80,10 @@ flowchart LR
 
 - `config/consensus_sources.toml`: the 44 voices, each with its camp, callout flag and how
   it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
-  use these names exactly.
+  use these names exactly. Voices who mostly appear on other people's shows (Lyn Alden,
+  Luke Gromen, Michael Howell, Gareth Soloway) also carry `guest` names: the gatherer
+  pulls this week's uploads from the interview shows under `[guests] hosts` once and
+  files any upload whose title names the guest with that voice.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the

@@ -216,13 +216,58 @@ def youtube_feed_url(handle: str, cache: dict) -> str:
     return f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"
 
 
+# --- guest appearances ------------------------------------------------------------------
+
+def host_uploads(hosts: list[dict], start, end, yt_cache: dict) -> tuple[list[dict], list[str]]:
+    """(items, errors): this window's uploads from the shows that interview the voices
+    who mostly appear as guests (`[guests] hosts` in the source list, each a
+    `{name, youtube}` pair). Each feed is fetched once, however many voices are matched
+    against it; each item carries the `host` show's name."""
+    def one(h):
+        try:
+            url = youtube_feed_url(h["youtube"], yt_cache)
+            feed = parse_feed(fetch(url))
+            got = in_window(feed, start, end)
+            for i in got:
+                i["feed"], i["host"] = url, h["name"]
+            cut = len(feed) >= YT_FEED_CAP and len(got) == len(feed)
+            return got, (f"guest host {h['name']}: feed is full and starts mid-week, "
+                         "earlier uploads not checked") if cut else None
+        except Exception as e:  # noqa: BLE001 - a dead host is a coverage note, not a crash
+            return [], f"guest host {h.get('name', h)}: {type(e).__name__}: {e}"
+    items, errors = [], []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for got, err in pool.map(one, hosts):
+            items += got
+            if err:
+                errors.append(err)
+    return items, errors
+
+
+def guest_spots(names: list[str], uploads: list[dict], have: set[str]) -> list[dict]:
+    """The host uploads whose TITLE names the guest (whole words, any case), minus links
+    the voice already has from its own feeds. A description is not matched: shows list
+    past guests there. Each hit's title is prefixed with the show it was on."""
+    pats = [re.compile(rf"(?<!\w){re.escape(n)}(?!\w)", re.I) for n in names if n.strip()]
+    out = []
+    for i in uploads:
+        if i["link"] in have or not any(p.search(i["title"]) for p in pats):
+            continue
+        have.add(i["link"])
+        out.append(dict(i, title=f"[guest on {i['host']}] {i['title']}"))
+    return out
+
+
 # --- one voice ------------------------------------------------------------------------
 
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
+def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
+                 uploads: list[dict] | None = None) -> dict:
+    """One voice's inputs for the window. `uploads` are the guest-host shows' items
+    (`host_uploads`); a voice with a `guest` list gets the ones that name it."""
     out = {"name": v["name"], "group": v["group"], "callout": bool(v.get("callout")),
            "items": [], "local_files": [], "errors": [], "todo": []}
     urls = list(v.get("feeds", []))
@@ -245,6 +290,8 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
             out["items"] += got
         except Exception as e:  # noqa: BLE001
             out["errors"].append(f"{url}: {type(e).__name__}: {e}")
+    if v.get("guest") and uploads:
+        out["items"] += guest_spots(v["guest"], uploads, {i["link"] for i in out["items"]})
     for key in v.get("local", []):
         if key == "retail_social":
             continue
@@ -396,7 +443,8 @@ def main(argv=None) -> int:
         out = Path(args.out or root / week.isoformat()).expanduser()
     (out / "voices").mkdir(parents=True, exist_ok=True)
 
-    voices = tomllib.loads(SOURCES.read_text(encoding="utf-8"))["voice"]
+    config = tomllib.loads(SOURCES.read_text(encoding="utf-8"))
+    voices = config["voice"]
     if args.only:
         keep = {n.strip() for n in args.only.split(",")}
         voices = [v for v in voices if v["name"] in keep]
@@ -404,8 +452,12 @@ def main(argv=None) -> int:
     yt_cache = json.loads(cache_path.read_text()) if cache_path.is_file() else {}
     paid_dir = Path(args.paid_dir).expanduser()
 
+    hosts = config.get("guests", {}).get("hosts", [])
+    uploads, host_errors = host_uploads(hosts, start, end, yt_cache) \
+        if any(v.get("guest") for v in voices) else ([], [])
     with ThreadPoolExecutor(max_workers=6) as pool:
-        results = list(pool.map(lambda v: gather_voice(v, start, end, paid_dir, yt_cache), voices))
+        results = list(pool.map(
+            lambda v: gather_voice(v, start, end, paid_dir, yt_cache, uploads), voices))
     cache_path.write_text(json.dumps(yt_cache, indent=1))
 
     for r in results:
@@ -429,6 +481,7 @@ def main(argv=None) -> int:
         "week": week.isoformat(), "window": [start.isoformat(), end.isoformat()],
         "midweek": midweek.isoformat() if midweek else None,
         "midweek_captures": [str(c) for c in captures],
+        "guest_hosts": {"watched": len(hosts), "uploads": len(uploads), "errors": host_errors},
         "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "previous_week": str(prev) if prev else None,
         "retail_social": retail_status,
@@ -447,6 +500,10 @@ def main(argv=None) -> int:
                "Surveys: surveys.md", ""]
         for c in captures:
             idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
+    if hosts:
+        idx.insert(-1, f"Guest spots: {len(uploads)} uploads from {len(hosts)} host shows "
+                       f"matched against guest names ({len(host_errors)} hosts failed or cut short)")
+        idx[-1:-1] = [f"- {e}" for e in host_errors]
     for g in dict.fromkeys(r["group"] for r in results):
         idx.append(f"## {g}")
         for r in (r for r in results if r["group"] == g):

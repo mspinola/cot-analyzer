@@ -101,8 +101,14 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   - Quiver: ignore rows dated in the future, and read a plain "Final Trade" in context
     (some are sells); cnbcfix.com has Halftime final trades too.
   - JavaScript `fetch` output gets blocked by the extension; read rendered page text.
-- **Search to-dos**: one web search each (guest spots for Alden, Gromen, Howell, Soloway;
-  Barron's weekly summary via intellicurious.com; Reuters Wall St Week Ahead).
+- **Guest spots** (Alden, Gromen, Howell, Soloway): the gatherer watches about 30
+  interview shows (`[guests] hosts` in the source list) and lists any upload whose title
+  names one of them under that voice as "[guest on <show>] <title>". Score it for the
+  guest, under the guest's name, not for the show. INDEX.md says how many host uploads
+  were checked and which hosts failed or were cut short. Still do the one web search
+  each as a backstop, and skip clip channels that re-post old interviews.
+- **Search to-dos**: one web search each (Barron's weekly summary via intellicurious.com;
+  Reuters Wall St Week Ahead).
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
   from scripts; headlines and secondary write-ups are fine.
 - **Check recording dates.** Real Vision re-uploads old shows with new dates, and guest-
