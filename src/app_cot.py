@@ -23,8 +23,7 @@ import timeline_site
 import visitors
 import viz_constants as vc
 import watchlist_site
-from components import controls
-from components import sentiment_static
+from components import controls, sentiment_static
 
 utils.launch_logger.warning("Launch app_cot")
 
