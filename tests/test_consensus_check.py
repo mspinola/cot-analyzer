@@ -231,8 +231,10 @@ def test_a_podcast_voice_gets_this_weeks_transcripts_saved_beside_it(tmp_path, m
     monkeypatch.setattr(gather, "fetch", fake)
     start, end = gather.window(dt.date(2026, 12, 20))
     r = gather.gather_voice({"name": "Bloomberg", "group": "Mainstream media",
-                             "podcasts": ["https://omny/p.rss"]}, start, end, tmp_path, {})
-    assert calls == ["https://omny/p.rss", "https://api.omny.fm/t/1.txt"]   # plain text, in-window only
+                             "podcasts": ["https://omny/p.rss", "https://omny/2.rss"]},
+                            start, end, tmp_path, {})
+    assert calls == ["https://omny/p.rss", "https://api.omny.fm/t/1.txt",
+                     "https://omny/2.rss"]   # plain text, in-window only, cross-posts once
     assert r["status"] == "fetched" and [i["title"] for i in r["items"]] == [
         "Retail Sales and Bond Gauge", "No script"]
     (tmp_path / "voices").mkdir()

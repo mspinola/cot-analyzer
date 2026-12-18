@@ -37,7 +37,7 @@ week so far, when the VPS answers). Keep the folder: Sunday's run reads it for t
 headlines that short feeds (Bloomberg, Yahoo, busy YouTube channels) will have dropped.
 
 Bloomberg is the best three-day read: the gather saves the Monday-to-Wednesday podcast
-transcripts (Surveillance, Daybreak, Odd Lots) under `voices/bloomberg/`. Read the titled
+transcripts (Surveillance, Daybreak, Bloomberg Intelligence, Odd Lots) under `voices/bloomberg/`. Read the titled
 Surveillance episodes and Daybreak, and note per asset whether the tone has moved since
 Sunday; it counts as one voice toward the three a change needs, and its turn in tone can
 be named in the summary line. Paraphrase only.

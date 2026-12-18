@@ -104,10 +104,11 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
 - **Bloomberg podcasts.** Bloomberg and Wall Street Week are scored from their podcast
   transcripts, not headlines. The gatherer saves each episode's transcript under
   `voices/bloomberg/` and `voices/wall-street-week-bloomberg/`, and the voice file lists
-  them ("TRANSCRIPT (read it)"). There are about 15 Bloomberg episodes a week, so read in
+  them ("TRANSCRIPT (read it)"). There are about 20 Bloomberg episodes a week, so read in
   this order: the titled Surveillance episodes (the radio show, several strategist
   segments each), Daybreak, then the "Surveillance TV" episodes for the guests you have
-  not already heard; Odd Lots only when it is about markets. Tally what guests and hosts
+  not already heard; Bloomberg Intelligence for sector and company calls (AI / semis,
+  energy, banks); Odd Lots only when it is about markets. Tally what guests and hosts
   say per asset (stocks, AI / semis, oil, rates short end and long end, dollar, gold) day
   by day, then score the week weighted to the last three shows. When the tone turned
   during the week, say so in the mainstream camp bullet in one line ("turned from very

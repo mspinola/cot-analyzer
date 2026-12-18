@@ -332,6 +332,8 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
         except Exception as e:  # noqa: BLE001
             out["errors"].append(f"{url}: {type(e).__name__}: {e}")
             continue
+        seen = {i["link"] for i in out["items"]}
+        got = [i for i in got if i["link"] not in seen]   # shows cross-post episodes
         for i in got:
             i["feed"] = url
             try:
