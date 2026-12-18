@@ -281,13 +281,18 @@ def host_uploads(hosts: list[dict], start, end, yt_cache: dict) -> tuple[list[di
 
 def guest_spots(names: list[str], uploads: list[dict], have: set[str]) -> list[dict]:
     """The host uploads whose TITLE names the guest (whole words, any case), minus links
-    the voice already has from its own feeds. A description is not matched: shows list
-    past guests there. Each hit's title is prefixed with the show it was on."""
+    the voice already has from its own feeds, YouTube Shorts and a show's repeat upload
+    of the same title. A description is not matched: shows list past guests there. Each hit's title is prefixed with the show it was on."""
     pats = [re.compile(rf"(?<!\w){re.escape(n)}(?!\w)", re.I) for n in names if n.strip()]
-    out = []
+    out, told = [], set()
     for i in uploads:
         if i["link"] in have or not any(p.search(i["title"]) for p in pats):
             continue
+        # a Short is a clip of an interview already listed, and shows re-upload episodes
+        same = (i["host"], re.sub(r"\W+", " ", i["title"]).strip().lower())
+        if "/shorts/" in i["link"] or same in told:
+            continue
+        told.add(same)
         have.add(i["link"])
         out.append(dict(i, title=f"[guest on {i['host']}] {i['title']}"))
     return out
