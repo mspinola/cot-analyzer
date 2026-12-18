@@ -199,6 +199,65 @@ def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypa
     assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])
 
 
+POD = b"""<?xml version="1.0"?><rss version="2.0"
+ xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+<item><title>Retail Sales and Bond Gauge</title><link>https://omny.fm/shows/s/retail</link>
+<pubDate>Wed, 16 Dec 2026 14:59:30 +0000</pubDate><description>Four segments</description>
+<podcast:transcript url="https://api.omny.fm/t/1.srt" type="application/srt" language="en"/>
+<podcast:transcript url="https://api.omny.fm/t/1.txt" type="text/plain" language="en"/></item>
+<item><title>No script</title><link>https://omny.fm/shows/s/none</link>
+<pubDate>Tue, 15 Dec 2026 14:00:00 +0000</pubDate></item>
+<item><title>Old</title><link>https://omny.fm/shows/s/old</link>
+<pubDate>Tue, 01 Dec 2026 14:00:00 +0000</pubDate>
+<podcast:transcript url="https://api.omny.fm/t/0.txt" type="text/plain"/></item>
+</channel></rss>"""
+
+
+def test_transcripts_lose_their_cue_numbers_and_time_stamps():
+    vtt = b"WEBVTT\n\n1\n00:00:01.000 --> 00:00:04.000\n<v Tom>Oil is down.\n\n2\n" \
+          b"00:00:04.000 --> 00:00:09.000\nOil is down.\nThe long end has peaked.\n"
+    assert gather.transcript_text(vtt) == "Oil is down.\nThe long end has peaked."
+    assert gather.transcript_text(b"[00:01:15] AI demand is intact &amp; rising") == \
+        "AI demand is intact & rising"
+    assert gather.transcript_text(b"word " * 100, limit=50).endswith("…[cut]")
+
+
+def test_a_podcast_voice_gets_this_weeks_transcripts_saved_beside_it(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(url, timeout=20):
+        calls.append(url)
+        return POD if url.endswith(".rss") else b"00:00:01 Stocks: slightly bearish."
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "Bloomberg", "group": "Mainstream media",
+                             "podcasts": ["https://omny/p.rss"]}, start, end, tmp_path, {})
+    assert calls == ["https://omny/p.rss", "https://api.omny.fm/t/1.txt"]   # plain text, in-window only
+    assert r["status"] == "fetched" and [i["title"] for i in r["items"]] == [
+        "Retail Sales and Bond Gauge", "No script"]
+    (tmp_path / "voices").mkdir()
+    assert gather.save_transcripts(r, tmp_path) == 1
+    saved = Path(r["items"][0]["transcript_file"])
+    assert saved.parent == tmp_path / "voices" / "bloomberg"
+    assert "Stocks: slightly bearish." in saved.read_text()
+    assert "TRANSCRIPT (read it): " + str(saved) in gather.voice_markdown(r)
+    json.dumps([{k: str(v) for k, v in i.items()} for i in r["items"]])
+    assert "transcript" not in r["items"][0]
+
+
+def test_a_failed_transcript_keeps_the_episode_and_notes_the_error(tmp_path, monkeypatch):
+    def fake(url, timeout=20):
+        if not url.endswith(".rss"):
+            raise OSError("gone")
+        return POD
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "Bloomberg", "group": "Mainstream media",
+                             "podcasts": ["https://omny/p.rss"]}, start, end, tmp_path, {})
+    assert len(r["items"]) == 2 and r["errors"][0].startswith("transcript of 'Retail Sales")
+    assert gather.save_transcripts(r, tmp_path) == 0
+
+
 def _uploads(*titles):
     return [{"title": t, "link": f"https://y/{n}", "host": "Wealthion", "text": "",
              "date": dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)}

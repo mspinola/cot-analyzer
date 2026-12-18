@@ -11,6 +11,9 @@
 #   feeds    RSS or Atom URLs; scripts/consensus_gather.py pulls the week's items
 #   youtube  channel handles (without @) or channel ids (UC...); the gatherer pulls the
 #            channel's upload feed, titles and descriptions
+#   podcasts podcast RSS feeds whose episodes carry their own transcript (the feed's
+#            podcast:transcript link). Read like `feeds`, and each episode's transcript
+#            is saved beside the voice's file for the scorer to read
 #   local    keys of LOCAL_SOURCES in the gatherer: paid files on the Mac
 #   browser  pages the weekly job reads in Chrome (signed-in or script-hostile sites)
 #   search   what to search the web for when there is no feed (guest spots, headlines)
@@ -170,7 +173,14 @@ url = "https://www.youtube.com/@markets"
 group = "Mainstream media"
 youtube = ["markets"]
 feeds = ["https://feeds.bloomberg.com/markets/news.rss"]
-note = "Free: markets headlines RSS and Bloomberg TV YouTube (Surveillance is not transcribed on audioscrape)"
+# Bloomberg's own free podcast feeds, each episode with a transcript: Surveillance (two
+# shows every weekday), Daybreak US Edition (weekday mornings), Odd Lots (two or three a week)
+podcasts = [
+  "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8e704079-ca57-4eac-9741-ae27003e2b7f/9739700c-72c3-4176-ae55-ae27003e2b96/podcast.rss",
+  "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/d15648c4-cee0-4e99-a5ca-af80014d921d/65ce2954-d8a8-4c66-9f42-af80014d923e/podcast.rss",
+  "https://omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8A94442E-5A74-4FA2-8B8D-AE27003A8D6B/982F5071-765C-403D-969D-AE27003A8D83/podcast.rss",
+]
+note = "Score from the podcast transcripts (Surveillance first); headlines RSS and Bloomberg TV YouTube are the backstop"
 
 [[voice]]
 name = "Barron's"
@@ -264,7 +274,8 @@ youtube = ["RealVisionFinance"]
 name = "Wall Street Week (Bloomberg)"
 url = "https://www.bloomberg.com/wall-street-week"
 group = "YouTube"
-note = "Usually not transcribed on audioscrape; use the episode description and search"
+podcasts = ["https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/3441857d-10f0-47c5-991f-ae3c0021f233/9040f928-9636-419d-8ac6-ae3c0021f241/podcast.rss"]
+note = "Weekly show, out Friday night; its podcast feed carries the transcript"
 search = "Bloomberg Wall Street Week David Westin this week"
 
 [[voice]]

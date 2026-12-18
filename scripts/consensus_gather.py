@@ -80,6 +80,8 @@ YT_FEED_CAP = 15
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 MEDIA = "{http://search.yahoo.com/mrss/}"
+PODCAST = "{https://podcastindex.org/namespace/1.0}"
+TRANSCRIPT_CAP = 250_000  # characters of one episode transcript kept (an hour is ~60,000)
 YT = "{http://www.youtube.com/xml/schemas/2015}"
 
 
@@ -188,8 +190,41 @@ def parse_feed(data: bytes) -> list[dict]:
                               or e.findtext("description")
                               or e.findtext("{http://www.itunes.com/dtds/podcast-1.0.dtd}summary")),
             })
+            scripts = {t.get("type", ""): t.get("url") for t in e.findall(f"{PODCAST}transcript")
+                       if t.get("url")}
+            if scripts:
+                items[-1]["transcripts"] = scripts
     items = [i for i in items if i["date"] is not None]
     return sorted(items, key=lambda i: i["date"], reverse=True)
+
+
+TRANSCRIPT_TYPES = ("text/plain", "text/vtt", "application/srt", "application/x-subrip")
+CUE_RE = re.compile(r"^\s*(\d+|WEBVTT.*|NOTE\b.*|[\d:.,]+\s*-->.*)\s*$")
+STAMP_RE = re.compile(r"^\s*[\[(]?\d{1,2}:\d{2}(:\d{2})?([.,]\d+)?[\])]?\s*[-:]?\s*")
+
+
+def transcript_text(data: bytes, limit: int = TRANSCRIPT_CAP) -> str:
+    """A podcast transcript (plain text, WebVTT or SubRip) as plain paragraphs: cue
+    numbers, timing lines and leading time stamps dropped, cut at `limit` characters."""
+    lines = []
+    for raw in data.decode("utf-8", "replace").splitlines():
+        if CUE_RE.match(raw):
+            continue
+        line = STAMP_RE.sub("", html.unescape(re.sub(r"<[^>]+>", "", raw))).strip()
+        if line and (not lines or line != lines[-1]):
+            lines.append(line)
+    text = "\n".join(lines)
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …[cut]"
+
+
+def fetch_transcript(item: dict) -> str | None:
+    """The episode's transcript from its feed's `podcast:transcript` links, plain text
+    preferred. None when the feed lists none; raises when the download fails."""
+    urls = item.get("transcripts") or {}
+    for kind in TRANSCRIPT_TYPES:
+        if urls.get(kind):
+            return transcript_text(fetch(urls[kind], timeout=30)) or None
+    return None
 
 
 def in_window(items: list[dict], start: dt.datetime, end: dt.datetime) -> list[dict]:
@@ -290,6 +325,20 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
             out["items"] += got
         except Exception as e:  # noqa: BLE001
             out["errors"].append(f"{url}: {type(e).__name__}: {e}")
+    for url in v.get("podcasts", []):
+        # a podcast feed is read like any feed, plus each episode's own transcript
+        try:
+            got = in_window(parse_feed(fetch(url)), start, end)
+        except Exception as e:  # noqa: BLE001
+            out["errors"].append(f"{url}: {type(e).__name__}: {e}")
+            continue
+        for i in got:
+            i["feed"] = url
+            try:
+                i["transcript"] = fetch_transcript(i)
+            except Exception as e:  # noqa: BLE001 - the description is still there
+                out["errors"].append(f"transcript of {i['title']!r}: {type(e).__name__}: {e}")
+        out["items"] += got
     if v.get("guest") and uploads:
         out["items"] += guest_spots(v["guest"], uploads, {i["link"] for i in out["items"]})
     for key in v.get("local", []):
@@ -335,8 +384,28 @@ def voice_markdown(r: dict) -> str:
         lines.append(f"- error: {e}")
     lines.append("")
     for i in r["items"]:
-        lines += [f"## {i['date']:%a %b %d %H:%M} UTC · {i['title']}", i["link"], "", i["text"], ""]
+        lines += [f"## {i['date']:%a %b %d %H:%M} UTC · {i['title']}", i["link"], ""]
+        if i.get("transcript_file"):
+            lines += [f"TRANSCRIPT (read it): {i['transcript_file']}", ""]
+        lines += [i["text"], ""]
     return "\n".join(lines)
+
+
+def save_transcripts(r: dict, out: Path) -> int:
+    """Write each episode transcript of a voice beside its file, as
+    voices/<voice>/<date>-<title>.txt, and point the item at it. Returns how many."""
+    n = 0
+    for i in r["items"]:
+        text = i.pop("transcript", None)
+        if not text:
+            continue
+        folder = out / "voices" / slug(r["name"])
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{i['date']:%Y-%m-%d-%H%M}-{slug(i['title'])[:60]}.txt"
+        path.write_text(f"{i['title']}\n{i['link']}\n\n{text}\n", encoding="utf-8")
+        i["transcript_file"] = str(path)
+        n += 1
+    return n
 
 
 def local_files(paid_dir: Path, patterns) -> list[Path]:
@@ -460,7 +529,9 @@ def main(argv=None) -> int:
             lambda v: gather_voice(v, start, end, paid_dir, yt_cache, uploads), voices))
     cache_path.write_text(json.dumps(yt_cache, indent=1))
 
+    transcripts = 0
     for r in results:
+        transcripts += save_transcripts(r, out)
         r["file"] = f"voices/{slug(r['name'])}.md"
         (out / r["file"]).write_text(voice_markdown(r), encoding="utf-8")
 
@@ -481,6 +552,7 @@ def main(argv=None) -> int:
         "week": week.isoformat(), "window": [start.isoformat(), end.isoformat()],
         "midweek": midweek.isoformat() if midweek else None,
         "midweek_captures": [str(c) for c in captures],
+        "podcast_transcripts": transcripts,
         "guest_hosts": {"watched": len(hosts), "uploads": len(uploads), "errors": host_errors},
         "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "previous_week": str(prev) if prev else None,

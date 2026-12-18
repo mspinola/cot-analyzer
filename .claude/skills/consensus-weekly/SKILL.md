@@ -101,6 +101,19 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   - Quiver: ignore rows dated in the future, and read a plain "Final Trade" in context
     (some are sells); cnbcfix.com has Halftime final trades too.
   - JavaScript `fetch` output gets blocked by the extension; read rendered page text.
+- **Bloomberg podcasts.** Bloomberg and Wall Street Week are scored from their podcast
+  transcripts, not headlines. The gatherer saves each episode's transcript under
+  `voices/bloomberg/` and `voices/wall-street-week-bloomberg/`, and the voice file lists
+  them ("TRANSCRIPT (read it)"). There are about 15 Bloomberg episodes a week, so read in
+  this order: the titled Surveillance episodes (the radio show, several strategist
+  segments each), Daybreak, then the "Surveillance TV" episodes for the guests you have
+  not already heard; Odd Lots only when it is about markets. Tally what guests and hosts
+  say per asset (stocks, AI / semis, oil, rates short end and long end, dollar, gold) day
+  by day, then score the week weighted to the last three shows. When the tone turned
+  during the week, say so in the mainstream camp bullet in one line ("turned from very
+  bearish to slightly bearish by Friday; AI demand seen as intact"). A row scored this way
+  does not carry `"basis": "headlines"`. Paraphrase only: no quotes from the shows, and
+  the transcripts stay in the cache folder, never in the repository.
 - **Guest spots** (Alden, Gromen, Howell, Soloway): the gatherer watches about 30
   interview shows (`[guests] hosts` in the source list) and lists any upload whose title
   names one of them under that voice as "[guest on <show>] <title>". Score it for the
