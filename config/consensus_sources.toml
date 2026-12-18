@@ -11,13 +11,57 @@
 #   feeds    RSS or Atom URLs; scripts/consensus_gather.py pulls the week's items
 #   youtube  channel handles (without @) or channel ids (UC...); the gatherer pulls the
 #            channel's upload feed, titles and descriptions
+#   podcasts podcast RSS feeds whose episodes carry their own transcript (the feed's
+#            podcast:transcript link). Read like `feeds`, and each episode's transcript
+#            is saved beside the voice's file for the scorer to read
 #   local    keys of LOCAL_SOURCES in the gatherer: paid files on the Mac
 #   browser  pages the weekly job reads in Chrome (signed-in or script-hostile sites)
 #   search   what to search the web for when there is no feed (guest spots, headlines)
+#   guest    names to look for in the TITLES of this week's uploads from the interview
+#            shows under [guests] below. For voices who mostly appear on other people's
+#            channels. A hit is listed with the voice as "[guest on <show>] <title>".
 #
 # Adding a voice: add a block here. Removing one: delete it (old weeks keep their rows).
 # Matt's rules for who counts are in the project notes: 42 Macro is consensus; no
 # non-consensus benchmark; Gold Investor Research and CMR are out.
+
+# The interview shows watched for guest spots. Each one hosted Luke Gromen, Michael Howell
+# or Lyn Alden in 2026 (checked Dec 17, 2026); channel ids, not handles, because several
+# handles are taken by look-alike channels. Clip and re-upload channels that put a famous
+# name in every title are left out on purpose. Add a show: one more line.
+[guests]
+hosts = [
+  {name = "Wealthion", youtube = "UCKMeK-HGHfUFFArZ91rzv5A"},
+  {name = "Monetary Matters", youtube = "UCeyqw1Ns_cnhSJh5XvXPWgw"},
+  {name = "MacroVoices", youtube = "UCICRehoZjq3ZtAWgRJX118A"},
+  {name = "Natalie Brunell", youtube = "UCru3nlhzHrbgK21x0MdB_eg"},
+  {name = "The Julia La Roche Show", youtube = "UCZzKVx5EBb42XoTQKCIllxg"},
+  {name = "51 Insights", youtube = "UCfPiQjXv5bhY28Gz-cRLdpw"},
+  {name = "Bitcoin Magazine", youtube = "UCtOV5M-T3GcsJAq8QKaf0lg"},
+  {name = "What Bitcoin Did", youtube = "UCtvg5cXLY_tHDJeBoRySBtg"},
+  {name = "Forward Guidance", youtube = "UCkrwgzhIBKccuDsi_SvZtnQ"},
+  {name = "The David Lin Report", youtube = "UClBMLpP3UHXLmgEypMmXPuA"},
+  {name = "Excess Returns", youtube = "UCPYvx_y92dvI1PSdiho0ALw"},
+  {name = "Thoughtful Money", youtube = "UCjqe6xtZYTfvA4pHs0HgJsQ"},
+  {name = "Palisades Gold Radio", youtube = "UC6X0ttmzTAJt_2ebcqcIbYw"},
+  {name = "Soar Financially", youtube = "UCiq8gIFmHOAWjVoQPzJWwng"},
+  {name = "Mauldin Economics", youtube = "UCUb-ua-LxOZ1d6WhThgMGRA"},
+  {name = "State of the Markets", youtube = "UC5DJT6sQVqdHsA3SKXm5eDA"},
+  {name = "Gday Bitcoin", youtube = "UCzXGuHqIgHVpwj8lTYuDGfQ"},
+  {name = "Dot Plot", youtube = "UC4MpJgsm0epEp4AYAEab_Fw"},
+  {name = "BTC Sessions", youtube = "UChzLnWVsl3puKQwc5PoO6Zg"},
+  {name = "The Resource Insider", youtube = "UCnOgbmTFSu1Gnj_1ON-kIWA"},
+  {name = "The Reserve Asset", youtube = "UCMvq93DliJElDuIbjlWkWbQ"},
+  {name = "Ryan Tansom", youtube = "UC2rdzLG8bcdxhQZE6efIr_A"},
+  {name = "GoldSilver", youtube = "UCThv5tYUVaG4ZPA3p6EXZbQ"},
+  {name = "Stansberry Research", youtube = "UCVgL_VeHteGecp5nn0NRztQ"},
+  {name = "Metals and Miners", youtube = "UCrZHVmwAFyWEPJ6fGmQv9QQ"},
+  {name = "Resource Talks", youtube = "UCBaoncRxZ_qtV2h9EhRhwrw"},
+  {name = "Cointelegraph", youtube = "UCRqBu-grVX1p97WaX4d-OuQ"},
+  {name = "Kitco News", youtube = "UC9ijza42jVR3T6b8bColgvg"},
+  {name = "Real Vision", youtube = "UCGXWKlq1Oxr3ddEtmKhAkPg"},
+  {name = "George Gammon", youtube = "UCpvyOqtEc86X8w8_Se0t4-w"},
+]
 
 # --- Newsletters (15) -------------------------------------------------------------
 
@@ -117,7 +161,7 @@ url = "https://liquiditywatch.substack.com/"
 group = "Newsletters"
 feeds = ["https://liquiditywatch.substack.com/feed"]
 
-# --- Mainstream media (7) ----------------------------------------------------------
+# --- Mainstream media (9) ----------------------------------------------------------
 # Matt has no Barron's, WSJ or Bloomberg subscription: free proxies only. Score each
 # outlet from the week's free headlines, clips and podcast transcripts (share bullish vs
 # bearish), never from paywalled articles. An outlet with nothing reachable in a week goes
@@ -129,20 +173,44 @@ url = "https://www.youtube.com/@markets"
 group = "Mainstream media"
 youtube = ["markets"]
 feeds = ["https://feeds.bloomberg.com/markets/news.rss"]
-note = "Free: markets headlines RSS and Bloomberg TV YouTube (Surveillance is not transcribed on audioscrape)"
+# Bloomberg's own free podcast feeds, each episode with a transcript: Surveillance (two
+# shows every weekday), Daybreak US Edition (weekday mornings), Odd Lots (two or three a
+# week), Bloomberg Intelligence (daily: analysts on companies and sectors)
+podcasts = [
+  "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8e704079-ca57-4eac-9741-ae27003e2b7f/9739700c-72c3-4176-ae55-ae27003e2b96/podcast.rss",
+  "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/d15648c4-cee0-4e99-a5ca-af80014d921d/65ce2954-d8a8-4c66-9f42-af80014d923e/podcast.rss",
+  "https://omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8A94442E-5A74-4FA2-8B8D-AE27003A8D6B/982F5071-765C-403D-969D-AE27003A8D83/podcast.rss",
+  "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/7f534b8c-9e91-429a-b102-ae3c00090c6d/0ad812bf-fd15-4012-a18c-ae3c00090c76/podcast.rss",
+]
+note = "Score from the podcast transcripts (Surveillance first); headlines RSS and Bloomberg TV YouTube are the backstop"
 
 [[voice]]
 name = "Barron's"
 url = "https://www.barrons.com/"
 group = "Mainstream media"
+# Barron's own free podcast feeds: Barron's Live (weekly, a strategist or the editors on
+# the market), Streetwise (weekly), Numbers by Barron's (every trading day, three numbers).
+# No transcripts in these feeds, so the read is the episode titles and descriptions.
+feeds = [
+  "https://feeds.simplecast.com/XyZBmBkh",
+  "https://video-api.shdsvc.dowjones.io/api/podcasts/streetwise/feed",
+  "https://video-api.shdsvc.dowjones.io/api/podcasts/numbers%20by%20barron%27s%20new/feed",
+]
 search = "Barron's stock market this week"
-note = "Free only: intellicurious.com's Barron's summary when it has one, Barron's headlines in search results; barrons.com blocks fetching"
+note = "Free only: Barron's podcast episode descriptions, intellicurious.com's Barron's summary when it has one, Barron's headlines in search results; barrons.com blocks fetching"
 
 [[voice]]
 name = "Wall Street Journal"
 url = "https://www.wsj.com/finance"
 group = "Mainstream media"
-feeds = ["https://feeds.content.dowjones.io/public/rss/RSSMarketsMain"]
+# The markets headlines feed plus two WSJ podcast feeds (no transcripts, descriptions
+# only): Take On the Week (Sundays, the week ahead for markets) and Your Money Briefing
+# (its Saturday "What's News in Markets" episode is the week's market wrap)
+feeds = [
+  "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+  "https://feeds.simplecast.com/4LDzav57",
+  "https://video-api.shdsvc.dowjones.io/api/podcasts/the%20wall%20street%20journals%20your%20money%20matters/feed",
+]
 search = "audioscrape WSJ Your Money Briefing this week"
 note = "Free: markets headlines RSS (titles and decks), WSJ podcast transcripts on audioscrape"
 
@@ -176,6 +244,20 @@ youtube = ["MotleyFool"]
 note = "fool.com's feeds answer 401 to scripts; YouTube uploads and free articles only"
 
 # --- YouTube (14, three of them in the fades callout) --------------------------------------------
+
+[[voice]]
+name = "FT Unhedged"
+url = "https://www.ft.com/unhedged-podcast"
+group = "Mainstream media"
+feeds = ["https://feeds.acast.com/public/shows/6478a825654260001190a7cb"]
+note = "Financial Times markets podcast, Tuesdays and Thursdays. Score from the episode descriptions; most link a free transcript on ft.com, worth opening in Chrome when the call is unclear"
+
+[[voice]]
+name = "Schwab On Investing"
+url = "https://www.schwab.com/learn/on-investing"
+group = "Mainstream media"
+feeds = ["https://feeds.schwab.com/oninvesting"]
+note = "Weekly, Fridays: Liz Ann Sonders on stocks and Kathy Jones or Collin Martin on bonds. Long episode write-up in the feed (the disclosures after it are not content)"
 
 [[voice]]
 name = "Meet Kevin"
@@ -223,15 +305,17 @@ youtube = ["RealVisionFinance"]
 name = "Wall Street Week (Bloomberg)"
 url = "https://www.bloomberg.com/wall-street-week"
 group = "YouTube"
-note = "Usually not transcribed on audioscrape; use the episode description and search"
+podcasts = ["https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/3441857d-10f0-47c5-991f-ae3c0021f233/9040f928-9636-419d-8ac6-ae3c0021f241/podcast.rss"]
+note = "Weekly show, out Friday night; its podcast feed carries the transcript"
 search = "Bloomberg Wall Street Week David Westin this week"
 
 [[voice]]
 name = "Lyn Alden"
 url = "https://www.lynalden.com/"
 group = "YouTube"
+guest = ["Lyn Alden", "Lynn Alden"]
 search = "Lyn Alden interview this week"
-note = "Newsletter every ~6 weeks; mostly guest spots. dollarcollapse.com 'top three videos' helps"
+note = "Newsletter every ~6 weeks; mostly guest spots (her own channel is dormant). dollarcollapse.com 'top three videos' helps"
 
 [[voice]]
 name = "Michael Howell"
@@ -239,12 +323,15 @@ url = "https://capitalwars.substack.com/"
 group = "YouTube"
 local = ["howell"]
 feeds = ["https://capitalwars.substack.com/feed"]
+guest = ["Michael Howell", "Mike Howell"]
 search = "Michael Howell CrossBorder Capital interview this week"
 
 [[voice]]
 name = "Luke Gromen"
 url = "https://fftt-llc.com/"
 group = "YouTube"
+youtube = ["UC3dgTGurzmoefBchduxs4Gg"]  # Luke Gromen - FFTT, LLC: an upload every 2-3 weeks
+guest = ["Luke Gromen", "Gromen"]
 search = "Luke Gromen interview this week"
 
 [[voice]]
@@ -271,6 +358,7 @@ url = "https://www.youtube.com/channel/UCwTu6kD2igaLMpxswtcdxlg"
 group = "YouTube"
 callout = true
 youtube = ["UCwTu6kD2igaLMpxswtcdxlg"]
+guest = ["Gareth Soloway", "Soloway"]
 search = "Gareth Soloway gold silver this week"
 note = "Mostly gold and silver calls; guest-spot re-posts on thephaser.com and beforeitsnews.com"
 
@@ -288,6 +376,7 @@ note = "Matt's priority. Full transcripts on audioscrape (signed in, Chrome); fi
 name = "CNBC Halftime Report"
 url = "https://www.cnbc.com/halftime/"
 group = "TV and podcasts"
+feeds = ["https://feeds.simplecast.com/qltQrd_8"]  # the show as a daily podcast: title + what the panel debated
 browser = ["https://www.quiverquant.com/cnbctracker/", "https://www.cnbcfix.com/"]
 search = "CNBC Halftime Report final trades"
 
@@ -301,6 +390,8 @@ browser = ["https://www.quiverquant.com/cnbctracker/Jim%20Cramer"]
 name = "CNBC Squawk Box / on the Street"
 url = "https://www.cnbc.com/squawk-box-us/"
 group = "TV and podcasts"
+# Squawk Pod (daily Squawk Box highlights) and Squawk on the Street as podcasts
+feeds = ["https://feeds.simplecast.com/VHAcgaw_", "https://feeds.simplecast.com/GcylmXl7"]
 search = "Squawk on the Street market view this week"
 
 [[voice]]

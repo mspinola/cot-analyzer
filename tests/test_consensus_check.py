@@ -3,6 +3,7 @@ gatherer's date and feed handling (no network here)."""
 import datetime as dt
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -196,6 +197,122 @@ def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypa
     r = gather.gather_voice({"name": "Busy", "group": "YouTube",
                              "youtube": ["UC" + "a" * 22]}, start, end, tmp_path, {})
     assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])
+
+
+POD = b"""<?xml version="1.0"?><rss version="2.0"
+ xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+<item><title>Retail Sales and Bond Gauge</title><link>https://omny.fm/shows/s/retail</link>
+<pubDate>Wed, 16 Dec 2026 14:59:30 +0000</pubDate><description>Four segments</description>
+<podcast:transcript url="https://api.omny.fm/t/1.srt" type="application/srt" language="en"/>
+<podcast:transcript url="https://api.omny.fm/t/1.txt" type="text/plain" language="en"/></item>
+<item><title>No script</title><link>https://omny.fm/shows/s/none</link>
+<pubDate>Tue, 15 Dec 2026 14:00:00 +0000</pubDate></item>
+<item><title>Old</title><link>https://omny.fm/shows/s/old</link>
+<pubDate>Tue, 01 Dec 2026 14:00:00 +0000</pubDate>
+<podcast:transcript url="https://api.omny.fm/t/0.txt" type="text/plain"/></item>
+</channel></rss>"""
+
+
+def test_transcripts_lose_their_cue_numbers_and_time_stamps():
+    vtt = b"WEBVTT\n\n1\n00:00:01.000 --> 00:00:04.000\n<v Tom>Oil is down.\n\n2\n" \
+          b"00:00:04.000 --> 00:00:09.000\nOil is down.\nThe long end has peaked.\n"
+    assert gather.transcript_text(vtt) == "Oil is down.\nThe long end has peaked."
+    assert gather.transcript_text(b"[00:01:15] AI demand is intact &amp; rising") == \
+        "AI demand is intact & rising"
+    assert gather.transcript_text(b"word " * 100, limit=50).endswith("…[cut]")
+
+
+def test_a_podcast_voice_gets_this_weeks_transcripts_saved_beside_it(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(url, timeout=20):
+        calls.append(url)
+        return POD if url.endswith(".rss") else b"00:00:01 Stocks: slightly bearish."
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "Bloomberg", "group": "Mainstream media",
+                             "podcasts": ["https://omny/p.rss", "https://omny/2.rss"]},
+                            start, end, tmp_path, {})
+    assert calls == ["https://omny/p.rss", "https://api.omny.fm/t/1.txt",
+                     "https://omny/2.rss"]   # plain text, in-window only, cross-posts once
+    assert r["status"] == "fetched" and [i["title"] for i in r["items"]] == [
+        "Retail Sales and Bond Gauge", "No script"]
+    (tmp_path / "voices").mkdir()
+    assert gather.save_transcripts(r, tmp_path) == 1
+    saved = Path(r["items"][0]["transcript_file"])
+    assert saved.parent == tmp_path / "voices" / "bloomberg"
+    assert "Stocks: slightly bearish." in saved.read_text()
+    assert "TRANSCRIPT (read it): " + str(saved) in gather.voice_markdown(r)
+    json.dumps([{k: str(v) for k, v in i.items()} for i in r["items"]])
+    assert "transcript" not in r["items"][0]
+
+
+def test_a_failed_transcript_keeps_the_episode_and_notes_the_error(tmp_path, monkeypatch):
+    def fake(url, timeout=20):
+        if not url.endswith(".rss"):
+            raise OSError("gone")
+        return POD
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "Bloomberg", "group": "Mainstream media",
+                             "podcasts": ["https://omny/p.rss"]}, start, end, tmp_path, {})
+    assert len(r["items"]) == 2 and r["errors"][0].startswith("transcript of 'Retail Sales")
+    assert gather.save_transcripts(r, tmp_path) == 0
+
+
+def _uploads(*titles):
+    return [{"title": t, "link": f"https://y/{n}", "host": "Wealthion", "text": "",
+             "date": dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)}
+            for n, t in enumerate(titles)]
+
+
+def test_guest_spots_match_whole_names_in_titles_only():
+    ups = _uploads("Luke Gromen: the dollar endgame", "GROMEN on gold", "Gromenator clips",
+                   "Markets wrap")
+    ups[3]["text"] = "Past guests include Luke Gromen"   # descriptions are not matched
+    hits = gather.guest_spots(["Luke Gromen", "Gromen"], ups, set())
+    assert [h["title"] for h in hits] == ["[guest on Wealthion] Luke Gromen: the dollar endgame",
+                                          "[guest on Wealthion] GROMEN on gold"]
+    assert ups[0]["title"] == "Luke Gromen: the dollar endgame"   # shared list untouched
+
+
+def test_a_guest_voice_gets_host_uploads_once_and_counts_as_fetched(tmp_path):
+    start, end = gather.window(dt.date(2026, 12, 20))
+    ups = _uploads("Lyn Alden on fiscal dominance", "Michael Howell: liquidity peak")
+    v = {"name": "Lyn Alden", "group": "YouTube", "guest": ["Lyn Alden"], "search": "x"}
+    r = gather.gather_voice(v, start, end, tmp_path, {}, ups)
+    assert r["status"] == "fetched" and len(r["items"]) == 1
+    assert r["items"][0]["title"].startswith("[guest on Wealthion] Lyn Alden")
+    assert gather.guest_spots(["Lyn Alden"], ups, {"https://y/0"}) == []   # already held
+    assert gather.gather_voice(v, start, end, tmp_path, {})["status"] == "manual"
+
+
+def test_host_feeds_are_read_once_and_a_dead_host_is_a_note(monkeypatch):
+    feed = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Mike Howell returns'
+            b'</title><link href="https://y/9"/><published>2026-12-15T10:00:00+00:00'
+            b"</published></entry></feed>")
+    calls = []
+
+    def fake(url, timeout=20):
+        calls.append(url)
+        if "bad" in url:
+            raise OSError("gone")
+        return feed
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    hosts = [{"name": "Good", "youtube": "UC" + "g" * 22}, {"name": "Bad", "youtube": "UCbad" + "b" * 19}]
+    items, errors = gather.host_uploads(hosts, start, end, {})
+    assert len(calls) == 2 and [i["host"] for i in items] == ["Good"]
+    assert len(errors) == 1 and errors[0].startswith("guest host Bad")
+
+
+def test_the_guest_hosts_in_the_source_list_are_channel_ids():
+    config = check.tomllib.loads(check.SOURCES.read_text(encoding="utf-8"))
+    hosts = config["guests"]["hosts"]
+    assert len({h["youtube"] for h in hosts}) == len(hosts) >= 20
+    assert all(h["name"] and re.fullmatch(r"UC[\w-]{22}", h["youtube"]) for h in hosts)
+    assert {v["name"] for v in config["voice"] if v.get("guest")} == {
+        "Lyn Alden", "Michael Howell", "Luke Gromen", "Gareth Soloway"}
 
 
 def test_a_written_agreement_level_must_match_the_rows(tmp_path):

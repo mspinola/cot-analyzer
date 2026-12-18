@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 6 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~46 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 6 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -101,8 +101,28 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   - Quiver: ignore rows dated in the future, and read a plain "Final Trade" in context
     (some are sells); cnbcfix.com has Halftime final trades too.
   - JavaScript `fetch` output gets blocked by the extension; read rendered page text.
-- **Search to-dos**: one web search each (guest spots for Alden, Gromen, Howell, Soloway;
-  Barron's weekly summary via intellicurious.com; Reuters Wall St Week Ahead).
+- **Bloomberg podcasts.** Bloomberg and Wall Street Week are scored from their podcast
+  transcripts, not headlines. The gatherer saves each episode's transcript under
+  `voices/bloomberg/` and `voices/wall-street-week-bloomberg/`, and the voice file lists
+  them ("TRANSCRIPT (read it)"). There are about 20 Bloomberg episodes a week, so read in
+  this order: the titled Surveillance episodes (the radio show, several strategist
+  segments each), Daybreak, then the "Surveillance TV" episodes for the guests you have
+  not already heard; Bloomberg Intelligence for sector and company calls (AI / semis,
+  energy, banks); Odd Lots only when it is about markets. Tally what guests and hosts
+  say per asset (stocks, AI / semis, oil, rates short end and long end, dollar, gold) day
+  by day, then score the week weighted to the last three shows. When the tone turned
+  during the week, say so in the mainstream camp bullet in one line ("turned from very
+  bearish to slightly bearish by Friday; AI demand seen as intact"). A row scored this way
+  does not carry `"basis": "headlines"`. Paraphrase only: no quotes from the shows, and
+  the transcripts stay in the cache folder, never in the repository.
+- **Guest spots** (Alden, Gromen, Howell, Soloway): the gatherer watches about 30
+  interview shows (`[guests] hosts` in the source list) and lists any upload whose title
+  names one of them under that voice as "[guest on <show>] <title>". Score it for the
+  guest, under the guest's name, not for the show. INDEX.md says how many host uploads
+  were checked and which hosts failed or were cut short. Still do the one web search
+  each as a backstop, and skip clip channels that re-post old interviews.
+- **Search to-dos**: one web search each (Barron's weekly summary via intellicurious.com;
+  Reuters Wall St Week Ahead).
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
   from scripts; headlines and secondary write-ups are fine.
 - **Check recording dates.** Real Vision re-uploads old shows with new dates, and guest-
@@ -178,7 +198,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 
 - `period` (Monday to Sunday, "Dec 14–20, 2026"; the gatherer also pulls the Sunday
   before as a grace day: use those items only if last week's file missed them; the first
-  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("44-voice source list"), `week`, `schema: 1`.
+  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("46-voice source list"), `week`, `schema: 1`.
 - `bottom_line`: one paragraph opening "The crowd is …", the split and the one thing
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
@@ -240,7 +260,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
   retail summary's tables, and "What moved since last week": sources and camp averages
   that changed by a point or more), `coverage` (read / stale / not covered per camp, and a
-  note with "N of 44 voices"), `sources` (public URLs only).
+  note with "N of 46 voices"), `sources` (public URLs only).
 
 ## 6. Check
 

@@ -78,9 +78,16 @@ flowchart LR
   K --> PR[PR on consensus/week-WEEK<br/>Matt merges]
 ```
 
-- `config/consensus_sources.toml`: the 44 voices, each with its camp, callout flag and how
+- `config/consensus_sources.toml`: the 46 voices, each with its camp, callout flag and how
   it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
-  use these names exactly.
+  use these names exactly. Voices who mostly appear on other people's shows (Lyn Alden,
+  Luke Gromen, Michael Howell, Gareth Soloway) also carry `guest` names: the gatherer
+  pulls this week's uploads from the interview shows under `[guests] hosts` once and
+  files any upload whose title names the guest with that voice. Bloomberg and Wall
+  Street Week carry `podcasts`: Bloomberg's free podcast feeds (Surveillance, Daybreak US
+  Edition, Bloomberg Intelligence, Odd Lots, Wall Street Week) publish a transcript with every episode, and the
+  gatherer saves those for the Sunday run (the week) and the Wednesday check (Monday to
+  Wednesday). They stay in `~/.cache`; the page carries only the scored read.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
