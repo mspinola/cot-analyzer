@@ -203,7 +203,14 @@ note = "Free only: Barron's podcast episode descriptions, intellicurious.com's B
 name = "Wall Street Journal"
 url = "https://www.wsj.com/finance"
 group = "Mainstream media"
-feeds = ["https://feeds.content.dowjones.io/public/rss/RSSMarketsMain"]
+# The markets headlines feed plus two WSJ podcast feeds (no transcripts, descriptions
+# only): Take On the Week (Sundays, the week ahead for markets) and Your Money Briefing
+# (its Saturday "What's News in Markets" episode is the week's market wrap)
+feeds = [
+  "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+  "https://feeds.simplecast.com/4LDzav57",
+  "https://video-api.shdsvc.dowjones.io/api/podcasts/the%20wall%20street%20journals%20your%20money%20matters/feed",
+]
 search = "audioscrape WSJ Your Money Briefing this week"
 note = "Free: markets headlines RSS (titles and decks), WSJ podcast transcripts on audioscrape"
 
@@ -355,6 +362,7 @@ note = "Matt's priority. Full transcripts on audioscrape (signed in, Chrome); fi
 name = "CNBC Halftime Report"
 url = "https://www.cnbc.com/halftime/"
 group = "TV and podcasts"
+feeds = ["https://feeds.simplecast.com/qltQrd_8"]  # the show as a daily podcast: title + what the panel debated
 browser = ["https://www.quiverquant.com/cnbctracker/", "https://www.cnbcfix.com/"]
 search = "CNBC Halftime Report final trades"
 
@@ -368,6 +376,8 @@ browser = ["https://www.quiverquant.com/cnbctracker/Jim%20Cramer"]
 name = "CNBC Squawk Box / on the Street"
 url = "https://www.cnbc.com/squawk-box-us/"
 group = "TV and podcasts"
+# Squawk Pod (daily Squawk Box highlights) and Squawk on the Street as podcasts
+feeds = ["https://feeds.simplecast.com/VHAcgaw_", "https://feeds.simplecast.com/GcylmXl7"]
 search = "Squawk on the Street market view this week"
 
 [[voice]]
