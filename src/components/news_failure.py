@@ -92,7 +92,8 @@ def site_nav(current="News failure"):
     for name, url in surveys.SITES:
         if name == surveys.CONTEXT_FROM:
             links.append(html.Span(className="div", **{"aria-hidden": "true"}))
-        links.append(html.A(name, href=url, title=surveys.SITE_TITLES[name]))
+        chip = [html.Span("New", className="new")] if surveys.is_new(name) else []
+        links.append(html.A([name, *chip], href=url, title=surveys.SITE_TITLES[name]))
     links.append(html.Span(className="div", **{"aria-hidden": "true"}))
     for name, url, title in PRIVATE_SITES:
         extra = {"aria-current": "page"} if name == current else {}

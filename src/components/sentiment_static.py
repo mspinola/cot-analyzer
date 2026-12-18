@@ -82,7 +82,7 @@ from __future__ import annotations
 
 import html
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import plotly.offline
@@ -179,6 +179,23 @@ SITE_TITLES = {"ALLW": "Risk parity", "ORR": "Equity long/short",
                "Consensus": "What newsletters, media, YouTube and TV think this week"}
 CONTEXT_FROM = "Surveys"
 CURRENT = "Surveys"
+#: Entries that carry a small "New" chip in the monitors row and the app's Monitors
+#: menu, and the last day they carry it (Matt, 2026-12-18: call out the new Consensus
+#: links). A page republishes when its content changes, so the chip leaves with the
+#: first rebuild after that day. Hand-kept in step with dbmf-tracker's sites.py.
+NEW_UNTIL = {"Consensus": date(2027, 1, 31)}
+NEW_CHIP_TITLE = "New monitor"
+
+
+def is_new(name, today=None):
+    """True while `name` (a monitors-row entry) still carries its "New" chip."""
+    until = NEW_UNTIL.get(name)
+    return until is not None and (today or date.today()) <= until
+
+
+def new_chip_html(name, today=None):
+    """The "New" chip to put inside `name`'s link, or nothing."""
+    return '<span class="new">New</span>' if is_new(name, today) else ""
 SOURCES = ("Sources: NAAIM Exposure Index (naaim.org), AAII Sentiment Survey (aaii.com), "
            "SPY total return, CFTC Commitments of Traders (S&P 500 consolidated).")
 #: The same line with the allocation survey named, for a page that carries its cards.
@@ -404,7 +421,8 @@ def site_nav(current):
         if name == CONTEXT_FROM:
             links.append('<span class="div" aria-hidden="true"></span>')
         mark = ' aria-current="page"' if name == current else ""
-        links.append(f'<a href="{url}" title="{html.escape(SITE_TITLES[name])}"{mark}>{name}</a>')
+        links.append(f'<a href="{url}" title="{html.escape(SITE_TITLES[name])}"{mark}>{name}'
+                     f'{new_chip_html(name)}</a>')
     return ('<div class="navs"><nav class="sites" aria-label="Monitors">' + "".join(links)
             + f'<a class="home" href="{HOME}">COT Analyzer &rarr;</a></nav></div>')
 
@@ -478,6 +496,7 @@ nav.sites a[aria-current] {{ color: var(--ink); font-weight: 600; border-color: 
 nav.sites a:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
 nav.sites .div {{ width: 1px; height: 14px; background: var(--line); margin: 0 3px; }}
 nav.sites .home {{ margin-left: auto; }}
+nav.sites .new {{ margin-left: 5px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; color: #fff; background: var(--ticker); }}
 header.top {{ display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }}
 /* The fund pages' body sets 14px/1.5 and their header inherits it; here only the header
    takes it, so the cards keep their own text metrics while the eyebrow and title land
