@@ -276,6 +276,14 @@ def test_guest_spots_match_whole_names_in_titles_only():
     assert ups[0]["title"] == "Luke Gromen: the dollar endgame"   # shared list untouched
 
 
+def test_guest_spots_skip_shorts_and_a_shows_repeat_upload():
+    ups = _uploads("Lyn Alden: #563", "Lyn Alden on debt", "Lyn Alden:  #563!", "Lyn Alden: #563")
+    ups[1]["link"] = "https://www.youtube.com/shorts/abc"
+    ups[3]["host"] = "MacroVoices"                      # another show, same title: kept
+    hits = gather.guest_spots(["Lyn Alden"], ups, set())
+    assert [h["link"] for h in hits] == ["https://y/0", "https://y/3"]
+
+
 def test_a_guest_voice_gets_host_uploads_once_and_counts_as_fetched(tmp_path):
     start, end = gather.window(dt.date(2026, 12, 20))
     ups = _uploads("Lyn Alden on fiscal dominance", "Michael Howell: liquidity peak")
