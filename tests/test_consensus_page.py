@@ -154,7 +154,8 @@ def test_the_page_wears_the_monitors_header_with_itself_current():
     out = cp.render(_doc())
     assert 'aria-label="Monitors"' in out
     assert 'href="https://consensus.bluemagicai.com/" title="' in out
-    assert 'aria-current="page">Consensus</a>' in out
+    chip = '<span class="new">New</span>' if cp.ss.is_new("Consensus") else ""
+    assert f'aria-current="page">Consensus{chip}</a>' in out
 
 
 def test_the_site_is_index_for_the_newest_week_and_a_file_per_older_one(store, tmp_path):
