@@ -103,3 +103,17 @@ def test_the_short_consensus_address_redirects_to_the_site():
     response = app_cot.app.server.test_client().get("/consensus")
     assert response.status_code == 301
     assert response.headers["Location"] == "https://consensus.bluemagicai.com/"
+
+
+def test_the_new_consensus_monitor_wears_the_new_chip_in_the_menu():
+    """The chip the monitors row draws (sentiment_static.NEW_UNTIL), here as a class
+    custom.css turns into the same "New" label: on the entry and on its group's name,
+    which is all a reader sees before hovering. Nothing else wears it."""
+    from components import sentiment_static
+    if not sentiment_static.is_new("Consensus"):
+        return
+    marked = [i.children for i in _monitor_links() if "nav-new-after" in (i.className or "")]
+    assert marked == ["Consensus Snapshot"]
+    labels = {g.children[0].children: g.children[0].className for g in _items("Monitors")}
+    assert "nav-new-after" in labels["Consensus"]
+    assert all("nav-new-after" not in c for name, c in labels.items() if name != "Consensus")
