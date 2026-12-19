@@ -482,18 +482,23 @@ def render_legacy_split(palette_name, asset, report, window):
     if not rows:
         return html.P("Not enough shared history for this window.",
                       style={'textAlign': 'center', 'color': vc.BRIGHTER_TEXT_COLOR})
-    fixed = ls.fixed_split(rows, report)
-    if fixed:
-        return html.P(fixed, className="mb-0 mt-1",
-                      style={'color': vc.BRIGHTER_TEXT_COLOR})
     palette = viz_config.get_palette(palette_name)
     fig = ls.build_split_figure(rows, report, palette, selected=asset, window=window)
-    return dcc.Graph(figure=fig, id='categories_split_graph',
-                     config={'scrollZoom': False,
-                             'displayModeBar': False,
-                             'displaylogo': False,
-                             'responsive': True},
-                     style={'width': '100%'})
+    graph = dcc.Graph(figure=fig, id='categories_split_graph',
+                      config={'scrollZoom': False,
+                              'displayModeBar': False,
+                              'displaylogo': False,
+                              'responsive': True},
+                      style={'width': '100%'})
+    # The grid always draws. When every market splits the same exact way (the
+    # Disaggregated report), the sentence says so above it as a caption: on its own
+    # it replaced the chart and read as a panel that failed to render.
+    fixed = ls.fixed_split(rows, report)
+    if not fixed:
+        return graph
+    return [html.P(fixed, className="mb-1 mt-1",
+                   style={'color': vc.BRIGHTER_TEXT_COLOR}),
+            graph]
 
 
 @callback(
