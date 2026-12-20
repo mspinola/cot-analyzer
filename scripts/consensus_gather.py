@@ -23,6 +23,7 @@ Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public re
     INDEX.md           the same as a checklist the job works down
     voices/<slug>.md   one file per voice with its items
     surveys.md         AAII and NAAIM, last six readings
+    prices.md          the week's closes from the marketdata store, for the numbers table
     retail_social.json the VPS summary, when reachable
 
 Usage, from the repo root:
@@ -429,6 +430,78 @@ def local_files(paid_dir: Path, patterns) -> list[Path]:
     return sorted(set(found))
 
 
+#: What the numbers table reads from the marketdata store: (symbol, what it is, tier).
+#: Futures are the UNADJUSTED front contract (a back-adjusted close is not a price anyone
+#: saw); the table names the delivery month. Not in the store, so read elsewhere: single
+#: stocks (NVDA), the cash S&P 500 and Nasdaq levels, the 10-year yield and the spot
+#: dollar index (DX is the ICE future, which trades at a discount or premium to it).
+PRICE_SYMBOLS = (
+    ("SPY", "S&P 500 ETF", "raw"), ("QQQ", "Nasdaq 100 ETF", "raw"),
+    ("ES", "S&P 500 future", "unadj"), ("NQ", "Nasdaq 100 future", "unadj"),
+    ("VIX", "VIX index", "raw"), ("MOVE", "MOVE bond volatility index", "raw"),
+    ("ZN", "10-year Treasury note future (price, not yield)", "unadj"),
+    ("TLT", "Long Treasury ETF", "raw"), ("HYG", "High-yield credit ETF", "raw"),
+    ("DX", "US dollar index future (not the spot index)", "unadj"),
+    ("CL", "WTI crude future", "unadj"), ("GC", "Gold future", "unadj"),
+    ("BTC", "CME bitcoin future (not spot)", "unadj"), ("IBIT", "Bitcoin ETF", "raw"),
+)
+
+
+def prices(store: Path, week: dt.date) -> str:
+    """Closes for the numbers table, from the marketdata store: the last close on or
+    before the week's Sunday, the close a week earlier, and the week's range. Read from
+    disk so the table is not a day behind (Matt, Dec 20: web search found Thursday's
+    prices for a week that ended on Friday)."""
+    head = [f"# Closes for the week ending {week} (from the marketdata store)", ""]
+    os.environ.setdefault("MARKETDATA_STORE", str(store))
+    try:
+        import marketdata as md
+        if getattr(md, "__file__", None) is None:   # a bare namespace package, not the library
+            raise ImportError("marketdata is not installed in this environment")
+    except Exception as e:  # noqa: BLE001 - no store is a note for the scorer, not a crash
+        return "\n".join(head + [f"marketdata is not importable ({e}): read every close "
+                                  "from the TradingView connector instead.", ""])
+    start = (week - dt.timedelta(days=21)).isoformat()
+    rows, missing = [], []
+    for sym, what, tier in PRICE_SYMBOLS:
+        try:
+            df = md.get_bars(sym, tier, start=start, end=week.isoformat())
+            df = df[df["Close"].notna()]
+            wk = df[df.index.date > week - dt.timedelta(days=7)]
+            before = df[df.index.date <= week - dt.timedelta(days=7)]
+            if wk.empty:
+                missing.append(f"{sym}: no bar inside the week (newest {df.index[-1].date() if len(df) else 'none'})")
+                continue
+            last, day = wk.iloc[-1], wk.index[-1].date()
+            prev_day = df["Close"].iloc[-2] if len(df) > 1 else None
+            prev_wk = before["Close"].iloc[-1] if len(before) else None
+            pct = lambda a, b: f"{100 * (a / b - 1):+.1f}%" if b else "-"   # noqa: E731
+            month = last.get("Delivery Month")
+            rolled = (month == month and len(before)
+                      and before.iloc[-1].get("Delivery Month") != month)
+            lo, hi = wk["Close"].idxmin(), wk["Close"].idxmax()
+            rows.append(f"| {sym} | {what}{f' ({int(month)})' if month == month and month else ''} | "
+                        f"{day:%a %b %d} | {last['Close']:,.2f} | {pct(last['Close'], prev_day)} | "
+                        f"{'rolled' if rolled else pct(last['Close'], prev_wk)} | {wk['Close'].min():,.2f} ({lo:%b %d}) | "
+                        f"{wk['Close'].max():,.2f} ({hi:%b %d}) |")
+        except Exception as e:  # noqa: BLE001
+            missing.append(f"{sym}: {type(e).__name__}: {str(e)[:120]}")
+    out = head + ["| Symbol | What | Last close | Close | Day | Week | Low close | High close |",
+                  "|---|---|---|---|---|---|---|---|", *rows, ""]
+    if missing:
+        out += ["Not read:", *[f"- {m}" for m in missing], ""]
+    out += ["Week = change from the last close of the week before. 'rolled' means the front "
+            "future changed delivery month since then, so the two closes are different "
+            "contracts: take the week's change from the ETF row or the cash index.",
+            "A last close earlier than Friday means the store has not caught up (the Windows "
+            "producer delivers futures after 20:55 ET and equities after 17:30 ET): say so, "
+            "do not print it as the week's close.",
+            "Not in the store (read from the TradingView connector, daily bars, and date each "
+            "one): NVDA and any other single stock, the cash S&P 500 and Nasdaq Composite, the "
+            "10-year yield and 2s10s, the spot dollar index (TVC:DXY), spot bitcoin.", ""]
+    return "\n".join(out)
+
+
 # --- surveys, retail, last week ---------------------------------------------------------
 
 def surveys(store: Path) -> str:
@@ -544,6 +617,7 @@ def main(argv=None) -> int:
         (out / r["file"]).write_text(voice_markdown(r), encoding="utf-8")
 
     (out / "surveys.md").write_text(surveys(Path(args.store).expanduser()), encoding="utf-8")
+    (out / "prices.md").write_text(prices(Path(args.store).expanduser(), midweek or week), encoding="utf-8")
     retail, retail_status = (retail_summary(args.vps, midweek, live=True) if midweek
                              else retail_summary(args.vps, week))
     if retail is not None:
@@ -577,7 +651,8 @@ def main(argv=None) -> int:
     else:
         idx = [f"# Consensus inputs for week ending {week} ({start:%b %d}–{end:%b %d})", "",
                f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
-               "Surveys: surveys.md", ""]
+               "Surveys: surveys.md",
+               "Closes for the numbers table: prices.md", ""]
         for c in captures:
             idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
     if hosts:

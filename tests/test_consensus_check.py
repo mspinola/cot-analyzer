@@ -487,3 +487,14 @@ def test_survey_numbers_belong_on_the_surveys_page_not_in_the_tiles(tmp_path):
          "link": {"label": "Surveys", "url": "http://insecure.example"}}]})
     errors, warnings = check.check(p, VOICES)
     assert any("https url" in e for e in errors) and not any("ONE tile" in w for w in warnings)
+
+
+def test_prices_table_never_stops_the_gather(tmp_path, monkeypatch):
+    """The closes for the numbers table come from the marketdata store. A machine without
+    the store (CI, a fresh checkout) gets a note telling the scorer where to read them
+    instead, not a crash and not an empty table that looks like a week with no prices."""
+    monkeypatch.setenv("MARKETDATA_STORE", str(tmp_path))
+    out = gather.prices(tmp_path, dt.date(2026, 12, 20))
+    assert out.startswith("# Closes for the week ending 2026-12-20")
+    assert "TradingView" in out
+    assert "| SPY |" not in out          # nothing to print from an empty store

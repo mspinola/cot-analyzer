@@ -64,7 +64,7 @@ the early-week headlines are gone from Sunday's fetch.
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
 of every voice with what was fetched and what is left to do), `voices/<slug>.md` (each
 voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid
-files), `surveys.md` (AAII, NAAIM), `retail_social.json` (the VPS collector's pre-scored
+files), `surveys.md` (AAII, NAAIM), `prices.md` (the week's closes from the marketdata store), `retail_social.json` (the VPS collector's pre-scored
 Reddit and StockTwits rows) and `manifest.json`. It needs `CONSENSUS_VPS` (the ssh target)
 for the retail summary (`root@bluemagicai.com`, Matt's normal ssh login). A feed that
 fails is a coverage note, not a reason to stop. YouTube feeds hold only the newest 15
@@ -121,6 +121,24 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   guest, under the guest's name, not for the show. INDEX.md says how many host uploads
   were checked and which hosts failed or were cut short. Still do the one web search
   each as a backstop, and skip clip channels that re-post old interviews.
+- **The Idea Farm digest** (Matt, Dec 20): Meb Faber's weekly email of Wall Street and
+  asset-manager research, sent Sunday morning from mebane@theideafarm.com. Read it with
+  the Gmail connector (search `from:theideafarm.com newer_than:8d`, then get the thread
+  as plain text; read only, never label, archive or reply). It is a digest of other
+  houses' research, not one voice, so it is **never a stance row**: it feeds a
+  "Wall Street research" tile beside the headline and one Details table (section 5).
+  **Read the papers, not the blurbs** (Matt, Dec 20: quality of the read comes first,
+  run time is not a constraint; a tile built on the email's one-line summaries is not
+  worth keeping). Open every Research and Bonus Content piece that carries a market
+  view and read it: short notes in full; for a long outlook, the executive summary, the
+  forecast tables (index target and EPS, 10-year, fed funds, dollar, oil, gold), the
+  allocation section and the risks. Note per house what it says on each scored asset,
+  with its numbers, its horizon (this week, next year, evergreen) and whether it was
+  written before or after the week's main move. Skip the sponsor block, podcasts
+  recorded before the week and pieces that are not about markets (name the skipped
+  ones in the table's note). A paper that will not load is listed as not read, never
+  filled in from the blurb. No email this week (or Gmail not connected): say so in the
+  coverage note and leave the tile out.
 - **Search to-dos**: one web search each (Barron's weekly summary via intellicurious.com;
   Reuters Wall St Week Ahead).
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
@@ -230,6 +248,15 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   strategist S&P target against the index, from a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
   is coloured. The `note` under the tiles says what the gap between them means. These are
   never stance rows.
+  - **Wall Street research (The Idea Farm digest)** gets a tile each week it arrives:
+    name "Wall Street research (The Idea Farm digest, <Mon D>)", `read` the overall lean
+    in a few words (start with Bullish, Bearish or Neutral), `note` what the houses argue
+    per asset with their numbers, whether the pieces are about the week or the year
+    ahead and whether they predate the week's move, and a `link` to the public post
+    (`https://news.theideafarm.com/p/<mm-dd>`, given at the foot of the email). Add one
+    Details table: House, Piece, What it argues, Calls and numbers, Horizon. Use the same
+    read in "Newsletters vs Wall Street" so that table is not only target numbers.
+    Paraphrase; no charts and no long quotes.
   - **Occasional surveys** get a tile of their own in the week they are published (Matt,
     Dec 17). The one to expect is Brent Donnelly's am/FX reader survey (Spectra Markets,
     run on X and in his newsletter, a few hundred macro traders): the gatherer lists new
@@ -255,7 +282,18 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   is new information and which just agrees with the herd.
 - `source_links`: `{source: url}` for every scored source, copied from each voice's `url`
   in the source list; the page links the "Every score, by source" table with it.
-- `numbers` (same-day closes where possible, each with its date), `catalysts` (dated
+- `numbers`: **closes come from a price feed, never from a web search** (Matt, Dec 20:
+  the first Sunday file printed Thursday's Nvidia price for a week that ended Friday).
+  Start from `prices.md` in the gather folder (the marketdata store on disk: VIX, WTI,
+  gold, the index futures and ETFs, with the week's change and its low and high close).
+  For what the store does not hold (NVDA and other single stocks, the cash S&P 500 and
+  Nasdaq Composite, the 10-year yield, the spot dollar index, spot bitcoin) read daily
+  bars from the TradingView connector (`get-ohlcv`, e.g. `NASDAQ:NVDA`, `TVC:DXY`).
+  Every row is the week's last close, with its date; a futures row says "front future".
+  A level quoted by a voice or a write-up is a cross-check, not the source. If neither
+  feed has a row, leave it out and say so in the coverage note rather than print an
+  intraday or day-old figure.
+- `catalysts` (dated
   events AFTER the week's end only), `details` (voices table, Fast Money
   final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
   retail summary's tables, and "What moved since last week": sources and camp averages
