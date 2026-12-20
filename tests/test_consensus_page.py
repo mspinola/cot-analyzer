@@ -348,3 +348,22 @@ def test_a_beside_tile_can_link_out():
         {"name": "Investor surveys", "read": "Neutral", "note": "About average.",
          "link": {"label": "Surveys monitor", "url": "https://surveys.bluemagicai.com/"}}]}))
     assert '<p class="more"><a href="https://surveys.bluemagicai.com/">Surveys monitor &rarr;</a></p>' in out
+
+
+def test_herd_conviction_is_filled_from_the_scores_by_the_agreement_cutoffs():
+    def rows(asset, *vals):
+        return [{"source": f"{asset}{i}", "group": "Newsletters", "asset": asset, "stance": v}
+                for i, v in enumerate(vals)]
+    stances = (rows("Gold", 1, 1, 2, 1, -1) + rows("US equities", -1, -1, -1, 0, 1, 1)
+               + rows("AI / semis", -1, -2, -1, 0, 1, 0, -1) + rows("Oil", 1, 1))
+    table = {"columns": ["Position", "Size", "Conviction", "Why"],
+             "rows": [["🟢 Long gold", "Small", "Low", "w"], ["🔴 US equities", "Under", "High", "w"],
+                      ["🔴 Underweight AI / semis", "Under", "x", "w"], ["🟢 Long oil", "Small", "High", "w"],
+                      ["🟡 Cash", "Big", "High", "w"]]}
+    filled, n = cp.herd_conviction(table, stances)
+    assert [r[2] for r in filled["rows"]] == ["High", "Low", "Medium", "Thin", "High"] and n == 4
+    assert table["rows"][0][2] == "Low"                       # the week's file is not changed
+    doc = {"week": "2026-12-20", "bottom_line": "b", "stances": stances,
+           "herd_trader": {"summary": "s", "table": table}}
+    out = cp.render(doc, ["2026-12-20"])
+    assert "Conviction is the herd" in out and "70% or more" in out

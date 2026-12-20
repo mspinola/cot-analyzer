@@ -90,7 +90,11 @@ flowchart LR
   Wednesday). They stay in `~/.cache`; the page carries only the scored read.
   YouTube voices get the same treatment from captions: the gatherer reads the captions of
   each voice's newest long videos (`youtube-transcript-api`, the `consensus` extra in
-  `pyproject.toml`), one request at a time, and stops for the run if YouTube refuses.
+  `pyproject.toml`), paced (45 requests a run, four seconds apart, each video once) because YouTube blocks
+  an address that asks faster, and stops for the run if YouTube refuses. Podcasts with no
+  transcript at all (CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise;
+  `audio` in the source list) are transcribed on the Mac from their audio with
+  `mlx-whisper`, once per episode, cached in `~/.cache/consensus-weekly/audio`.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
@@ -184,7 +188,7 @@ pinned bar under the title links to each of those sections and to the year page.
 | `bottom_line` | text | first card |
 | `beside` | `{intro, tiles: [{name, read, note, link?}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (one investor-surveys tile for AAII and NAAIM, in words with a `link` to surveys.bluemagicai.com where the numbers live; Wall Street targets; the week's Idea Farm digest of Wall Street research, when it arrived; and any one-off survey published that week, such as the Spectra Markets reader survey). Shown after camp by camp, beside the headline score and never in it |
 | `drivers` | `{intro, table}` | "What's driving the story" |
-| `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
+| `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader". The Conviction column is filled on the page from the stance rows of the asset the Position cell names (70% on one side High, 55% Medium, else Low; under five sources Thin) |
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2. Optional `basis: "headlines"` on a row scored from headlines or titles alone: it counts the same and is drawn hollow with a "headlines" tag | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |

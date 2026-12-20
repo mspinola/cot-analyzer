@@ -260,27 +260,92 @@ def test_a_failed_transcript_keeps_the_episode_and_notes_the_error(tmp_path, mon
     assert gather.save_transcripts(r, tmp_path) == 0
 
 
+AUDIO_FEED = b"""<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title>Fed Fears</title><link>https://cnbc/1</link><pubDate>Thu, 17 Dec 2026 20:00:00 +0000</pubDate>
+<enclosure url="https://cdn/ep1.mp3?aid=rss" type="audio/mpeg" length="1"/></item>
+<item><title>AI Sell-Off</title><link>https://cnbc/2</link><pubDate>Wed, 16 Dec 2026 20:00:00 +0000</pubDate>
+<enclosure url="https://cdn/ep2.mp3" type="audio/mpeg" length="1"/></item>
+<item><title>Bank Selloff</title><link>https://cnbc/3</link><pubDate>Tue, 15 Dec 2026 20:00:00 +0000</pubDate>
+<enclosure url="https://cdn/ep3.mp3" type="audio/mpeg" length="1"/></item>
+</channel></rss>"""
+
+
+def test_audio_feeds_are_transcribed_once_and_cached(tmp_path, monkeypatch):
+    fetched, heard = [], []
+    monkeypatch.setattr(gather, "fetch",
+                        lambda url, timeout=20: fetched.append(url) or (AUDIO_FEED if "feed" in url else b"mp3"))
+    monkeypatch.setattr(gather, "transcribe",
+                        lambda path: heard.append(path.read_bytes()) or "  The panel   is bearish. ")
+    start, end = gather.window(dt.date(2026, 12, 20))
+    v = {"name": "CNBC Halftime Report", "group": "TV and podcasts",
+         "audio": ["https://x/feed"], "audio_max": 2}
+
+    def run():
+        r = gather.gather_voice(v, start, end, tmp_path, {})
+        return r, gather.add_audio([r], tmp_path / "audio")
+    r, tally = run()
+    assert [i.get("transcript") for i in r["items"]] == ["The panel is bearish."] * 2 + [None]
+    assert tally["read"] == 2 and tally["cached"] == 0 and len(heard) == 2
+    assert not list((tmp_path / "audio").glob("*.audio"))          # audio is not kept
+    r, tally = run()
+    assert tally["read"] == 0 and tally["cached"] == 2 and len(heard) == 2
+    assert fetched.count("https://cdn/ep1.mp3?aid=rss") == 1
+
+
+def test_missing_whisper_stops_audio_with_a_note(tmp_path, monkeypatch):
+    monkeypatch.setattr(gather, "fetch", lambda url, timeout=20: AUDIO_FEED if "feed" in url else b"mp3")
+
+    def no_whisper(path):
+        raise ImportError("mlx_whisper")
+    monkeypatch.setattr(gather, "transcribe", no_whisper)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "H", "group": "TV and podcasts", "audio": ["https://x/feed"]},
+                            start, end, tmp_path, {})
+    tally = gather.add_audio([r], tmp_path / "audio")
+    assert "not installed" in tally["stopped"] and tally["read"] == 0
+    assert r["status"] == "fetched" and len(r["items"]) == 3      # descriptions still there
+
+
 def _yt_voice(name, n, **extra):
     items = [{"title": f"v{k}", "link": f"https://www.youtube.com/watch?v={k:011d}", "text": "",
               "date": dt.datetime(2026, 12, 19 - k, tzinfo=dt.timezone.utc)} for k in range(n)]
     return {"name": name, "items": items, "errors": [], **extra}
 
 
-def test_captions_are_read_for_the_newest_videos_and_saved_like_transcripts(tmp_path, monkeypatch):
+def test_captions_go_round_the_voices_under_a_ceiling_and_are_cached(tmp_path, monkeypatch):
     asked = []
     monkeypatch.setattr(gather, "captions",
-                        lambda vid: asked.append(vid) or (None if vid.endswith("1") else "Stocks: sell the bounce."))
-    busy, pod = _yt_voice("Meet Kevin", 9), _yt_voice("Bloomberg", 3, captions=False)
-    busy["items"][2]["link"] = "https://www.youtube.com/shorts/abcdefghijk"
-    tally = gather.add_captions([busy, pod], per_voice=4, pause=0)
-    assert asked == [f"{k:011d}" for k in (0, 1, 3, 4)]        # newest four, the Short skipped
-    assert tally == {"read": 3, "none": 1, "failed": 0, "stopped": None}
+                        lambda vid: asked.append(vid) or (None if vid == "K1".rjust(11, "x") else "Sell the bounce."))
+    monkeypatch.setattr(gather.time, "sleep", lambda s: None)
+    cache = tmp_path / "captions"
+
+    def voice(tag, n, **extra):
+        v = _yt_voice(tag, n, **extra)
+        for k, i in enumerate(v["items"]):
+            i["link"] = "https://www.youtube.com/watch?v=" + f"{tag}{k}".rjust(11, "x")
+        return v
+
+    def voices():
+        a, b, pod = voice("K", 5), voice("R", 2), voice("B", 3, captions=False)
+        a["items"][2]["link"] = "https://www.youtube.com/shorts/abcdefghijk"
+        return a, b, pod
+
+    def ids(*names):
+        return [n.rjust(11, "x") for n in names]
+    a, b, pod = voices()
+    tally = gather.add_captions([a, b, pod], cache, per_voice=3, per_run=4)
+    # one each first, then the second ones; the Short is skipped; the ceiling leaves K3 unread
+    assert asked == ids("K0", "R0", "K1", "R1")
+    assert tally["read"] == 3 and tally["none"] == 1 and tally["skipped"] == 1 and not tally["stopped"]
     (tmp_path / "voices").mkdir()
-    assert gather.save_transcripts(busy, tmp_path) == 3
-    assert "sell the bounce" in Path(busy["items"][0]["transcript_file"]).read_text()
+    assert gather.save_transcripts(a, tmp_path) == 1
+    assert "Sell the bounce" in Path(a["items"][0]["transcript_file"]).read_text()
+    a, b, pod = voices()                                    # a second run asks only for the new one
+    tally = gather.add_captions([a, b, pod], cache, per_voice=3, per_run=4)
+    assert asked[4:] == ids("K3") and tally["cached"] == 3 and tally["read"] == 1 and tally["none"] == 1
 
 
-def test_a_youtube_block_stops_caption_reading_for_the_whole_run(monkeypatch):
+def test_a_youtube_block_stops_caption_requests_for_the_whole_run(tmp_path, monkeypatch):
     class IpBlocked(Exception):
         pass
 
@@ -292,17 +357,18 @@ def test_a_youtube_block_stops_caption_reading_for_the_whole_run(monkeypatch):
         calls.append(vid)
         raise (Odd() if len(calls) == 1 else IpBlocked())
     monkeypatch.setattr(gather, "captions", fake)
+    monkeypatch.setattr(gather.time, "sleep", lambda s: None)
     a, b = _yt_voice("A", 3), _yt_voice("B", 3)
-    tally = gather.add_captions([a, b], pause=0)
+    tally = gather.add_captions([a, b], tmp_path / "c")
     assert len(calls) == 2 and tally["failed"] == 1 and "IpBlocked" in tally["stopped"]
-    assert a["errors"] == ["captions of 'v0': Odd"] and b["errors"] == []
+    assert tally["skipped"] == 4 and a["errors"] == ["captions of 'v0': Odd"] and b["errors"] == []
 
 
-def test_a_missing_captions_package_is_a_note_not_a_crash(monkeypatch):
+def test_a_missing_captions_package_is_a_note_not_a_crash(tmp_path, monkeypatch):
     def fake(vid):
         raise ImportError("no module")
     monkeypatch.setattr(gather, "captions", fake)
-    tally = gather.add_captions([_yt_voice("A", 2)], pause=0)
+    tally = gather.add_captions([_yt_voice("A", 2)], tmp_path / "c")
     assert tally["read"] == 0 and "not installed" in tally["stopped"]
 
 

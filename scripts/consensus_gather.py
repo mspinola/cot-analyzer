@@ -40,6 +40,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import email.utils
+import hashlib
 import html
 import json
 import os
@@ -198,6 +199,9 @@ def parse_feed(data: bytes) -> list[dict]:
                        if t.get("url")}
             if scripts:
                 items[-1]["transcripts"] = scripts
+            sound = e.find("enclosure")
+            if sound is not None and sound.get("url") and "audio" in (sound.get("type") or "audio"):
+                items[-1]["audio"] = sound.get("url")
     items = [i for i in items if i["date"] is not None]
     return sorted(items, key=lambda i: i["date"], reverse=True)
 
@@ -232,8 +236,13 @@ def fetch_transcript(item: dict) -> str | None:
 
 
 VIDEO_RE = re.compile(r"youtube\.com/watch\?v=([\w-]{11})")
-CAPTIONS_PER_VOICE = 6     # newest long-form videos per voice that get their captions read
-CAPTIONS_PAUSE = 0.5       # seconds between caption requests, to stay polite to YouTube
+# YouTube blocks an address that asks for captions too fast or too often (the Mac was
+# refused for hours after ~45 requests in a few minutes on Dec 20, 2026). So: few videos
+# per voice, a ceiling per run, a pause between requests, and a cache so that the
+# Wednesday and Sunday runs never ask for the same video twice.
+CAPTIONS_PER_VOICE = 3     # newest long-form videos per voice that get their captions read
+CAPTIONS_PER_RUN = 45      # requests to YouTube in one run, all voices together
+CAPTIONS_PAUSE = 4.0       # seconds between requests
 
 
 def captions(video_id: str) -> str | None:
@@ -252,40 +261,119 @@ def captions(video_id: str) -> str | None:
     return textwrap.fill(words, 100) or None
 
 
-def add_captions(results: list[dict], per_voice: int = CAPTIONS_PER_VOICE,
-                 pause: float = CAPTIONS_PAUSE) -> dict:
+def add_captions(results: list[dict], cache: Path, per_voice: int = CAPTIONS_PER_VOICE,
+                 per_run: int = CAPTIONS_PER_RUN, pause: float = CAPTIONS_PAUSE) -> dict:
     """Read the captions of each voice's newest long-form YouTube items (its own uploads
-    and its guest spots), one request at a time. Shorts are skipped, and so are voices
-    that already have podcast transcripts. Stops for the whole run the first time YouTube
-    refuses this machine, so a block is not made worse. Returns the counts for the
-    manifest."""
-    tally = {"read": 0, "none": 0, "failed": 0, "stopped": None}
-    for r in results:
-        if not r.get("captions", True):
-            continue
-        todo = [i for i in r["items"] if VIDEO_RE.search(i["link"]) and not i.get("transcript")]
-        for i in todo[:per_voice]:
-            if tally["stopped"]:
-                return tally
+    and its guest spots). Shorts are skipped, and so are voices that already have podcast
+    transcripts. Every voice gets its newest video before any voice gets a second one, so
+    the per-run ceiling thins the read evenly. Captions are kept in `cache` by video id.
+    Stops asking YouTube for the whole run the first time it refuses this machine (cached
+    captions are still used). Returns the counts for the manifest."""
+    tally = {"read": 0, "cached": 0, "none": 0, "failed": 0, "skipped": 0, "stopped": None}
+    asked = 0
+    queues = [(r, [i for i in r["items"] if VIDEO_RE.search(i["link"])
+                   and not i.get("transcript")][:per_voice])
+              for r in results if r.get("captions", True)]
+    for turn in range(per_voice):
+        for r, todo in queues:
+            if turn >= len(todo):
+                continue
+            i = todo[turn]
+            vid = VIDEO_RE.search(i["link"]).group(1)
+            kept = cache / f"{vid}.txt"
+            if kept.is_file():
+                text = kept.read_text(encoding="utf-8")
+                if text.strip():
+                    i["transcript"] = text
+                    tally["cached"] += 1
+                else:
+                    tally["none"] += 1
+                continue
+            if tally["stopped"] or asked >= per_run:
+                tally["skipped"] += 1
+                continue
+            if asked:
+                time.sleep(pause)
+            asked += 1
             try:
-                text = captions(VIDEO_RE.search(i["link"]).group(1))
+                text = captions(vid)
             except ImportError:
-                tally["stopped"] = "youtube-transcript-api is not installed (pip install youtube-transcript-api)"
-                return tally
+                tally["stopped"] = ("youtube-transcript-api is not installed "
+                                    "(uv pip install youtube-transcript-api)")
+                continue
             except Exception as e:  # noqa: BLE001 - the title and description are still there
                 name = type(e).__name__
                 if name in ("IpBlocked", "RequestBlocked", "PoTokenRequired"):
                     tally["stopped"] = f"YouTube refused caption requests ({name}) at {r['name']}"
-                    return tally
-                tally["failed"] += 1
-                r["errors"].append(f"captions of {i['title']!r}: {name}")
+                else:
+                    tally["failed"] += 1
+                    r["errors"].append(f"captions of {i['title']!r}: {name}")
                 continue
+            cache.mkdir(parents=True, exist_ok=True)
+            kept.write_text(text or "", encoding="utf-8")   # empty = the video has none
             if text:
                 i["transcript"] = text
                 tally["read"] += 1
             else:
                 tally["none"] += 1
-            time.sleep(pause)
+    return tally
+
+
+AUDIO_PER_FEED = 5         # newest episodes per `audio` feed that get transcribed
+WHISPER_MODEL = os.environ.get("CONSENSUS_WHISPER_MODEL", "mlx-community/whisper-large-v3-turbo")
+
+
+def transcribe(path: Path) -> str:
+    """Speech to text for one audio file, on this machine (mlx-whisper, Apple silicon;
+    needs ffmpeg). Raises ImportError when the optional package is missing."""
+    import mlx_whisper
+    return mlx_whisper.transcribe(str(path), path_or_hf_repo=WHISPER_MODEL)["text"]
+
+
+def audio_transcript(url: str, cache: Path) -> str:
+    """The transcript of one podcast episode's audio. Kept in `cache` by the audio URL, so
+    an episode is downloaded and transcribed once however many runs see it."""
+    key = hashlib.sha1(url.split("?")[0].encode()).hexdigest()[:16]
+    done = cache / f"{key}.txt"
+    if done.is_file():
+        return done.read_text(encoding="utf-8")
+    cache.mkdir(parents=True, exist_ok=True)
+    sound = cache / f"{key}.audio"
+    try:
+        sound.write_bytes(fetch(url, timeout=180))
+        words = re.sub(r"\s+", " ", transcribe(sound)).strip()
+    finally:
+        sound.unlink(missing_ok=True)
+    if len(words) > TRANSCRIPT_CAP:
+        words = words[:TRANSCRIPT_CAP].rsplit(" ", 1)[0] + " …[cut]"
+    text = textwrap.fill(words, 100)
+    done.write_text(text, encoding="utf-8")
+    return text
+
+
+def add_audio(results: list[dict], cache: Path) -> dict:
+    """Transcribe the episodes that `gather_voice` marked (`listen`), one at a time: the
+    model uses the whole GPU. Stops for the run when the package or ffmpeg is missing."""
+    tally = {"read": 0, "cached": 0, "failed": 0, "seconds": 0, "stopped": None}
+    began = time.monotonic()
+    for r in results:
+        for i in r["items"]:
+            if not i.pop("listen", False) or i.get("transcript") or tally["stopped"]:
+                continue
+            key = hashlib.sha1(i["audio"].split("?")[0].encode()).hexdigest()[:16]
+            was_cached = (cache / f"{key}.txt").is_file()
+            try:
+                i["transcript"] = audio_transcript(i["audio"], cache) or None
+            except ImportError:
+                tally["stopped"] = "mlx-whisper is not installed (pip install mlx-whisper; brew install ffmpeg)"
+            except FileNotFoundError as e:   # ffmpeg missing
+                tally["stopped"] = f"audio could not be decoded ({e}); is ffmpeg installed?"
+            except Exception as e:  # noqa: BLE001 - the description is still there
+                tally["failed"] += 1
+                r["errors"].append(f"audio of {i['title']!r}: {type(e).__name__}: {e}")
+            else:
+                tally["cached" if was_cached else "read"] += 1
+    tally["seconds"] = round(time.monotonic() - began)
     return tally
 
 
@@ -408,6 +496,20 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
                 i["transcript"] = fetch_transcript(i)
             except Exception as e:  # noqa: BLE001 - the description is still there
                 out["errors"].append(f"transcript of {i['title']!r}: {type(e).__name__}: {e}")
+        out["items"] += got
+    for url in v.get("audio", []):
+        # a podcast with no transcript of its own: read like a feed, and the newest
+        # episodes are marked to be transcribed from their audio (add_audio)
+        try:
+            got = in_window(parse_feed(fetch(url)), start, end)
+        except Exception as e:  # noqa: BLE001
+            out["errors"].append(f"{url}: {type(e).__name__}: {e}")
+            continue
+        seen = {i["link"] for i in out["items"]}
+        got = [i for i in got if i["link"] not in seen]
+        for n, i in enumerate(got):
+            i["feed"] = url
+            i["listen"] = n < v.get("audio_max", AUDIO_PER_FEED) and bool(i.get("audio"))
         out["items"] += got
     if v.get("guest") and uploads:
         out["items"] += guest_spots(v["guest"], uploads, {i["link"] for i in out["items"]})
@@ -631,6 +733,8 @@ def main(argv=None) -> int:
     ap.add_argument("--paid-dir", default=os.environ.get("CONSENSUS_PAID_DIR", "~/Downloads/trading-stuff"))
     ap.add_argument("--store", default=os.environ.get("MARKETDATA_STORE", "~/code/marketdata_store"))
     ap.add_argument("--only", help="comma-separated voice names (for a quick test)")
+    ap.add_argument("--no-audio", action="store_true",
+                    help="skip transcribing podcast audio (descriptions only)")
     ap.add_argument("--no-captions", action="store_true",
                     help="skip reading YouTube captions (titles and descriptions only)")
     ap.add_argument("--midweek", nargs="?", const="today", metavar="DATE",
@@ -673,10 +777,15 @@ def main(argv=None) -> int:
             lambda v: gather_voice(v, start, end, paid_dir, yt_cache, uploads), voices))
     cache_path.write_text(json.dumps(yt_cache, indent=1))
 
-    caps = ({"read": 0, "none": 0, "failed": 0, "stopped": "--no-captions"} if args.no_captions
-            else add_captions(results))
+    caps = ({"read": 0, "cached": 0, "none": 0, "failed": 0, "skipped": 0,
+             "stopped": "--no-captions"} if args.no_captions
+            else add_captions(results, root / "captions"))
+    heard = ({"read": 0, "cached": 0, "failed": 0, "seconds": 0, "stopped": "--no-audio"}
+             if args.no_audio else add_audio(results, root / "audio"))
     transcripts = 0
     for r in results:
+        for i in r["items"]:
+            i.pop("listen", None)
         transcripts += save_transcripts(r, out)
         r["file"] = f"voices/{slug(r['name'])}.md"
         (out / r["file"]).write_text(voice_markdown(r), encoding="utf-8")
@@ -699,7 +808,9 @@ def main(argv=None) -> int:
         "week": week.isoformat(), "window": [start.isoformat(), end.isoformat()],
         "midweek": midweek.isoformat() if midweek else None,
         "midweek_captures": [str(c) for c in captures],
-        "podcast_transcripts": transcripts - caps["read"],
+        "podcast_transcripts": (transcripts - caps["read"] - caps["cached"]
+                                - heard["read"] - heard["cached"]),
+        "audio_transcripts": heard,
         "youtube_captions": caps,
         "guest_hosts": {"watched": len(hosts), "uploads": len(uploads), "errors": host_errors},
         "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -721,8 +832,12 @@ def main(argv=None) -> int:
                "Closes for the numbers table: prices.md", ""]
         for c in captures:
             idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
-    idx.insert(-1, f"YouTube captions: {caps['read']} videos read, {caps['none']} had none, "
-                   f"{caps['failed']} failed" + (f"; STOPPED: {caps['stopped']}" if caps["stopped"] else ""))
+    idx.insert(-1, f"YouTube captions: {caps['read']} videos read, {caps['cached']} already "
+                   f"done, {caps['none']} had none, {caps['failed']} failed, {caps['skipped']} "
+                   "left unread (ceiling or refusal)" + (f"; STOPPED: {caps['stopped']}" if caps["stopped"] else ""))
+    idx.insert(-1, f"Podcast audio: {heard['read']} episodes transcribed in {heard['seconds']} s, "
+                   f"{heard['cached']} already done, {heard['failed']} failed"
+                   + (f"; STOPPED: {heard['stopped']}" if heard["stopped"] else ""))
     if hosts:
         idx.insert(-1, f"Guest spots: {len(uploads)} uploads from {len(hosts)} host shows "
                        f"matched against guest names ({len(host_errors)} hosts failed or cut short)")

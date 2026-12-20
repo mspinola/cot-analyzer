@@ -280,6 +280,50 @@ def _card(title, body, sub=None, cls="", sid=None):
     return f'<section{anchor} class="card {cls}"><h2>{_e(title)}</h2>{sub}{body}</section>'
 
 
+CONVICTION_NOTE = ("Conviction is the herd's, not ours: how one-sided the voices are on that "
+                   "asset. High means 70% or more lean the same way, Medium 55% to 70%, Low "
+                   "below that; Thin means fewer than five voices covered it.")
+
+
+def conviction(stances, asset):
+    """High / Medium / Low / Thin for one asset, by the same cut-offs as the Agreement
+    table: the share of its sources on the largest side (bullish, neutral or bearish).
+    None when no source scored the asset."""
+    sides = [0, 0, 0]
+    for r in stances or []:
+        if r.get("asset") == asset:
+            sides[0 if r["stance"] > 0 else 1 if r["stance"] == 0 else 2] += 1
+    n = sum(sides)
+    if not n:
+        return None
+    if n < 5:
+        return "Thin"
+    share = max(sides) / n
+    return "High" if share >= 0.70 else "Medium" if share >= 0.55 else "Low"
+
+
+def herd_conviction(table, stances):
+    """The herd trader table with its Conviction column filled from the scores. A row is
+    matched to the scored asset its Position cell names (the longest name it contains);
+    a row that names none keeps what was written. Returns (table, how many were filled)."""
+    cols = list(table.get("columns") or [])
+    if "Conviction" not in cols or "Position" not in cols:
+        return table, 0
+    ci, pi = cols.index("Conviction"), cols.index("Position")
+    assets = sorted({r["asset"] for r in stances or []}, key=len, reverse=True)
+    rows, filled = [], 0
+    for row in table.get("rows") or []:
+        row = list(row)
+        where = str(row[pi]).lower()
+        asset = next((a for a in assets if a.lower() in where), None)
+        level = conviction(stances, asset) if asset else None
+        if level and ci < len(row):
+            row[ci] = level
+            filled += 1
+        rows.append(row)
+    return dict(table, rows=rows), filled
+
+
 def _agreement_table(stances, sb=None, note=None):
     """How much the herd agrees, one row per scored asset: the majority and its share,
     the bull / neutral / bear counts, then one cell per camp.
@@ -623,7 +667,9 @@ def render(doc, all_weeks=(), midweek=None):
 
     if doc.get("herd_trader"):
         h = doc["herd_trader"]
-        body = (_table(h["table"], tone_cols=(0,)) + _bullets(h.get("bullets"))
+        table, filled = herd_conviction(h["table"], doc.get("stances"))
+        body = (_table(table, tone_cols=(0,)) + _bullets(h.get("bullets"))
+                + (f'<p class="note">{_e(CONVICTION_NOTE)}</p>' if filled else "")
                 + (f'<p class="note">{_e(h["note"])}</p>' if h.get("note") else "")
                 + ('<p class="note">Exact shares and voice counts for each asset are in '
                    '<a href="#agreement">Agreement</a>.</p>' if "agreement" in blocks else ""))

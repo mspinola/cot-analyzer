@@ -144,14 +144,27 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
   from scripts; headlines and secondary write-ups are fine.
 - **YouTube captions.** The gatherer reads the captions of each YouTube voice's newest
-  long videos (up to six, its guest interviews included) and saves them beside the voice
-  file like podcast transcripts ("TRANSCRIPT (read it)"). Read those before scoring: a
-  row scored from a transcript does not carry `"basis": "headlines"`. Captions are
-  auto-generated, so names and tickers are often misspelled and there are no speaker
-  labels; in a guest interview, score what the guest says, not the host. INDEX.md gives
-  the counts. If it says STOPPED (the package is missing, or YouTube refused), run
-  `$PY -m pip install youtube-transcript-api` once for the first case, say so in the
-  coverage note either way, and fall back to titles and descriptions.
+  long videos (up to three, its guest interviews included) and saves them beside the
+  voice file like podcast transcripts ("TRANSCRIPT (read it)"). Read those before
+  scoring: a row scored from a transcript does not carry `"basis": "headlines"`. Captions
+  are auto-generated, so names and tickers are often misspelled and there are no speaker
+  labels; in a guest interview, score what the guest says, not the host. YouTube refuses
+  a machine that asks too fast or too often, so the gatherer paces itself (45 requests a
+  run, four seconds apart, each video asked for once ever) and stops asking at the first
+  refusal. INDEX.md gives the counts; "left unread" videos fall back to title and
+  description, and a STOPPED line goes in the coverage note. Never work around a refusal
+  by fetching captions another way in the same run: it lengthens the block.
+- **Podcast audio.** CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise
+  publish no transcripts, so the gatherer transcribes their newest episodes on this Mac
+  (mlx-whisper; about a minute per quarter hour of audio, so a full week adds up to 50
+  minutes to the gather; episodes done on Wednesday are not redone). The files sit beside
+  the voice file like the others. They open with advertisements and carry no speaker
+  labels: skip the ad reads, and tell panelists apart by how the host addresses them.
+  For Halftime and Mad Money, picks named on air count like Quiver's tracked picks.
+- **Missing packages.** If INDEX.md says a package is not installed, install it once
+  into the main checkout's venv with uv (the venv has no pip):
+  `uv pip install --python "$PY" youtube-transcript-api mlx-whisper`, then rerun the
+  gather. ffmpeg comes from Homebrew.
 - **Check recording dates.** Real Vision re-uploads old shows with new dates, and guest-
   spot searches return reposts: score a view only if it was recorded this week.
 - YouTube's Videos tab lists about 30 uploads; for a channel that posts more, sample the
@@ -277,6 +290,12 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
     no charts, no long quotes and none of his trade ideas. A survey is never a stance
     row; Donnelly's own view, from the same letters, is scored like any newsletter.
 - `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
+  The **Conviction** column is the herd's, and it is computed: from the asset's stance
+  rows, High when 70% or more of its sources are on one side, Medium from 55%, Low below
+  that, Thin under five sources (the Agreement table's cut-offs). Name the asset in the
+  Position cell exactly as the scores do ("Long Gold", "Underweight US equities") so the
+  page can match it; the page overwrites the cell and the checker warns when the written
+  word differs. Size is still your judgement.
 - `stances`, then `agreement_note` when one camp dominates the row count.
 - `scoreboard`: one row per **every** scored asset with `row_assets` and `camp_groups`
   filled in. `Agreement` is High at 70% or more on one side, Medium from 55%, Low under
