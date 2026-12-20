@@ -8,7 +8,7 @@ description: Build the Wednesday-night midweek check (consensus/midweek/<date>.j
 Goal: one small file, `consensus/midweek/<date>.json`, that answers "has the crowd changed
 its mind since Sunday?". It is shown as one card under the bottom line of Sunday's page
 (docs/consensus-publishing.md, "Midweek check"). It is **not** a snapshot: no stance rows,
-no scoreboard, no stories. Sunday 8 AM ET stays the scored week, and the year page never
+no scoreboard, no stories. Sunday 2 PM ET stays the scored week, and the year page never
 sees this file.
 
 Everything in `.claude/skills/consensus-weekly/SKILL.md` under "Rules that never bend"
@@ -55,8 +55,13 @@ This is a 15-minute job, not the Sunday read. In this order, and stop when time 
    open only a post that clearly states a market call.
 3. **Paid files saved since Sunday** (42 Macro, am/FX), if any are listed.
 4. **Retail social**: `retail_social.json` against Sunday's retail rows.
+5. **Mail to-dos** (`mail: <search>`; George Tkaczuk's Weekend Report): Sunday's issue
+   normally arrives before the weekly job. Only when Sunday's coverage note says an
+   older issue was scored: read the fresh one with the Gmail connector (read only),
+   count it as a voice that has spoken since Sunday, and say so if his market read
+   changed from the scored one.
 
-Skip the browser to-dos other than Fast Money, the surveys (AAII lands Thursday morning
+Skip the browser to-dos other than Fast Money and the mail to-dos above, the surveys (AAII lands Thursday morning
 and NAAIM around noon Thursday, so neither is new on a Wednesday) and anything that needs
 a long read. Count the voices you actually read: that is `read`; `of` is the list's size.
 

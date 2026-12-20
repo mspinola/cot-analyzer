@@ -57,9 +57,60 @@ know, so only the newest week is counted).
 **The repo and the site are public.** Paid sources are paraphrased in a line or two,
 never quoted at length or attached.
 
+## The daily media collector
+
+Some voices only talk: podcasts with no transcript (CNBC Halftime, Mad Money, Squawk Pod,
+Barron's Live and Streetwise) and YouTube channels. `scripts/consensus_media.py collect`
+turns them into text a little at a time on the always-on Windows producer, into the
+marketdata store, so the Sunday and Wednesday jobs on the Mac only read.
+
+```mermaid
+flowchart LR
+  subgraph W[Windows producer, 02:30 and 19:30 daily]
+    A[audio feeds<br/>up to 6 new episodes a pass] -->|faster-whisper| T1[audio/KEY.txt]
+    Y[YouTube channels and guest hosts<br/>up to 20 videos a pass, 8 s apart] -->|captions| T2[captions/VIDEO.txt]
+  end
+  T1 --> S[(store/social/consensus_media)]
+  T2 --> S
+  S -->|sync-store.cmd| M[Mac replica]
+  M --> G[consensus_gather.py<br/>reads the store first]
+  G -->|only what is missing| F[Mac fallback<br/>mlx-whisper, paced captions]
+```
+
+| Path in `$MARKETDATA_STORE` | What | Synced |
+|---|---|---|
+| `social/consensus_media/audio/<key>.txt` | one episode's transcript; key is a hash of the audio URL | yes |
+| `social/consensus_media/captions/<video id>.txt` | one video's captions; an empty file means it has none | yes |
+| `social/consensus_media/index.tsv` | one line per file: when, kind, key, voice, date, title, link | yes |
+| `social/consensus_media/_state/` | the collector's notes (YouTube channel ids) | yes |
+| `_raw/consensus_media/consensus_media.log` | the task log | no |
+
+Why daily and why there: a week of the five audio feeds is about 13 hours of audio, which
+is 50 minutes even on the Mac's GPU; YouTube refuses an address that asks for dozens of
+captions at once (the Mac was blocked on Dec 20, 2026, after about 45 requests in a few
+minutes) and a busy channel's feed only holds its newest 15 uploads. A few requests a
+day avoids both. A refusal or a missing package is logged and the pass still exits 0; the
+next pass tries again. The transcripts are working files for the scorer and are never
+published or committed.
+
+Setup on the Windows producer (same pattern as `docs/retail-social.md`):
+
+1. In the producer's Python: `pip install faster-whisper youtube-transcript-api`
+   (faster-whisper brings its own audio decoder; no ffmpeg needed).
+2. Copy `server-side/windows/consensus-media.cmd` and `register-consensus-media.cmd` into
+   the scheduler folder beside `sync-store.cmd` and fill the `REPLACE_WITH` markers.
+3. Time one episode before trusting the schedule:
+   `consensus-media.cmd --no-captions --max-audio 1`, then read the log line. The first
+   run downloads the model (about 1.6 GB). If an episode takes much more than its own
+   length, set `CONSENSUS_FASTER_WHISPER_MODEL=small.en` in the `.cmd`.
+4. `consensus-media.cmd --no-audio --max-captions 3` to check captions from that address.
+5. Run `register-consensus-media.cmd` from an elevated prompt.
+
+`python scripts/consensus_media.py status` says what the store holds.
+
 ## The weekly job
 
-Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 8 AM ET,
+Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 2 PM ET,
 after the retail summary (7 AM ET). Weeks run Monday to Sunday and are named for the
 Sunday (weeks up to 2026-12-16 ended on a Wednesday). It has to be the Mac: the paid 42 Macro and Howell files, the
 AAII and NAAIM store, the Chrome sign-ins (audioscrape transcripts, X) and the ssh key to
@@ -69,7 +120,7 @@ gone and stops if the week has already passed.
 
 ```mermaid
 flowchart LR
-  T[Desktop scheduled task<br/>Sun 8 AM ET] --> S[.claude/skills/consensus-weekly]
+  T[Desktop scheduled task<br/>Sun 2 PM ET] --> S[.claude/skills/consensus-weekly]
   S --> G[scripts/consensus_gather.py<br/>RSS, YouTube feeds, paid files,<br/>AAII/NAAIM store, VPS retail summary]
   G --> W[~/.cache/consensus-weekly/WEEK/<br/>INDEX.md + one file per voice]
   W --> C[Claude reads, plus Chrome:<br/>Fast Money transcripts, Quiver CNBC picks,<br/>Nathan's disclosures, X]
@@ -78,7 +129,7 @@ flowchart LR
   K --> PR[PR on consensus/week-WEEK<br/>Matt merges]
 ```
 
-- `config/consensus_sources.toml`: the 46 voices, each with its camp, callout flag and how
+- `config/consensus_sources.toml`: the 47 voices, each with its camp, callout flag and how
   it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
   use these names exactly. Voices who mostly appear on other people's shows (Lyn Alden,
   Luke Gromen, Michael Howell, Gareth Soloway) also carry `guest` names: the gatherer
@@ -135,7 +186,7 @@ what to watch into the weekend. It opens a pull request like the weekly job.
 
 ```mermaid
 flowchart LR
-  S[Sunday 8 AM ET<br/>full snapshot, scored] --> P[consensus/WEEK.json]
+  S[Sunday 2 PM ET<br/>full snapshot, scored] --> P[consensus/WEEK.json]
   W[Wednesday 9 PM ET<br/>midweek check, not scored] --> M[consensus/midweek/DATE.json]
   P --> Page[Sunday's page]
   M -->|one card under the bottom line| Page
