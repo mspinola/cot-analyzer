@@ -64,7 +64,7 @@ the early-week headlines are gone from Sunday's fetch.
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
 of every voice with what was fetched and what is left to do), `voices/<slug>.md` (each
 voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid
-files), `surveys.md` (AAII, NAAIM), `retail_social.json` (the VPS collector's pre-scored
+files), `surveys.md` (AAII, NAAIM), `prices.md` (the week's closes from the marketdata store), `retail_social.json` (the VPS collector's pre-scored
 Reddit and StockTwits rows) and `manifest.json`. It needs `CONSENSUS_VPS` (the ssh target)
 for the retail summary (`root@bluemagicai.com`, Matt's normal ssh login). A feed that
 fails is a coverage note, not a reason to stop. YouTube feeds hold only the newest 15
@@ -282,7 +282,18 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   is new information and which just agrees with the herd.
 - `source_links`: `{source: url}` for every scored source, copied from each voice's `url`
   in the source list; the page links the "Every score, by source" table with it.
-- `numbers` (same-day closes where possible, each with its date), `catalysts` (dated
+- `numbers`: **closes come from a price feed, never from a web search** (Matt, Dec 20:
+  the first Sunday file printed Thursday's Nvidia price for a week that ended Friday).
+  Start from `prices.md` in the gather folder (the marketdata store on disk: VIX, WTI,
+  gold, the index futures and ETFs, with the week's change and its low and high close).
+  For what the store does not hold (NVDA and other single stocks, the cash S&P 500 and
+  Nasdaq Composite, the 10-year yield, the spot dollar index, spot bitcoin) read daily
+  bars from the TradingView connector (`get-ohlcv`, e.g. `NASDAQ:NVDA`, `TVC:DXY`).
+  Every row is the week's last close, with its date; a futures row says "front future".
+  A level quoted by a voice or a write-up is a cross-check, not the source. If neither
+  feed has a row, leave it out and say so in the coverage note rather than print an
+  intraday or day-old figure.
+- `catalysts` (dated
   events AFTER the week's end only), `details` (voices table, Fast Money
   final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
   retail summary's tables, and "What moved since last week": sources and camp averages
