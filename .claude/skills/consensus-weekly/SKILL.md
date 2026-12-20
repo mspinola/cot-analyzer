@@ -175,7 +175,7 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   publish no transcripts, so the gatherer transcribes their newest episodes on this Mac
   (mlx-whisper; about a minute per quarter hour of audio, so a full week adds up to 50
   minutes to the gather; episodes done on Wednesday are not redone). The files sit beside
-  the voice file like the others. They open with advertisements and carry no speaker
+  the voice file like the others. They spell names by ear (Cramer comes out as "Kramer"), open with advertisements and carry no speaker
   labels: skip the ad reads, and tell panelists apart by how the host addresses them.
   For Halftime and Mad Money, picks named on air count like Quiver's tracked picks.
 - **Where the transcripts come from.** The Windows producer makes both kinds daily

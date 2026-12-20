@@ -300,6 +300,27 @@ def test_audio_feeds_are_transcribed_once_and_cached(tmp_path, monkeypatch):
     assert fetched.count("https://cdn/ep1.mp3?aid=rss") == 1
 
 
+def test_episodes_sharing_a_home_page_link_are_not_dropped(tmp_path, monkeypatch):
+    """Every CNBC podcast item links to cnbc.com, so the link alone cannot mark a repeat."""
+    def feed(*titles):
+        items = "".join(
+            f"<item><title>{t}</title><link>https://www.cnbc.com</link>"
+            f"<pubDate>Thu, 17 Dec 2026 12:00:00 GMT</pubDate><description>d</description>"
+            f'<enclosure url="https://cdn/{n}{len(titles)}.mp3" type="audio/mpeg"/></item>'
+            for n, t in enumerate(titles))
+        return f"<rss><channel>{items}</channel></rss>".encode()
+    feeds = {"https://x/street": feed("Squawk on the Street 12/17", "Both feeds"),
+             "https://x/pod": feed("Squawk Pod 12/17", "Both feeds")}
+    monkeypatch.setattr(gather, "fetch", lambda url, timeout=20: feeds[url])
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "CNBC Squawk", "group": "TV and podcasts",
+                             "feeds": ["https://x/street"], "audio": ["https://x/pod"]},
+                            start, end, tmp_path, {})
+    assert sorted(i["title"] for i in r["items"]) == [
+        "Both feeds", "Squawk Pod 12/17", "Squawk on the Street 12/17"]
+    assert [i["title"] for i in r["items"] if i.get("listen")] == ["Squawk Pod 12/17"]
+
+
 def test_missing_whisper_stops_audio_with_a_note(tmp_path, monkeypatch):
     monkeypatch.setattr(gather, "fetch", lambda url, timeout=20: AUDIO_FEED if "feed" in url else b"mp3")
 

@@ -485,6 +485,12 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def episode(item: dict) -> tuple[str, str]:
+    """What makes two feed items the same episode: link and title together. The link
+    alone is not enough, because every CNBC podcast item links to the cnbc.com home page."""
+    return item.get("link", ""), item.get("title", "")
+
+
 def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
                  uploads: list[dict] | None = None) -> dict:
     """One voice's inputs for the window. `uploads` are the guest-host shows' items
@@ -519,8 +525,8 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
         except Exception as e:  # noqa: BLE001
             out["errors"].append(f"{url}: {type(e).__name__}: {e}")
             continue
-        seen = {i["link"] for i in out["items"]}
-        got = [i for i in got if i["link"] not in seen]   # shows cross-post episodes
+        seen = {episode(i) for i in out["items"]}
+        got = [i for i in got if episode(i) not in seen]   # shows cross-post episodes
         for i in got:
             i["feed"] = url
             try:
@@ -536,8 +542,8 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
         except Exception as e:  # noqa: BLE001
             out["errors"].append(f"{url}: {type(e).__name__}: {e}")
             continue
-        seen = {i["link"] for i in out["items"]}
-        got = [i for i in got if i["link"] not in seen]
+        seen = {episode(i) for i in out["items"]}
+        got = [i for i in got if episode(i) not in seen]
         for n, i in enumerate(got):
             i["feed"] = url
             i["listen"] = n < v.get("audio_max", AUDIO_PER_FEED) and bool(i.get("audio"))
