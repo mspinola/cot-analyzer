@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~47 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 8 AM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~47 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 2 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -152,10 +152,10 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   adding exposure is +1, confirmed uptrend and fully invested +2, cash or correction −1
   or −2) and **AI / semis** only when he speaks to that group's leadership. Do not
   list his stock picks. **Timing**: the letter lands Sunday late morning or early
-  afternoon, after this job runs, so the newest issue on hand is last Sunday's. Score
-  that one, and say its date in the coverage note ("George Tkaczuk: Dec 13 issue").
-  If this Sunday's is already there, use it. Nothing in nine days, or Gmail not
-  connected: he goes to "Not covered". Wednesday's midweek check reads the fresh issue.
+  afternoon, which is why this job runs at 2 PM (Matt, Dec 20). Score this Sunday's
+  issue. If it has not arrived yet, score the newest one on hand and say its date in
+  the coverage note ("George Tkaczuk: Dec 13 issue"). Nothing in nine days, or Gmail not
+  connected: he goes to "Not covered". Wednesday's midweek check reads the fresh issue when Sunday's run missed it.
 - **Search to-dos**: one web search each (Barron's weekly summary via intellicurious.com;
   Reuters Wall St Week Ahead).
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load

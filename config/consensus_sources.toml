@@ -174,7 +174,7 @@ name = "George Tkaczuk"
 url = "https://rcmfs.com/"
 group = "Newsletters"
 mail = ['from:rcmfs.com subject:"Weekend Report" newer_than:9d']
-note = "Free Weekend Report (RCM Wealth Advisors; growth-stock, IBD-style market read). Emailed Sunday late morning or early afternoon, AFTER the 8 AM run: Sunday scores the newest issue on hand (last Sunday's) and says its date; Wednesday's check reads the fresh one. The email links the PDF letter. US equities and AI / semis only; do not list his stock picks"
+note = "Free Weekend Report (RCM Wealth Advisors; growth-stock, IBD-style market read). Emailed Sunday late morning or early afternoon, which is why the weekly job runs at 2 PM. If it is late, Sunday scores the newest issue on hand and says its date, and Wednesday's check reads the fresh one. The email links the PDF letter. US equities and AI / semis only; do not list his stock picks"
 
 # --- Mainstream media (9) ----------------------------------------------------------
 # Matt has no Barron's, WSJ or Bloomberg subscription: free proxies only. Score each
