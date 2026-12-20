@@ -506,6 +506,18 @@ def test_basis_takes_only_headlines(tmp_path):
     assert len([e for e in errors if "basis" in e]) == 1
 
 
+def test_the_retail_summary_comes_from_the_store_before_the_vps(tmp_path, monkeypatch):
+    week = dt.date(2026, 12, 20)
+    weekly = tmp_path / "social" / "retail_social" / "weekly"
+    weekly.mkdir(parents=True)
+    (weekly / "2026-12-20.json").write_text('{"stances": []}', encoding="utf-8")
+    monkeypatch.setattr(gather.subprocess, "run", lambda *a, **k: pytest.fail("ssh used"))
+    data, status = gather.retail_summary("root@vps", week, tmp_path)
+    assert data == {"stances": []} and status.startswith("ok")
+    data, status = gather.retail_summary(None, dt.date(2026, 12, 27), tmp_path)
+    assert data is None and "skipped" in status
+
+
 def test_local_files_can_sit_beside_the_paid_folder(tmp_path):
     import importlib.util
     spec = importlib.util.spec_from_file_location(

@@ -18,13 +18,34 @@ keys:
 
 ## Flow
 
+Moved to the Windows producer (Dec 2026), so the raw data lands in the marketdata store
+beside the other series, reaches the Mac with the store's own sync, and is backed up with
+it. The VPS cron (`server-side/retail-social.cron`) is the old home, kept until the
+Windows tasks have run a full week.
+
 ```mermaid
 flowchart LR
-  A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 ET| DB[(retail_social.sqlite<br/>on the VPS)]
+  A[ApeWisdom<br/>wallstreetbets, stocks, investing,<br/>options, StockMarket] -->|daily 23:50 ET| DB[(working DB<br/>store/_raw/retail_social/<br/>not synced)]
   B[StockTwits streams<br/>SPY QQQ IWM NVDA SMH SOXL<br/>GLD TLT UUP USO BTC.X IBIT] -->|hourly| DB
-  DB -->|Sunday 07:00 ET<br/>summarize| J[/root/retail_social/WEEK.json/]
-  J --> W[Weekly snapshot job<br/>folds it into consensus/WEEK.json]
+  DB -->|nightly export| C[store/social/retail_social/<br/>ape.csv, stocktwits.csv]
+  DB -->|Sunday 07:00 ET summarize| J[store/social/retail_social/<br/>weekly/WEEK.json]
+  C --> S{{sync-store.cmd<br/>robocopy /MIR}}
+  J --> S
+  S --> M[Mac replica<br/>~/code/marketdata_store]
+  M --> W[Sunday 09:00 ET weekly job<br/>consensus_gather.py reads WEEK.json]
+  M --> K[marketdata_backup<br/>nightly]
 ```
+
+| Path in `$MARKETDATA_STORE` | What | Synced |
+|---|---|---|
+| `_raw/retail_social/retail_social.sqlite` | the working DB the collector appends to | no (`_raw/` never leaves the producer) |
+| `_raw/retail_social/retail_social.log` | the task log | no |
+| `social/retail_social/ape.csv`, `stocktwits.csv` | every collected row, whole tables, rewritten nightly | yes |
+| `social/retail_social/weekly/<week>.json` | the Sunday summary the weekly job folds in | yes |
+
+The CSVs are the backed-up copy: ApeWisdom serves only the trailing 24 hours and
+StockTwits only the newest posts, so neither can be fetched again later. They hold the
+whole DB, so the DB can be rebuilt from them.
 
 ## What the summary holds
 
@@ -63,17 +84,34 @@ Limits worth knowing: StockTwits keeps only what each poll sees (about 90 messag
 symbol per pass), so busy symbols like SPY are sampled, not counted. ApeWisdom's ticker
 matching has false positives on words (ALL, IT, ON, YOU, DTE).
 
-## Setup on the VPS
+## Setup on the Windows producer
 
-Stdlib only; the system `python3` runs it. The DB defaults to
-`~/.local/share/consensus/retail_social.sqlite` (`RETAIL_SOCIAL_DB` overrides) and stays
-out of this public repo.
+Stdlib only; any Python 3.10+ runs it, so the producer's cotdata or marketdata venv works.
 
-    cd /root/trading_workspace/cot-analyzer && git pull --ff-only
-    python3 scripts/retail_social.py collect          # first pass; check both counts are > 0
+1. Copy `server-side/windows/retail-social.cmd` and `register-retail-social.cmd` into the
+   scheduler folder beside cotdata's `sync-store.cmd`, and fill the `REPLACE_WITH` markers
+   (store path, python.exe, code root, scheduler folder).
+2. Bring the VPS DB across once, so the weeks collected there are kept:
+   `scp root@<vps>:/root/.local/share/consensus/retail_social.sqlite
+   %MARKETDATA_STORE%\_raw\retail_social\` (stop the VPS cron first, or copy again after).
+3. Test by hand: `retail-social.cmd stocktwits`, then `retail-social.cmd ape`; the log in
+   `_raw\retail_social\` should show both counts above 0, and the CSVs should appear on
+   the Mac under `~/code/marketdata_store/social/retail_social/`.
+4. Run `register-retail-social.cmd` from an elevated prompt. Times are the box's local
+   clock; they assume New York time.
+5. Once the Windows tasks have run for a few days, remove the three retail lines from the
+   VPS crontab.
+
+The two tasks that sync write to the Mac's SMB share, so they need the stored credential
+(cotdata `docs/SYNCING.md`, "Auth gotcha") when set to run while logged off.
+
+The weekly job reads `~/code/marketdata_store/social/retail_social/weekly/<week>.json` and
+falls back to `ssh $CONSENSUS_VPS cat /root/retail_social/<week>.json` only when the store
+has no file for the week, so the switch needs no change on the Mac.
+
+## The old VPS setup
+
     crontab -l 2>/dev/null | cat - server-side/retail-social.cron | crontab -
 
-Cron times are the VPS's local time (New York), so the summary lands Sundays at 7 AM ET.
-
-Log: `/var/log/retail_social.log`. A `403` line for StockTwits means it is blocking the
-VPS's address; run the collector from the Mac instead (same commands, launchd or cron).
+Cron times are the VPS's local time (New York). Log: `/var/log/retail_social.log`. The DB
+defaults to `~/.local/share/consensus/retail_social.sqlite` (`RETAIL_SOCIAL_DB` overrides).

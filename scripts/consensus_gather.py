@@ -12,7 +12,9 @@ What it collects, per voice in config/consensus_sources.toml:
 - youtube: the channel's latest uploads inside the week (title, date, link, description)
 - local:   paths of the paid files on the Mac that are new this week (42 Macro, Howell);
            the job reads them itself, nothing is copied
-- retail_social: the VPS collector's weekly summary, over ssh
+- retail_social: the collector's weekly summary, from the marketdata store's
+  social/retail_social/weekly/ (the Windows producer writes it; the store sync brings it
+  to the Mac), or over ssh from the VPS while the old collector is still the one running
 
 plus the AAII and NAAIM readings from the marketdata store and the previous week's
 snapshot. Voices with `browser` or `search` entries are listed as to-dos for the job.
@@ -24,15 +26,15 @@ Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public re
     voices/<slug>.md   one file per voice with its items
     surveys.md         AAII and NAAIM, last six readings
     prices.md          the week's closes from the marketdata store, for the numbers table
-    retail_social.json the VPS summary, when reachable
+    retail_social.json the collector's weekly summary, when found
 
 Usage, from the repo root:
 
     .venv/bin/python scripts/consensus_gather.py                 # this week (the Sunday on or before today)
     .venv/bin/python scripts/consensus_gather.py --week 2026-12-23 --vps root@my-vps
 
-Environment (flags win): CONSENSUS_VPS (ssh target for the retail summary; unset skips
-it), CONSENSUS_PAID_DIR (default ~/Downloads/trading-stuff), MARKETDATA_STORE (default
+Environment (flags win): CONSENSUS_VPS (ssh fallback for the retail summary when the store
+has no file for the week; unset skips it), CONSENSUS_PAID_DIR (default ~/Downloads/trading-stuff), MARKETDATA_STORE (default
 ~/code/marketdata_store), CONSENSUS_GATHER_OUT (default ~/.cache/consensus-weekly).
 """
 from __future__ import annotations
@@ -692,11 +694,25 @@ def surveys(store: Path) -> str:
     return "\n".join(out) + "\n"
 
 
-def retail_summary(vps: str | None, week: dt.date,
+RETAIL_DIR = Path("social") / "retail_social"  # inside the marketdata store
+
+
+def retail_summary(vps: str | None, week: dt.date, store: Path | None = None,
                    live: bool = False) -> tuple[dict | None, str]:
-    """The retail social summary for the week ending `week`, read from the VPS. `live`
-    asks the collector to summarize the days up to `week` now (read-only: it prints to
-    stdout) instead of reading Sunday's saved file, for a midweek check."""
+    """The retail social summary for the week ending `week`: the marketdata store's copy
+    first (written on the Windows producer and synced to the Mac), then the VPS. `live`
+    asks the VPS collector to summarize the days up to `week` now (read-only: it prints
+    to stdout) instead of reading Sunday's saved file, for a midweek check; the store
+    holds only finished weeks, so a live read does not look there."""
+    if store is not None and not live:
+        local = store / RETAIL_DIR / "weekly" / f"{week.isoformat()}.json"
+        if local.is_file():
+            try:
+                return json.loads(local.read_text(encoding="utf-8")), f"ok ({local})"
+            except json.JSONDecodeError as e:
+                return None, f"{local} is not JSON: {e}"
+        if not vps:
+            return None, f"no {local} and CONSENSUS_VPS not set: retail summary skipped"
     if not vps:
         return None, "CONSENSUS_VPS not set: retail summary skipped"
     remote = (f"/usr/bin/python3 /root/trading_workspace/cot-analyzer/scripts/retail_social.py "
@@ -711,7 +727,7 @@ def retail_summary(vps: str | None, week: dt.date,
     if r.returncode:
         return None, f"ssh {vps}: {r.stderr.strip() or 'exit ' + str(r.returncode)}"
     try:
-        return json.loads(r.stdout), "ok"
+        return json.loads(r.stdout), f"ok (ssh {vps})"
     except json.JSONDecodeError as e:
         return None, f"summary is not JSON: {e}"
 
@@ -793,7 +809,7 @@ def main(argv=None) -> int:
     (out / "surveys.md").write_text(surveys(Path(args.store).expanduser()), encoding="utf-8")
     (out / "prices.md").write_text(prices(Path(args.store).expanduser(), midweek or week), encoding="utf-8")
     retail, retail_status = (retail_summary(args.vps, midweek, live=True) if midweek
-                             else retail_summary(args.vps, week))
+                             else retail_summary(args.vps, week, Path(args.store).expanduser()))
     if retail is not None:
         (out / "retail_social.json").write_text(json.dumps(retail, indent=1), encoding="utf-8")
     if midweek:

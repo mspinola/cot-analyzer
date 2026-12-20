@@ -209,3 +209,17 @@ def test_summary_stance_rows_carry_no_fade_key(con):
         rs.store_st(con, "SPY", [_msg(5000 + d * 1000 + i, "Bearish") for i in range(120)], day)
     rows = rs.summarize(con, WEEK)["stances"]
     assert rows and all("fade" not in r for r in rows)
+
+
+def test_export_writes_whole_tables_as_csv_with_no_tmp_left(con, tmp_path):
+    import csv
+    rs.store_ape(con, "2026-12-15", "wallstreetbets", [_ape("NVDA", 40, name="NVIDIA &amp; Co")],
+                 "2026-12-15T23:50:00+00:00")
+    rs.store_st(con, "SPY", [_msg(1, "Bullish"), _msg(2)], fetched_day="2026-12-15")
+    counts = rs.export(con, tmp_path / "store")
+    assert counts == {"ape.csv": 1, "stocktwits.csv": 2}
+    ape = list(csv.DictReader((tmp_path / "store" / "ape.csv").open(encoding="utf-8")))
+    assert ape[0]["ticker"] == "NVDA" and ape[0]["name"] == "NVIDIA & Co"
+    st = list(csv.DictReader((tmp_path / "store" / "stocktwits.csv").open(encoding="utf-8")))
+    assert [r["sentiment"] for r in st] == ["Bullish", ""]
+    assert not list((tmp_path / "store").glob("*.tmp"))

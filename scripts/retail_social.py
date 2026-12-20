@@ -7,9 +7,13 @@ Two subcommands (docs/retail-social.md has the cron lines and the reasoning):
     scripts/retail_social.py collect --only ape      # just ApeWisdom (Reddit mentions)
     scripts/retail_social.py summarize               # the week ending today, to stdout
     scripts/retail_social.py summarize --week 2026-12-16 --out DIR   # DIR/2026-12-16.json
+    scripts/retail_social.py export --out DIR        # DIR/ape.csv, DIR/stocktwits.csv
 
 The DB is RETAIL_SOCIAL_DB, default ~/.local/share/consensus/retail_social.sqlite. It holds
 third-party data, so it stays out of this public repo. Stdlib only: any python3 runs this.
+On the Windows producer the DB sits under the marketdata store's unsynced _raw/ and
+`export` and `summarize` write into the store's social/retail_social/ folder, which the
+store's sync carries to the Mac (docs/retail-social.md).
 """
 from __future__ import annotations
 
@@ -37,6 +41,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("summarize", help="one week as snapshot fragments (JSON)")
     s.add_argument("--week", help="week-end date YYYY-MM-DD (default: today, UTC)")
     s.add_argument("--out", help="directory to write <week>.json into (default: stdout)")
+    e = sub.add_parser("export", help="every collected row as CSV, for the marketdata store")
+    e.add_argument("--out", required=True, help="directory for ape.csv and stocktwits.csv")
     args = ap.parse_args(argv)
 
     con = rs.connect(args.db)
@@ -45,6 +51,10 @@ def main(argv=None) -> int:
                             stocktwits=args.only in (None, "stocktwits"))
         print(f"retail_social: {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M}Z "
               f"ape rows {counts['ape']}, new stocktwits messages {counts['st']}")
+        return 0
+    if args.cmd == "export":
+        counts = rs.export(con, args.out)
+        print("retail_social: exported " + ", ".join(f"{k} {v} rows" for k, v in counts.items()))
         return 0
 
     week = (dt.date.fromisoformat(args.week) if args.week
