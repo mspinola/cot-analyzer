@@ -1800,17 +1800,32 @@
     [
      "S&P 500 path",
      "Rally stalls at 7,380–7,450; double bottom near 6,880 must hold",
-     "2027 targets: Reuters median 8,350 (Dec 15) after cuts by Jefferies (8,200) and JPMorgan (7,700); Evercore 7,900, JPMorgan Private Bank 8,600 on Bloomberg"
+     "2027 targets: Reuters median 8,350 (Dec 15) after cuts by Jefferies (8,200) and JPMorgan (7,700); Evercore 7,900, JPMorgan Private Bank 8,600 on Bloomberg; KKR about 8,200"
     ],
     [
      "Fed",
      "Policy mistake that markets will force to reverse (Roberts, Brooks); 42 Macro and Wolf Street say hikes are warranted",
-     "Two more hikes taken as priced; several guests expect a pivot by spring"
+     "Two more hikes taken as priced; several Bloomberg guests expect a pivot by spring; KKR has no cuts until late 2028"
+    ],
+    [
+     "Earnings",
+     "2027 estimates too high: Roberts uses $390–420",
+     "Consensus near $428; KKR $406; JPMorgan cut to $415"
+    ],
+    [
+     "US dollar",
+     "Long into Q1, lower later (Brooks); Blacklion already calls the top",
+     "KKR: about 15% overvalued, gradual decline over years; Deutsche Bank: could fall with tech stocks"
+    ],
+    [
+     "Where to hide",
+     "Cash (42 Macro), gold (QTR, Prins), cyber",
+     "Quality, health care and cheap value stocks (KKR, GMO, Schroders)"
     ],
     [
      "AI",
      "Bubble then a long bear market (42 Macro); forced selling not done (Wolf Street)",
-     "Tech below the market multiple; hyperscalers preferred to semis after Micron"
+     "Tech below the market multiple; hyperscalers preferred to semis after Micron; KKR would cut concentrated AI exposure but expects no bust"
     ]
    ]
   },
@@ -1926,54 +1941,55 @@
    "columns": [
     "House",
     "Piece",
-    "Gist (from the digest's summary)",
-    "Leans"
+    "What it argues",
+    "Calls and numbers",
+    "Horizon"
    ],
    "rows": [
     [
      "KKR (Henry McVey)",
      "From Escalator to Staircase: Outlook for 2027",
-     "Modestly constructive; tighter financial conditions; asset-class returns converge, so selection matters more",
-     "Mildly bullish, lower returns"
+     "The economy stays strong but returns get harder: higher rates, slower earnings growth, a Fed offering less support. Modestly constructive; leadership rotates away from concentrated AI and technology",
+     "S&P 500 about 8,200 at end-2027 from an assumed 7,300 (bear 6,500, bull 9,200). EPS $406 in 2027 vs consensus $428. Fed funds to 4.625% by mid-2027, cuts from late 2028. 10-year 4.75%. WTI $75–85. Dollar about 15% overvalued, no sharp fall in 2027. Likes quality, health care, biotech, Japan, short-dated high-quality credit; wary of lower-rated credit. Cyber ranked the top risk",
+     "2027, with five-year return assumptions. Written after the December hike; equity inputs dated late November"
     ],
     [
-     "Deutsche Bank",
-     "The Dot-com Dollar",
-     "The dollar rose for nearly 18 months after stocks peaked in the dot-com era; flightier inflows could make the turn faster now",
-     "Dollar strong for now, turn ahead"
+     "Deutsche Bank (Dynan, Saravelos)",
+     "The Dot-com Dollar, Dec 14",
+     "In 2000 the dollar held up for about 18 months after stocks peaked, then fell for years. Today's inflows are flightier and the yield support thinner, so the turn could be faster",
+     "Dollar supported for now by a hawkish Fed, high energy prices and inflows; falls with equities if confidence in AI earnings breaks. Core inflation near 3.3% limits a Fed pivot. No targets",
+     "Scenario, not a dated forecast. Written during the selloff"
     ],
     [
-     "GMO",
-     "Global Deep Value",
-     "The cheapest 20% of global stocks trade at an unusually wide discount",
-     "Value over the index"
-    ],
-    [
-     "Acadian",
-     "Active emerging market small caps",
-     "The small-cap lag traces to a few giant chipmakers; keep the allocation",
-     "Emerging small caps"
-    ],
-    [
-     "Acadian (Owen Lamont)",
-     "My Grandfather's Economics",
-     "Asks whether the AI buildout is excessive",
-     "AI caution"
+     "GMO (Asset Allocation Team)",
+     "Global Deep Value: Why We Believe It Remains Poised to Win in 2027",
+     "Value is unusually cheap against growth and the cheapest fifth of global stocks cheaper still, with decent quality; plain value indexes can disappoint",
+     "Cheap half of global stocks at the 12th percentile of almost 40 years; needs more than 40% outperformance to reach its median discount. Calls concentrated US equity exposure stretched. No index target",
+     "Multi-year valuation case; data to October"
     ],
     [
      "Schroders",
      "Equity Lens, December",
-     "AI-driven volatility among the biggest companies",
-     "AI caution"
+     "AI uncertainty is producing very large moves in the biggest stocks and wide damage beneath the index, but valuations have de-rated. Suggests value as a hedge against AI risk",
+     "47% of global stocks were 20% or more below their 12-month peak at the end of November; US forward P/E 18. Featured risk: AI job losses cutting retirement-plan flows into US equities. No targets",
+     "Month-end chartbook to Nov 30; predates December's moves"
     ],
     [
-     "DoubleLine (Jeffrey Gundlach)",
-     "Interview, recorded Dec 4",
-     "Too many bonds; AI enthusiasm compared with 1999; prefers the equal-weight S&P; bull case for gold",
-     "Outside the week; context only"
+     "Acadian (Owen Lamont)",
+     "My Grandfather's Economics",
+     "Overbuilding alone is not the danger; debt-financed overbuilding through opaque structures is. Does not expect a depression, but AI capex may bring disappointing stock returns",
+     "No targets",
+     "Evergreen essay"
+    ],
+    [
+     "Carlyle (Jason Thomas)",
+     "Toy Story: What Macro Models Are Missing, Dec 8",
+     "Companies have become far more willing to raise prices, so inflation stays sticky and model forecasts for 2027 are unreliable",
+     "Calls goods-producing sectors undervalued. No targets",
+     "Structural; predates the week"
     ]
    ],
-   "note": "A digest of other houses' research, so it is shown beside the consensus and never scored. Gists come from the digest's one-line summaries; the papers themselves were not read."
+   "note": "Read from the papers themselves (KKR: summary, forecasts, allocation, credit, equity, rates and oil chapters; the regional economics chapters were skimmed). A digest of other houses' research, so it is shown beside the consensus and never scored. Left out as not about markets or recorded before the week: Robeco's global market portfolio update, Acadian on emerging small caps, the OpenRouter and Buffett pieces, and the podcasts, including a Dec 4 Gundlach interview."
   },
   {
    "title": "Spectra Markets 2027 survey (Dec 15–16, 592 replies)",
@@ -2836,7 +2852,7 @@
     "-"
    ]
   ],
-  "note": "37 of 46 voices scored this week (43 reached). Santiago, Kobeissi, Boyle, Gammon, Alden and Wall Street Week were reached but gave no call that could be scored; LiquidityWatch published nothing; Varney & Co and Forward Guidance were not found for the second week. Halftime and Mad Money rest on episode descriptions and tracked picks through Dec 17 (no recap site carried this week's shows). Barron's weekly summary was not found. Several partial reads rest on titles or headlines. Fast Money's Monday and Tuesday shows were read for last week's file and carried over."
+  "note": "37 of 46 voices scored this week (43 reached). Santiago, Kobeissi, Boyle, Gammon, Alden and Wall Street Week were reached but gave no call that could be scored; LiquidityWatch published nothing; Varney & Co and Forward Guidance were not found for the second week. Halftime and Mad Money rest on episode descriptions and tracked picks through Dec 17 (no recap site carried this week's shows). Barron's weekly summary was not found. The Idea Farm digest of Wall Street research was read from the papers and sits beside the score. Several partial reads rest on titles or headlines. Fast Money's Monday and Tuesday shows were read for last week's file and carried over."
  },
  "sources": [
   {
@@ -2929,8 +2945,8 @@
    },
    {
     "name": "Wall Street research (The Idea Farm digest, Dec 20)",
-    "read": "Neutral: modestly constructive, looking past US megacaps",
-    "note": "Meb Faber's weekly digest of institutional research. KKR's 2027 outlook stays modestly constructive but expects tighter conditions and returns converging across assets. Deutsche Bank compares the dollar with the dot-com era, when it kept rising well after stocks peaked, and thinks the turn could come faster this time. GMO argues for the cheapest fifth of global stocks. Read from the digest's own summaries, not the papers; the pieces are outlooks for 2027, not views on this week.",
+    "read": "Neutral: modestly higher stocks in 2027, away from concentrated AI",
+    "note": "Six papers from this week's digest, read in full. Only KKR makes a dated call: S&P 500 near 8,200 at the end of 2027 (bear case 6,500, bull 9,200), 2027 earnings of $406 against a consensus of $428, two more Fed hikes in the first half and no cuts until late 2028, a 10-year near 4.75% and oil at $75 to $85. It would cut concentrated AI and large-cap exposure for quality, health care, biotech, Japan and short-dated high-quality credit. Deutsche Bank says the dollar is supported for now but could fall with tech stocks, faster than after 2000. GMO and Schroders both point to cheap value stocks as the hedge against AI. None of the six sees a crisis as the base case, and none has a view on gold or bitcoin. These are 2027 outlooks and background research, mostly written before this week's rebound.",
     "link": {
      "label": "This week's Idea Farm digest",
      "url": "https://news.theideafarm.com/p/12-20"
