@@ -632,6 +632,35 @@ def test_prices_table_never_stops_the_gather(tmp_path, monkeypatch):
     assert "| SPY |" not in out          # nothing to print from an empty store
 
 
+def test_the_midweek_retail_read_is_summarized_from_the_stores_synced_tables(tmp_path, monkeypatch):
+    """Once the collector runs on the Windows box the VPS has no fresh rows, so the week
+    so far is worked out on the Mac from the CSV tables the store's sync delivers. The
+    VPS is not asked when they are there, and a copy that lags is called stale."""
+    import retail_social as rs
+    con = rs.connect(":memory:")
+    for day in ("2026-12-21", "2026-12-22"):
+        rs.store_ape(con, day, "wallstreetbets",
+                     [{"ticker": "NVDA", "name": "NVIDIA", "rank": 1, "mentions": 50, "upvotes": 9}],
+                     day + "T23:50:00Z")
+    rs.store_st(con, "NVDA", [{"id": 1, "created_at": "2026-12-22T15:00:00Z",
+                               "entities": {"sentiment": {"basic": "Bullish"}}},
+                              {"id": 2, "created_at": "2026-12-22T16:00:00Z"}], "2026-12-22")
+    folder = tmp_path / "social" / "retail_social"
+    rs.export(con, folder)
+    monkeypatch.setattr(gather.subprocess, "run", lambda *a, **k: pytest.fail("ssh used"))
+
+    data, status = gather.retail_summary("root@vps", dt.date(2026, 12, 23), tmp_path, live=True)
+    assert status.startswith("ok (summarized from") and "STALE" not in status
+    assert data["coverage"]["reddit_mentions"] == 100 and data["coverage"]["reddit_days"] == 2
+    assert data == rs.summarize(con, dt.date(2026, 12, 23))      # same answer as the box
+
+    _, status = gather.retail_summary("root@vps", dt.date(2026, 12, 25), tmp_path, live=True)
+    assert "STALE" in status and "Reddit 2026-12-22" in status
+
+    data, status = gather.retail_summary(None, dt.date(2026, 12, 23), tmp_path / "empty", live=True)
+    assert data is None and "skipped" in status
+
+
 def test_the_daily_media_collector_fills_the_store_and_the_gatherer_reads_it(tmp_path, monkeypatch):
     media_cli = _load("consensus_media")
     g = media_cli.g            # the collector's own import of the gatherer

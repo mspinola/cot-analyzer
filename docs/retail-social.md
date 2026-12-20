@@ -102,12 +102,21 @@ Stdlib only; any Python 3.10+ runs it, so the producer's cotdata or marketdata v
 5. Once the Windows tasks have run for a few days, remove the three retail lines from the
    VPS crontab.
 
-The two tasks that sync write to the Mac's SMB share, so they need the stored credential
+The three tasks that sync write to the Mac's SMB share, so they need the stored credential
 (cotdata `docs/SYNCING.md`, "Auth gotcha") when set to run while logged off.
 
 The weekly job reads `~/code/marketdata_store/social/retail_social/weekly/<week>.json` and
 falls back to `ssh $CONSENSUS_VPS cat /root/retail_social/<week>.json` only when the store
 has no file for the week, so the switch needs no change on the Mac.
+
+The Wednesday midweek check needs the week so far, which no saved summary holds. The
+gatherer works it out on the Mac from the synced tables (`ape.csv`, `stocktwits.csv`,
+loaded into a throwaway in-memory database and passed to the same `summarize`), and asks
+the VPS only while those files do not exist. The tables are exported at 23:50 each night
+and again by the `retail social midweek` task at 20:30 on Wednesday, so the 21:00 check
+sees Reddit through Tuesday (Wednesday's snapshot is not taken until 23:50) and StockTwits
+through Wednesday evening. `INDEX.md` in the gather folder names the newest day each feed
+reaches and says STALE when the copy is more than a day behind.
 
 ## The old VPS setup
 

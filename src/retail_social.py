@@ -316,6 +316,34 @@ def export(con, out: str | Path) -> dict:
     return counts
 
 
+def from_export(folder: str | Path) -> sqlite3.Connection | None:
+    """The exported CSV tables, loaded into a throwaway in-memory database, so a machine
+    that only has the store's synced copy (the Mac) can run `summarize` for any week,
+    finished or not. None when the folder does not hold both files."""
+    import csv
+
+    folder = Path(folder)
+    files = {name: folder / name for name in EXPORT_TABLES}
+    if not all(f.is_file() for f in files.values()):
+        return None
+    con = connect(":memory:")
+    blank = lambda v: None if v == "" else v   # noqa: E731 - csv writes NULL as ""
+    for name, table in (("ape.csv", "ape"), ("stocktwits.csv", "st")):
+        header = EXPORT_TABLES[name][1]
+        with files[name].open(newline="", encoding="utf-8") as f:
+            rows = [tuple(blank(r.get(c)) for c in header) for r in csv.DictReader(f)]
+        con.executemany(f"INSERT OR REPLACE INTO {table} ({', '.join(header)}) "
+                        f"VALUES ({', '.join('?' * len(header))})", rows)
+    return con
+
+
+def newest(con) -> dict:
+    """The latest day each feed reaches: {"ape": "YYYY-MM-DD" | None, "st": ...}. Says how
+    fresh a synced copy is, since the store's export runs once a night."""
+    return {"ape": con.execute("SELECT MAX(day) FROM ape").fetchone()[0],
+            "st": con.execute("SELECT MAX(fetched_day) FROM st").fetchone()[0]}
+
+
 def summarize(con, week_end: dt.date, top: int = 15) -> dict:
     """One week as consensus-snapshot fragments. Keys:
 

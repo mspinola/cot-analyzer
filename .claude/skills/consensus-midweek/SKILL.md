@@ -33,7 +33,11 @@ CONSENSUS_VPS=root@bluemagicai.com $PY scripts/consensus_gather.py --midweek
 
 It writes `~/.cache/consensus-weekly/midweek-$DATE/`: `INDEX.md`, one file per voice with
 its items since Sunday morning, and `retail_social.json` (the collector's summary of the
-week so far, when the VPS answers). Keep the folder: Sunday's run reads it for the
+week so far, worked out on the Mac from the raw tables the marketdata store's sync
+delivers, `social/retail_social/ape.csv` and `stocktwits.csv`; the VPS is asked only
+while that copy does not exist). `INDEX.md` says how fresh the copy is: the store
+exports once a night, so on a Wednesday evening it normally reaches Tuesday. If it says
+STALE, say in the check that retail social was not read past that day. Keep the folder: Sunday's run reads it for the
 headlines that short feeds (Bloomberg, Yahoo, busy YouTube channels) will have dropped.
 
 Bloomberg is the best three-day read: the gather saves the Monday-to-Wednesday podcast
