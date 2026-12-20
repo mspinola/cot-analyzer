@@ -108,7 +108,7 @@
      "🔴 Bitcoin",
      "Small underweight",
      "Low",
-     "About $44K; liquidity seen as the problem"
+     "About $46K; liquidity seen as the problem"
     ]
    ]
   },
@@ -917,7 +917,7 @@
     "🔴 Bearish",
     "🟡 Neutral",
     "🟢 Bullish",
-    "NVDA about 42% off its high after a 12% day; Micron cooled the bounce; retail is the bull"
+    "NVDA about 41% off its high after rising 18% in three days; Micron cooled the bounce; retail is the bull"
    ],
    [
     "Defensives",
@@ -983,7 +983,7 @@
     "🟢 Lean bullish",
     "🔴 Bearish (Cramer only)",
     "🟡 Neutral (StockTwits only)",
-    "About $44K; Pompliano and Soloway are buying, the macro voices say liquidity is against it"
+    "About $46K; Pompliano and Soloway are buying, the macro voices say liquidity is against it"
    ],
    [
     "Cybersecurity",
@@ -1227,8 +1227,8 @@
    ],
    [
     "NVDA",
-    "$137.77 (Dec 17)",
-    "+11.8% on the day, about 42% below the Oct 6 record; above $140 intraday on Dec 18"
+    "$141.22 (Dec 18)",
+    "+2.5% on the day after +11.8% on Dec 17; about 41% below the Oct 6 record close of $239.24"
    ],
    [
     "VIX",
@@ -1247,23 +1247,23 @@
    ],
    [
     "US dollar index",
-    "about 106.3 (Dec 18, intraday)",
+    "106.44 (Dec 18)",
     "Eighth straight weekly gain; 106.65 high on Dec 16"
    ],
    [
     "WTI",
-    "$81.07 (Dec 18)",
-    "Lowest since August on Dec 16, then back above $80 on shipping attacks"
+    "$81.25 (Dec 18, front future)",
+    "Lowest close since August on Dec 15 ($76.08), then back above $80 on shipping attacks"
    ],
    [
     "Gold",
-    "$3,674.80 (Dec 18)",
-    "−1.6% on the day"
+    "$3,677.90 (Dec 18, front future)",
+    "−1.5% on the day"
    ],
    [
     "Bitcoin",
-    "about $44–45K (Dec 18)",
-    "Below $44K on Dec 16; nearly halved in two months"
+    "$45,697 (Dec 18)",
+    "Closed below $44K on Dec 15; about $47K on Dec 19; nearly halved in two months"
    ]
   ]
  },
@@ -3098,7 +3098,7 @@
    "mood": "mixed",
    "voices": 8,
    "of": 43,
-   "line": "Near $44K and almost halved in two months: the bulls are buying, the macro voices are not"
+   "line": "Near $46K and almost halved in two months: the bulls are buying, the macro voices are not"
   }
  ]
 }
