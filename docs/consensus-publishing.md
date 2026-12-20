@@ -59,7 +59,7 @@ never quoted at length or attached.
 
 ## The weekly job
 
-Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 6 PM ET,
+Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 8 AM ET,
 after the retail summary (7 AM ET). Weeks run Monday to Sunday and are named for the
 Sunday (weeks up to 2026-12-16 ended on a Wednesday). It has to be the Mac: the paid 42 Macro and Howell files, the
 AAII and NAAIM store, the Chrome sign-ins (audioscrape transcripts, X) and the ssh key to
@@ -69,7 +69,7 @@ gone and stops if the week has already passed.
 
 ```mermaid
 flowchart LR
-  T[Desktop scheduled task<br/>Sun 6 PM ET] --> S[.claude/skills/consensus-weekly]
+  T[Desktop scheduled task<br/>Sun 8 AM ET] --> S[.claude/skills/consensus-weekly]
   S --> G[scripts/consensus_gather.py<br/>RSS, YouTube feeds, paid files,<br/>AAII/NAAIM store, VPS retail summary]
   G --> W[~/.cache/consensus-weekly/WEEK/<br/>INDEX.md + one file per voice]
   W --> C[Claude reads, plus Chrome:<br/>Fast Money transcripts, Quiver CNBC picks,<br/>Nathan's disclosures, X]
@@ -88,6 +88,9 @@ flowchart LR
   Edition, Bloomberg Intelligence, Odd Lots, Wall Street Week) publish a transcript with every episode, and the
   gatherer saves those for the Sunday run (the week) and the Wednesday check (Monday to
   Wednesday). They stay in `~/.cache`; the page carries only the scored read.
+  YouTube voices get the same treatment from captions: the gatherer reads the captions of
+  each voice's newest long videos (`youtube-transcript-api`, the `consensus` extra in
+  `pyproject.toml`), one request at a time, and stops for the run if YouTube refuses.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
@@ -128,7 +131,7 @@ what to watch into the weekend. It opens a pull request like the weekly job.
 
 ```mermaid
 flowchart LR
-  S[Sunday 6 PM ET<br/>full snapshot, scored] --> P[consensus/WEEK.json]
+  S[Sunday 8 AM ET<br/>full snapshot, scored] --> P[consensus/WEEK.json]
   W[Wednesday 9 PM ET<br/>midweek check, not scored] --> M[consensus/midweek/DATE.json]
   P --> Page[Sunday's page]
   M -->|one card under the bottom line| Page

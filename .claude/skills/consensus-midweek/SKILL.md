@@ -8,7 +8,7 @@ description: Build the Wednesday-night midweek check (consensus/midweek/<date>.j
 Goal: one small file, `consensus/midweek/<date>.json`, that answers "has the crowd changed
 its mind since Sunday?". It is shown as one card under the bottom line of Sunday's page
 (docs/consensus-publishing.md, "Midweek check"). It is **not** a snapshot: no stance rows,
-no scoreboard, no stories. Sunday 6 PM ET stays the scored week, and the year page never
+no scoreboard, no stories. Sunday 8 AM ET stays the scored week, and the year page never
 sees this file.
 
 Everything in `.claude/skills/consensus-weekly/SKILL.md` under "Rules that never bend"
@@ -32,7 +32,7 @@ CONSENSUS_VPS=root@bluemagicai.com $PY scripts/consensus_gather.py --midweek
 ```
 
 It writes `~/.cache/consensus-weekly/midweek-$DATE/`: `INDEX.md`, one file per voice with
-its items since Sunday evening, and `retail_social.json` (the collector's summary of the
+its items since Sunday morning, and `retail_social.json` (the collector's summary of the
 week so far, when the VPS answers). Keep the folder: Sunday's run reads it for the
 headlines that short feeds (Bloomberg, Yahoo, busy YouTube channels) will have dropped.
 

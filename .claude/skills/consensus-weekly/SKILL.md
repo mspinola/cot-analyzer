@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~46 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 6 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~46 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 8 AM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -143,6 +143,15 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   Reuters Wall St Week Ahead).
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
   from scripts; headlines and secondary write-ups are fine.
+- **YouTube captions.** The gatherer reads the captions of each YouTube voice's newest
+  long videos (up to six, its guest interviews included) and saves them beside the voice
+  file like podcast transcripts ("TRANSCRIPT (read it)"). Read those before scoring: a
+  row scored from a transcript does not carry `"basis": "headlines"`. Captions are
+  auto-generated, so names and tickers are often misspelled and there are no speaker
+  labels; in a guest interview, score what the guest says, not the host. INDEX.md gives
+  the counts. If it says STOPPED (the package is missing, or YouTube refused), run
+  `$PY -m pip install youtube-transcript-api` once for the first case, say so in the
+  coverage note either way, and fall back to titles and descriptions.
 - **Check recording dates.** Real Vision re-uploads old shows with new dates, and guest-
   spot searches return reposts: score a view only if it was recorded this week.
 - YouTube's Videos tab lists about 30 uploads; for a channel that posts more, sample the
