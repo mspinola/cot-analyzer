@@ -622,3 +622,38 @@ def test_prices_table_never_stops_the_gather(tmp_path, monkeypatch):
     assert out.startswith("# Closes for the week ending 2026-12-20")
     assert "TradingView" in out
     assert "| SPY |" not in out          # nothing to print from an empty store
+
+
+def test_the_daily_media_collector_fills_the_store_and_the_gatherer_reads_it(tmp_path, monkeypatch):
+    media_cli = _load("consensus_media")
+    g = media_cli.g            # the collector's own import of the gatherer
+    store = tmp_path / "store"
+    monkeypatch.setattr(g, "fetch",
+                        lambda url, timeout=20: AUDIO_FEED if url.endswith("feed") else b"mp3")
+    heard = []
+    monkeypatch.setattr(g, "transcribe", lambda path: heard.append(1) or "Buy the dip, says the panel.")
+    monkeypatch.setattr(g, "SOURCES", tmp_path / "sources.toml")
+    (tmp_path / "sources.toml").write_text(
+        '[[voice]]\nname = "Halftime"\ngroup = "TV and podcasts"\naudio = ["https://x/feed"]\n'
+        '[[voice]]\nname = "Wolf"\ngroup = "Newsletters"\nfeeds = ["https://x/news"]\n')
+
+    class Now(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 18, 7, tzinfo=tz)
+    monkeypatch.setattr(media_cli.dt, "datetime", Now)
+    assert media_cli.main(["--store", str(store), "collect", "--no-captions", "--max-audio", "2"]) == 0
+    folder = store / "social" / "consensus_media"
+    assert len(list((folder / "audio").glob("*.txt"))) == 2 and len(heard) == 2
+    index = (folder / "index.tsv").read_text().splitlines()
+    assert len(index) == 2 and "\tHalftime\t2026-12-15\tBank Selloff\t" in index[0]   # oldest first
+    assert media_cli.main(["--store", str(store), "collect", "--no-captions", "--max-audio", "2"]) == 0
+    assert len(heard) == 3 and len((folder / "index.tsv").read_text().splitlines()) == 3
+
+    # the Mac's gatherer finds all three in the store and transcribes nothing itself
+    start, end = g.window(dt.date(2026, 12, 20))
+    r = g.gather_voice({"name": "Halftime", "group": "TV and podcasts", "audio": ["https://x/feed"]},
+                            start, end, tmp_path, {})
+    tally = g.add_audio([r], tmp_path / "mac-cache", also=[folder / "audio"])
+    assert tally["cached"] == 3 and tally["read"] == 0 and len(heard) == 3
+    assert not (tmp_path / "mac-cache").exists()

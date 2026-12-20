@@ -164,6 +164,12 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   the voice file like the others. They open with advertisements and carry no speaker
   labels: skip the ad reads, and tell panelists apart by how the host addresses them.
   For Halftime and Mad Money, picks named on air count like Quiver's tracked picks.
+- **Where the transcripts come from.** The Windows producer makes both kinds daily
+  (`scripts/consensus_media.py`) into the store's `social/consensus_media/`, and the
+  gatherer reads that copy first; "already done" in INDEX.md counts those. Whatever is
+  missing the gatherer makes itself on the Mac, within the limits above. If INDEX.md shows
+  many episodes transcribed here on a Sunday, the producer's task has stopped: say so in
+  the PR.
 - **Missing packages.** If INDEX.md says a package is not installed, install it once
   into the main checkout's venv with uv (the venv has no pip):
   `uv pip install --python "$PY" youtube-transcript-api mlx-whisper`, then rerun the
