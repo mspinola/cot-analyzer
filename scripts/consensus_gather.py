@@ -46,6 +46,8 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -229,6 +231,64 @@ def fetch_transcript(item: dict) -> str | None:
     return None
 
 
+VIDEO_RE = re.compile(r"youtube\.com/watch\?v=([\w-]{11})")
+CAPTIONS_PER_VOICE = 6     # newest long-form videos per voice that get their captions read
+CAPTIONS_PAUSE = 0.5       # seconds between caption requests, to stay polite to YouTube
+
+
+def captions(video_id: str) -> str | None:
+    """A YouTube video's English captions (the uploader's, else auto-generated) as plain
+    paragraphs. None when the video has none; raises ImportError when the optional
+    youtube-transcript-api package is missing, and the library's own errors otherwise."""
+    from youtube_transcript_api import NoTranscriptFound, TranscriptsDisabled, YouTubeTranscriptApi
+    try:
+        got = YouTubeTranscriptApi().fetch(video_id, languages=("en", "en-US", "en-GB"))
+    except (NoTranscriptFound, TranscriptsDisabled):
+        return None
+    words = " ".join(html.unescape(s.text).replace("\n", " ").strip() for s in got)
+    words = re.sub(r"\s+", " ", re.sub(r"\[[^\]]{1,20}\]", " ", words)).strip()  # [Music]
+    if len(words) > TRANSCRIPT_CAP:
+        words = words[:TRANSCRIPT_CAP].rsplit(" ", 1)[0] + " …[cut]"
+    return textwrap.fill(words, 100) or None
+
+
+def add_captions(results: list[dict], per_voice: int = CAPTIONS_PER_VOICE,
+                 pause: float = CAPTIONS_PAUSE) -> dict:
+    """Read the captions of each voice's newest long-form YouTube items (its own uploads
+    and its guest spots), one request at a time. Shorts are skipped, and so are voices
+    that already have podcast transcripts. Stops for the whole run the first time YouTube
+    refuses this machine, so a block is not made worse. Returns the counts for the
+    manifest."""
+    tally = {"read": 0, "none": 0, "failed": 0, "stopped": None}
+    for r in results:
+        if not r.get("captions", True):
+            continue
+        todo = [i for i in r["items"] if VIDEO_RE.search(i["link"]) and not i.get("transcript")]
+        for i in todo[:per_voice]:
+            if tally["stopped"]:
+                return tally
+            try:
+                text = captions(VIDEO_RE.search(i["link"]).group(1))
+            except ImportError:
+                tally["stopped"] = "youtube-transcript-api is not installed (pip install youtube-transcript-api)"
+                return tally
+            except Exception as e:  # noqa: BLE001 - the title and description are still there
+                name = type(e).__name__
+                if name in ("IpBlocked", "RequestBlocked", "PoTokenRequired"):
+                    tally["stopped"] = f"YouTube refused caption requests ({name}) at {r['name']}"
+                    return tally
+                tally["failed"] += 1
+                r["errors"].append(f"captions of {i['title']!r}: {name}")
+                continue
+            if text:
+                i["transcript"] = text
+                tally["read"] += 1
+            else:
+                tally["none"] += 1
+            time.sleep(pause)
+    return tally
+
+
 def in_window(items: list[dict], start: dt.datetime, end: dt.datetime) -> list[dict]:
     return [i for i in items if start <= i["date"] <= end]
 
@@ -311,7 +371,8 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
     """One voice's inputs for the window. `uploads` are the guest-host shows' items
     (`host_uploads`); a voice with a `guest` list gets the ones that name it."""
     out = {"name": v["name"], "group": v["group"], "callout": bool(v.get("callout")),
-           "items": [], "local_files": [], "errors": [], "todo": []}
+           "items": [], "local_files": [], "errors": [], "todo": [],
+           "captions": v.get("captions", not v.get("podcasts"))}
     urls = list(v.get("feeds", []))
     for h in v.get("youtube", []):
         try:
@@ -570,6 +631,8 @@ def main(argv=None) -> int:
     ap.add_argument("--paid-dir", default=os.environ.get("CONSENSUS_PAID_DIR", "~/Downloads/trading-stuff"))
     ap.add_argument("--store", default=os.environ.get("MARKETDATA_STORE", "~/code/marketdata_store"))
     ap.add_argument("--only", help="comma-separated voice names (for a quick test)")
+    ap.add_argument("--no-captions", action="store_true",
+                    help="skip reading YouTube captions (titles and descriptions only)")
     ap.add_argument("--midweek", nargs="?", const="today", metavar="DATE",
                     help="gather for a midweek check instead: the days since the last "
                          "Sunday up to DATE (default today), into <out root>/midweek-DATE")
@@ -610,6 +673,8 @@ def main(argv=None) -> int:
             lambda v: gather_voice(v, start, end, paid_dir, yt_cache, uploads), voices))
     cache_path.write_text(json.dumps(yt_cache, indent=1))
 
+    caps = ({"read": 0, "none": 0, "failed": 0, "stopped": "--no-captions"} if args.no_captions
+            else add_captions(results))
     transcripts = 0
     for r in results:
         transcripts += save_transcripts(r, out)
@@ -634,7 +699,8 @@ def main(argv=None) -> int:
         "week": week.isoformat(), "window": [start.isoformat(), end.isoformat()],
         "midweek": midweek.isoformat() if midweek else None,
         "midweek_captures": [str(c) for c in captures],
-        "podcast_transcripts": transcripts,
+        "podcast_transcripts": transcripts - caps["read"],
+        "youtube_captions": caps,
         "guest_hosts": {"watched": len(hosts), "uploads": len(uploads), "errors": host_errors},
         "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "previous_week": str(prev) if prev else None,
@@ -655,6 +721,8 @@ def main(argv=None) -> int:
                "Closes for the numbers table: prices.md", ""]
         for c in captures:
             idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
+    idx.insert(-1, f"YouTube captions: {caps['read']} videos read, {caps['none']} had none, "
+                   f"{caps['failed']} failed" + (f"; STOPPED: {caps['stopped']}" if caps["stopped"] else ""))
     if hosts:
         idx.insert(-1, f"Guest spots: {len(uploads)} uploads from {len(hosts)} host shows "
                        f"matched against guest names ({len(host_errors)} hosts failed or cut short)")

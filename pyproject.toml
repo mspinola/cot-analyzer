@@ -137,6 +137,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff==0.15.22"]
+# the weekly consensus gatherer on the Mac: reads YouTube captions (scripts/consensus_gather.py)
+consensus = ["youtube-transcript-api>=1.2"]
 
 [project.urls]
 Repository = "https://github.com/mspinola/cot-analyzer"
