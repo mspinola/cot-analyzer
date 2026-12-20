@@ -106,7 +106,8 @@ def window(week: dt.date) -> tuple[dt.datetime, dt.datetime]:
 def midweek_window(day: dt.date) -> tuple[dt.date, dt.datetime, dt.datetime]:
     """(since, start, end) for a midweek check run on `day`: the Sunday it follows, then
     that Sunday's end through the end of `day` (UTC, with the same day of grace at the
-    far end). Sunday evening is included so nothing posted after the weekly run is lost."""
+    far end). It starts at 7 AM ET on Sunday, so nothing posted after the weekly 8 AM run is
+    lost."""
     since = week_of(day)
     start = dt.datetime.combine(since, dt.time(12), dt.timezone.utc)
     end = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(23, 59), dt.timezone.utc)
