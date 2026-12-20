@@ -88,6 +88,9 @@ flowchart LR
   Edition, Bloomberg Intelligence, Odd Lots, Wall Street Week) publish a transcript with every episode, and the
   gatherer saves those for the Sunday run (the week) and the Wednesday check (Monday to
   Wednesday). They stay in `~/.cache`; the page carries only the scored read.
+  YouTube voices get the same treatment from captions: the gatherer reads the captions of
+  each voice's newest long videos (`youtube-transcript-api`, the `consensus` extra in
+  `pyproject.toml`), one request at a time, and stops for the run if YouTube refuses.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the

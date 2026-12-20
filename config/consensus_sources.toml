@@ -16,6 +16,9 @@
 #            is saved beside the voice's file for the scorer to read
 #   local    keys of LOCAL_SOURCES in the gatherer: paid files on the Mac
 #   browser  pages the weekly job reads in Chrome (signed-in or script-hostile sites)
+#   captions YouTube items (own uploads and guest spots) get their captions read for the
+#            newest few long videos, saved like podcast transcripts. On unless the voice
+#            has `podcasts`; `captions = false` turns it off for a voice
 #   search   what to search the web for when there is no feed (guest spots, headlines)
 #   guest    names to look for in the TITLES of this week's uploads from the interview
 #            shows under [guests] below. For voices who mostly appear on other people's
@@ -211,6 +214,7 @@ feeds = [
   "https://feeds.simplecast.com/4LDzav57",
   "https://video-api.shdsvc.dowjones.io/api/podcasts/the%20wall%20street%20journals%20your%20money%20matters/feed",
 ]
+browser = ["https://www.audioscrape.com/podcast/wsjs-take-on-the-week"]  # full transcript, same day
 search = "audioscrape WSJ Your Money Briefing this week"
 note = "Free: markets headlines RSS (titles and decks), WSJ podcast transcripts on audioscrape"
 
@@ -241,23 +245,26 @@ name = "The Motley Fool"
 url = "https://www.youtube.com/@MotleyFool"
 group = "Mainstream media"
 youtube = ["MotleyFool"]
-note = "fool.com's feeds answer 401 to scripts; YouTube uploads and free articles only"
-
-# --- YouTube (14, three of them in the fades callout) --------------------------------------------
+browser = ["https://www.audioscrape.com/podcast/motley-fool-money"]  # daily podcast, transcribed
+note = "YouTube captions and the Motley Fool Money transcripts on audioscrape; fool.com's feeds answer 401 to scripts"
 
 [[voice]]
 name = "FT Unhedged"
 url = "https://www.ft.com/unhedged-podcast"
 group = "Mainstream media"
 feeds = ["https://feeds.acast.com/public/shows/6478a825654260001190a7cb"]
-note = "Financial Times markets podcast, Tuesdays and Thursdays. Score from the episode descriptions; most link a free transcript on ft.com, worth opening in Chrome when the call is unclear"
+browser = ["https://www.audioscrape.com/podcast/unhedged"]  # full transcripts, within a day or two
+note = "Financial Times markets podcast, Tuesdays and Thursdays. Read the transcripts on audioscrape (ft.com refuses scripts); the feed descriptions are the fallback"
 
 [[voice]]
 name = "Schwab On Investing"
 url = "https://www.schwab.com/learn/on-investing"
 group = "Mainstream media"
 feeds = ["https://feeds.schwab.com/oninvesting"]
-note = "Weekly, Fridays: Liz Ann Sonders on stocks and Kathy Jones or Collin Martin on bonds. Long episode write-up in the feed (the disclosures after it are not content)"
+browser = ["https://www.schwab.com/OnInvesting"]  # open the newest episode page: the full transcript is on it
+note = "Weekly, Fridays: Liz Ann Sonders on stocks and Kathy Jones or Collin Martin on bonds. The episode page on schwab.com carries the full transcript with speaker names; the feed write-up is the fallback (the disclosures after it are not content)"
+
+# --- YouTube (14, three of them in the fades callout) --------------------------------------------
 
 [[voice]]
 name = "Meet Kevin"
@@ -392,7 +399,11 @@ url = "https://www.cnbc.com/squawk-box-us/"
 group = "TV and podcasts"
 # Squawk Pod (daily Squawk Box highlights) and Squawk on the Street as podcasts
 feeds = ["https://feeds.simplecast.com/VHAcgaw_", "https://feeds.simplecast.com/GcylmXl7"]
+# CNBC's YouTube channel posts the shows' interviews as clips with captions. It is busy, so
+# the feed's 15 uploads cover only the last hours before each run; read what is there.
+youtube = ["CNBCtelevision"]
 search = "Squawk on the Street market view this week"
+note = "No transcripts exist for the podcasts (audioscrape lists them untranscribed). Score from the YouTube clip captions plus episode descriptions"
 
 [[voice]]
 name = "Fox Business Varney & Co"
@@ -405,6 +416,8 @@ name = "Forward Guidance (Blockworks)"
 url = "https://www.youtube.com/@ForwardGuidanceBW"
 group = "TV and podcasts"
 youtube = ["ForwardGuidanceBW"]
+feeds = ["https://feeds.megaphone.fm/forwardguidance"]
+note = "On hiatus since Dec 4, 2026 (host change); the show said it returns in January 2027. Nothing to read until then is expected, not a failure"
 
 # --- Retail social (2) -----------------------------------------------------------
 # Both come pre-scored in the VPS collector's Wednesday summary (docs/retail-social.md).
