@@ -277,6 +277,12 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
     no charts, no long quotes and none of his trade ideas. A survey is never a stance
     row; Donnelly's own view, from the same letters, is scored like any newsletter.
 - `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
+  The **Conviction** column is the herd's, and it is computed: from the asset's stance
+  rows, High when 70% or more of its sources are on one side, Medium from 55%, Low below
+  that, Thin under five sources (the Agreement table's cut-offs). Name the asset in the
+  Position cell exactly as the scores do ("Long Gold", "Underweight US equities") so the
+  page can match it; the page overwrites the cell and the checker warns when the written
+  word differs. Size is still your judgement.
 - `stances`, then `agreement_note` when one camp dominates the row count.
 - `scoreboard`: one row per **every** scored asset with `row_assets` and `camp_groups`
   filled in. `Agreement` is High at 70% or more on one side, Medium from 55%, Low under

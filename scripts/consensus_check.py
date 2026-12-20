@@ -249,6 +249,18 @@ def check(path: Path, voices: dict | None = None,
                     warnings.append(f"{key}: a table cell runs to {len(str(c))} characters "
                                     f"(keep it under {MAX_CELL}): {str(c)[:40]!r}…")
 
+    # the herd trader's Conviction column is computed on the page; keep the file in step
+    herd = (doc.get("herd_trader") or {}).get("table") or {}
+    if "Conviction" in (herd.get("columns") or []) and "Position" in herd["columns"]:
+        sys.path.insert(0, str(REPO / "src"))
+        import consensus_page as page
+        filled, _ = page.herd_conviction(herd, doc.get("stances"))
+        ci, pi = herd["columns"].index("Conviction"), herd["columns"].index("Position")
+        for was, now in zip(herd.get("rows") or [], filled["rows"]):
+            if ci < len(was) and was[ci] != now[ci]:
+                warnings.append(f"herd_trader {was[pi]!r}: conviction written {was[ci]!r} but the "
+                                f"scores make it {now[ci]!r} (the page shows {now[ci]!r})")
+
     # the scoreboard's words against the scores
     sb = doc.get("scoreboard")
     if isinstance(sb, dict) and sb.get("row_assets") and sb.get("camp_groups"):
