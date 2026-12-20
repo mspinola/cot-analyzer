@@ -2,7 +2,7 @@
  "schema": 1,
  "week": "2026-12-20",
  "period": "Dec 14–20, 2026",
- "built_from": "46-voice source list",
+ "built_from": "47-voice source list",
  "bottom_line": "The crowd is split on stocks for the first time in this series: a 6% three-day rebound turned Wall Street's guests, the Fast Money desk and Reddit into buyers, while the newsletters and most of YouTube call it a mechanical bounce to sell. AI / semis split the same way after Nvidia's 12% day and Micron's cooler outlook. The dollar lost its unanimous backing and defensives lost theirs. The one thing nearly everyone still agrees on is a hawkish Fed, with a January hike about 85% priced.",
  "drivers": {
   "intro": "Four stories, ranked by how hard they push the crowd. New since the Dec 16 file (which covered Dec 10–16, so Monday and Tuesday overlap): the Wednesday-to-Friday rebound, the Lutnick hearing, Micron's results and the first peak-hawkishness and peak-dollar calls.",
@@ -90,7 +90,7 @@
      "🔴 US equities",
      "Underweight, covering",
      "Low",
-     "17 bearish reads to 7 bullish and 10 neutral; the bulls are new this week"
+     "17 bearish reads to 8 bullish and 10 neutral; the bulls are new this week"
     ],
     [
      "🔴 AI / semis",
@@ -120,7 +120,7 @@
   ],
   "note": "Claude's synthesis of the scores, not any one source's view."
  },
- "agreement_note": "Read with care: newsletters supply 41 of the 120 rows and YouTube 35, against 28 from mainstream outlets, 10 from TV and 6 from retail social. 30 rows rest on headlines or titles alone and are drawn hollow. Bloomberg is scored from podcast transcripts for the first time. Dan Nathan is scored once, under RiskReversal; the Fast Money score reflects the other panelists.",
+ "agreement_note": "Read with care: newsletters supply 42 of the 121 rows and YouTube 35, against 28 from mainstream outlets, 10 from TV and 6 from retail social. 30 rows rest on headlines or titles alone and are drawn hollow. Bloomberg is scored from podcast transcripts for the first time. Dan Nathan is scored once, under RiskReversal; the Fast Money score reflects the other panelists.",
  "stances": [
   {
    "source": "Real Investment Advice / Lance Roberts",
@@ -369,6 +369,12 @@
    "group": "Newsletters",
    "asset": "Oil",
    "stance": 0
+  },
+  {
+   "source": "George Tkaczuk",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": 1
   },
   {
    "source": "Bloomberg",
@@ -1046,8 +1052,9 @@
    "name": "Newsletters",
    "lean": "bearish",
    "bullets": [
-    "Average stance: US equities -1.1, AI / semis -1.2, cybersecurity +1.0, gold +0.5, dollar +0.4.",
-    "The rebound turned nobody bullish: Roberts, Navigating The Market, Blacklion and Emons all call it mechanical (gamma unwind, options expiry, tax selling ending).",
+    "Average stance: US equities -0.9, AI / semis -1.2, cybersecurity +1.0, gold +0.5, dollar +0.4.",
+    "The rebound turned almost nobody bullish: Roberts, Navigating The Market, Blacklion and Emons all call it mechanical (gamma unwind, options expiry, tax selling ending).",
+    "The exception is George Tkaczuk's growth-stock letter (Dec 20): a rally attempt off a possible low, enough to start adding exposure, with the indexes still below their 200-day averages.",
     "42 Macro (Dec 18): model still all in cash, defensive longs narrowed, still expects a turn to risk-on within one to two months.",
     "Emons moved the most, from bearish to balanced: a clean double bottom, but most such rebounds have failed.",
     "The dollar is no longer unanimous: Blacklion is long the euro and Donnelly took his dollar profits."
@@ -1406,6 +1413,14 @@
      "-",
      "Nothing published this week",
      "0"
+    ],
+    [
+     "George Tkaczuk",
+     "Newsletters",
+     "Read",
+     "Dec 20",
+     "Rally attempt off a possible low: indexes back above their 21-day averages and growth stocks breaking out, so he is starting to add exposure; still below the 200-day, so it can fail",
+     "1"
     ],
     [
      "Bloomberg",
@@ -2493,7 +2508,7 @@
      "US equities",
      "-1.0",
      "-0.4",
-     "28 sources last week, 34 now"
+     "28 sources last week, 35 now"
     ],
     [
      "All sources",
@@ -2822,8 +2837,8 @@
   ],
   "rows": [
    [
-    "Newsletters (15)",
-    "Real Investment Advice / Lance Roberts, Wolf Street, Robin J Brooks, QTR's Fringe Finance, FedWatch Advisors (Ben Emons), Santiago Capital, Spectra Markets (Brent Donnelly), Prinsights (Nomi Prins), The Kobeissi Letter, 42 Macro, Navigating The Market, BlacklionCTA",
+    "Newsletters (16)",
+    "Real Investment Advice / Lance Roberts, Wolf Street, Robin J Brooks, QTR's Fringe Finance, FedWatch Advisors (Ben Emons), Santiago Capital, Spectra Markets (Brent Donnelly), Prinsights (Nomi Prins), The Kobeissi Letter, 42 Macro, Navigating The Market, BlacklionCTA, George Tkaczuk",
     "The Lead-Lag Report, AP Research, LiquidityWatch",
     "-"
    ],
@@ -2852,7 +2867,7 @@
     "-"
    ]
   ],
-  "note": "37 of 46 voices scored this week (43 reached). Santiago, Kobeissi, Boyle, Gammon, Alden and Wall Street Week were reached but gave no call that could be scored; LiquidityWatch published nothing; Varney & Co and Forward Guidance were not found for the second week. Halftime and Mad Money rest on episode descriptions and tracked picks through Dec 17 (no recap site carried this week's shows). Barron's weekly summary was not found. The Idea Farm digest of Wall Street research was read from the papers and sits beside the score. Several partial reads rest on titles or headlines. Fast Money's Monday and Tuesday shows were read for last week's file and carried over."
+  "note": "38 of 47 voices scored this week (44 reached). Santiago, Kobeissi, Boyle, Gammon, Alden and Wall Street Week were reached but gave no call that could be scored; LiquidityWatch published nothing; Varney & Co and Forward Guidance were not found for the second week. Halftime and Mad Money rest on episode descriptions and tracked picks through Dec 17 (no recap site carried this week's shows). Barron's weekly summary was not found. The Idea Farm digest of Wall Street research was read from the papers and sits beside the score. Several partial reads rest on titles or headlines. Fast Money's Monday and Tuesday shows were read for last week's file and carried over."
  },
  "sources": [
   {
@@ -2997,7 +3012,8 @@
   "The Motley Fool": "https://www.youtube.com/@MotleyFool",
   "Wall Street Journal": "https://www.wsj.com/finance",
   "Wolf Street": "https://wolfstreet.com/",
-  "Yahoo Finance": "https://www.youtube.com/@YahooFinance"
+  "Yahoo Finance": "https://www.youtube.com/@YahooFinance",
+  "George Tkaczuk": "https://rcmfs.com/"
  },
  "stories": [
   {

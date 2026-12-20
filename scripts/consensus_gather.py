@@ -17,7 +17,7 @@ What it collects, per voice in config/consensus_sources.toml:
   to the Mac), or over ssh from the VPS while the old collector is still the one running
 
 plus the AAII and NAAIM readings from the marketdata store and the previous week's
-snapshot. Voices with `browser` or `search` entries are listed as to-dos for the job.
+snapshot. Voices with `browser`, `mail` or `search` entries are listed as to-dos for the job.
 
 Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public repo):
 
@@ -112,8 +112,8 @@ def window(week: dt.date) -> tuple[dt.datetime, dt.datetime]:
 def midweek_window(day: dt.date) -> tuple[dt.date, dt.datetime, dt.datetime]:
     """(since, start, end) for a midweek check run on `day`: the Sunday it follows, then
     that Sunday's end through the end of `day` (UTC, with the same day of grace at the
-    far end). It starts at 7 AM ET on Sunday, so nothing posted after the weekly 8 AM run is
-    lost."""
+    far end). It starts at 7 AM ET on Sunday, before the weekly 2 PM run, so nothing posted around it
+    is lost."""
     since = week_of(day)
     start = dt.datetime.combine(since, dt.time(12), dt.timezone.utc)
     end = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(23, 59), dt.timezone.utc)
@@ -264,11 +264,12 @@ def captions(video_id: str) -> str | None:
 
 
 def add_captions(results: list[dict], cache: Path, per_voice: int = CAPTIONS_PER_VOICE,
-                 per_run: int = CAPTIONS_PER_RUN, pause: float = CAPTIONS_PAUSE) -> dict:
+                 per_run: int = CAPTIONS_PER_RUN, pause: float = CAPTIONS_PAUSE, also=()) -> dict:
     """Read the captions of each voice's newest long-form YouTube items (its own uploads
     and its guest spots). Shorts are skipped, and so are voices that already have podcast
     transcripts. Every voice gets its newest video before any voice gets a second one, so
-    the per-run ceiling thins the read evenly. Captions are kept in `cache` by video id.
+    the per-run ceiling thins the read evenly. Captions are kept in `cache` by video id;
+    `also` are folders to look in first (the store copy the producer fills).
     Stops asking YouTube for the whole run the first time it refuses this machine (cached
     captions are still used). Returns the counts for the manifest."""
     tally = {"read": 0, "cached": 0, "none": 0, "failed": 0, "skipped": 0, "stopped": None}
@@ -282,9 +283,9 @@ def add_captions(results: list[dict], cache: Path, per_voice: int = CAPTIONS_PER
                 continue
             i = todo[turn]
             vid = VIDEO_RE.search(i["link"]).group(1)
-            kept = cache / f"{vid}.txt"
-            if kept.is_file():
-                text = kept.read_text(encoding="utf-8")
+            have = kept(f"{vid}.txt", [*also, cache])
+            if have:
+                text = have.read_text(encoding="utf-8")
                 if text.strip():
                     i["transcript"] = text
                     tally["cached"] += 1
@@ -312,7 +313,7 @@ def add_captions(results: list[dict], cache: Path, per_voice: int = CAPTIONS_PER
                     r["errors"].append(f"captions of {i['title']!r}: {name}")
                 continue
             cache.mkdir(parents=True, exist_ok=True)
-            kept.write_text(text or "", encoding="utf-8")   # empty = the video has none
+            (cache / f"{vid}.txt").write_text(text or "", encoding="utf-8")   # empty = it has none
             if text:
                 i["transcript"] = text
                 tally["read"] += 1
@@ -325,20 +326,44 @@ AUDIO_PER_FEED = 5         # newest episodes per `audio` feed that get transcrib
 WHISPER_MODEL = os.environ.get("CONSENSUS_WHISPER_MODEL", "mlx-community/whisper-large-v3-turbo")
 
 
+FASTER_WHISPER_MODEL = os.environ.get("CONSENSUS_FASTER_WHISPER_MODEL", "turbo")
+MEDIA_DIR = Path("social") / "consensus_media"   # inside the marketdata store
+_faster = {}
+
+
 def transcribe(path: Path) -> str:
-    """Speech to text for one audio file, on this machine (mlx-whisper, Apple silicon;
-    needs ffmpeg). Raises ImportError when the optional package is missing."""
-    import mlx_whisper
+    """Speech to text for one audio file, on this machine: mlx-whisper where it is
+    installed (Apple silicon; needs ffmpeg), else faster-whisper (any CPU, the Windows
+    producer; it bundles its own audio decoder). Raises ImportError when neither is."""
+    try:
+        import mlx_whisper
+    except ImportError:
+        from faster_whisper import WhisperModel
+        if "model" not in _faster:
+            _faster["model"] = WhisperModel(FASTER_WHISPER_MODEL, device="cpu", compute_type="int8")
+        segments, _ = _faster["model"].transcribe(str(path), language="en")
+        return " ".join(seg.text.strip() for seg in segments)
     return mlx_whisper.transcribe(str(path), path_or_hf_repo=WHISPER_MODEL)["text"]
 
 
-def audio_transcript(url: str, cache: Path) -> str:
+def kept(name: str, folders) -> Path | None:
+    """The first of `folders` that already holds the file `name`, else None."""
+    return next((f / name for f in folders if (f / name).is_file()), None)
+
+
+def audio_key(url: str) -> str:
+    return hashlib.sha1(url.split("?")[0].encode()).hexdigest()[:16]
+
+
+def audio_transcript(url: str, cache: Path, also=()) -> str:
     """The transcript of one podcast episode's audio. Kept in `cache` by the audio URL, so
-    an episode is downloaded and transcribed once however many runs see it."""
-    key = hashlib.sha1(url.split("?")[0].encode()).hexdigest()[:16]
-    done = cache / f"{key}.txt"
-    if done.is_file():
+    an episode is downloaded and transcribed once however many runs see it. `also` are
+    folders to look in first and never write to (the store copy the producer fills)."""
+    key = audio_key(url)
+    done = kept(f"{key}.txt", [*also, cache])
+    if done:
         return done.read_text(encoding="utf-8")
+    done = cache / f"{key}.txt"
     cache.mkdir(parents=True, exist_ok=True)
     sound = cache / f"{key}.audio"
     try:
@@ -353,19 +378,23 @@ def audio_transcript(url: str, cache: Path) -> str:
     return text
 
 
-def add_audio(results: list[dict], cache: Path) -> dict:
+def add_audio(results: list[dict], cache: Path, also=(), per_run: int | None = None) -> dict:
     """Transcribe the episodes that `gather_voice` marked (`listen`), one at a time: the
-    model uses the whole GPU. Stops for the run when the package or ffmpeg is missing."""
-    tally = {"read": 0, "cached": 0, "failed": 0, "seconds": 0, "stopped": None}
+    model uses the whole machine. `per_run` caps how many new ones a run takes on (the
+    rest are counted as `waiting`). Stops for the run when the package or ffmpeg is
+    missing."""
+    tally = {"read": 0, "cached": 0, "failed": 0, "waiting": 0, "seconds": 0, "stopped": None}
     began = time.monotonic()
     for r in results:
         for i in r["items"]:
             if not i.pop("listen", False) or i.get("transcript") or tally["stopped"]:
                 continue
-            key = hashlib.sha1(i["audio"].split("?")[0].encode()).hexdigest()[:16]
-            was_cached = (cache / f"{key}.txt").is_file()
+            was_cached = bool(kept(f"{audio_key(i['audio'])}.txt", [*also, cache]))
+            if not was_cached and per_run is not None and tally["read"] >= per_run:
+                tally["waiting"] += 1
+                continue
             try:
-                i["transcript"] = audio_transcript(i["audio"], cache) or None
+                i["transcript"] = audio_transcript(i["audio"], cache, also) or None
             except ImportError:
                 tally["stopped"] = "mlx-whisper is not installed (pip install mlx-whisper; brew install ffmpeg)"
             except FileNotFoundError as e:   # ffmpeg missing
@@ -528,6 +557,7 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
             if lo <= m <= end:
                 out["local_files"].append(str(p))
     out["todo"] += [f"open {u}" for u in v.get("browser", [])] + \
+                   [f"mail: {q}" for q in v.get("mail", [])] + \
                    ([f"search: {v['search']}"] if v.get("search") else [])
     if v.get("note"):
         out["note"] = v["note"]
@@ -793,11 +823,13 @@ def main(argv=None) -> int:
             lambda v: gather_voice(v, start, end, paid_dir, yt_cache, uploads), voices))
     cache_path.write_text(json.dumps(yt_cache, indent=1))
 
+    media = Path(args.store).expanduser() / MEDIA_DIR   # filled by scripts/consensus_media.py
     caps = ({"read": 0, "cached": 0, "none": 0, "failed": 0, "skipped": 0,
              "stopped": "--no-captions"} if args.no_captions
-            else add_captions(results, root / "captions"))
-    heard = ({"read": 0, "cached": 0, "failed": 0, "seconds": 0, "stopped": "--no-audio"}
-             if args.no_audio else add_audio(results, root / "audio"))
+            else add_captions(results, root / "captions", also=[media / "captions"]))
+    heard = ({"read": 0, "cached": 0, "failed": 0, "waiting": 0, "seconds": 0,
+              "stopped": "--no-audio"}
+             if args.no_audio else add_audio(results, root / "audio", also=[media / "audio"]))
     transcripts = 0
     for r in results:
         for i in r["items"]:
