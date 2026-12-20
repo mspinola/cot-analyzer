@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~44 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays after the 7 AM ET retail summary; the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~46 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 8 AM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -57,14 +57,19 @@ checkout is dirty and not a worktree, use `git worktree add`).
 CONSENSUS_VPS=root@bluemagicai.com $PY scripts/consensus_gather.py --week $WEEK
 ```
 
+If Wednesday's midweek check ran, `INDEX.md` names its gather folder near the top: read
+its mainstream and busy-YouTube files too, because those feeds only keep a few days and
+the early-week headlines are gone from Sunday's fetch.
+
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
 of every voice with what was fetched and what is left to do), `voices/<slug>.md` (each
 voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid
-files), `surveys.md` (AAII, NAAIM), `retail_social.json` (the collector's pre-scored
-Reddit and StockTwits rows) and `manifest.json`. The retail summary comes from the
-marketdata store (`social/retail_social/weekly/<week>.json`, written on the Windows
-producer at 7 AM and synced to the Mac); `CONSENSUS_VPS` (`root@bluemagicai.com`) is only a
-fallback while the old VPS collector still runs. A feed that
+files), `surveys.md` (AAII, NAAIM), `prices.md` (the week's closes from the marketdata
+store), `retail_social.json` (the collector's pre-scored Reddit and StockTwits rows) and
+`manifest.json`. The retail summary comes from the marketdata store
+(`social/retail_social/weekly/<week>.json`, written on the Windows producer at 7 AM and
+synced to the Mac); `CONSENSUS_VPS` (`root@bluemagicai.com`) is only a fallback while the
+old VPS collector still runs. A feed that
 fails is a coverage note, not a reason to stop. YouTube feeds hold only the newest 15
 uploads, so a busy channel (Bloomberg, Meet Kevin, Jikh) gets a to-do to browse its Videos
 tab for the start of the week.
@@ -76,8 +81,12 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
 - **Feed items**: read the titles and excerpts; open the two or three posts per voice that
   carry a market call.
 - **Local files** (paths listed): read them with the Read tool (PDFs work). 42 Macro: the
-  latest Around the Horn transcript is the main read (regime, KISS model positioning,
-  what they like and dislike). Howell: the Global Liquidity Watch's liquidity call.
+  latest Around the Horn is the main read (regime, KISS model positioning, what they
+  like and dislike). The slide deck (`decks/ath`) arrives by Saturday and the transcript
+  (`transcripts/ath`) of the same show only on Monday, so on a Sunday the newest show is
+  the deck and any transcript listed is last week's show: score from the newest show,
+  and use the older transcript only for context. A deck is the slides, not the spoken
+  commentary, so take positions and regime calls from it and do not invent the talk. Howell: the Global Liquidity Watch's liquidity call.
 - **Browser to-dos** (Claude in Chrome; Matt is signed in to audioscrape and X):
   - *CNBC Fast Money first* (Matt's priority): audioscrape.com/podcast/cnbcs-fast-money,
     every episode in the week; click into each, get_page_text; final trades are at the
@@ -95,10 +104,70 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   - Quiver: ignore rows dated in the future, and read a plain "Final Trade" in context
     (some are sells); cnbcfix.com has Halftime final trades too.
   - JavaScript `fetch` output gets blocked by the extension; read rendered page text.
-- **Search to-dos**: one web search each (guest spots for Alden, Gromen, Howell, Soloway;
-  Barron's weekly summary via intellicurious.com; Reuters Wall St Week Ahead).
+- **Bloomberg podcasts.** Bloomberg and Wall Street Week are scored from their podcast
+  transcripts, not headlines. The gatherer saves each episode's transcript under
+  `voices/bloomberg/` and `voices/wall-street-week-bloomberg/`, and the voice file lists
+  them ("TRANSCRIPT (read it)"). There are about 20 Bloomberg episodes a week, so read in
+  this order: the titled Surveillance episodes (the radio show, several strategist
+  segments each), Daybreak, then the "Surveillance TV" episodes for the guests you have
+  not already heard; Bloomberg Intelligence for sector and company calls (AI / semis,
+  energy, banks); Odd Lots only when it is about markets. Tally what guests and hosts
+  say per asset (stocks, AI / semis, oil, rates short end and long end, dollar, gold) day
+  by day, then score the week weighted to the last three shows. When the tone turned
+  during the week, say so in the mainstream camp bullet in one line ("turned from very
+  bearish to slightly bearish by Friday; AI demand seen as intact"). A row scored this way
+  does not carry `"basis": "headlines"`. Paraphrase only: no quotes from the shows, and
+  the transcripts stay in the cache folder, never in the repository.
+- **Guest spots** (Alden, Gromen, Howell, Soloway): the gatherer watches about 30
+  interview shows (`[guests] hosts` in the source list) and lists any upload whose title
+  names one of them under that voice as "[guest on <show>] <title>". Score it for the
+  guest, under the guest's name, not for the show. INDEX.md says how many host uploads
+  were checked and which hosts failed or were cut short. Still do the one web search
+  each as a backstop, and skip clip channels that re-post old interviews.
+- **The Idea Farm digest** (Matt, Dec 20): Meb Faber's weekly email of Wall Street and
+  asset-manager research, sent Sunday morning from mebane@theideafarm.com. Read it with
+  the Gmail connector (search `from:theideafarm.com newer_than:8d`, then get the thread
+  as plain text; read only, never label, archive or reply). It is a digest of other
+  houses' research, not one voice, so it is **never a stance row**: it feeds a
+  "Wall Street research" tile beside the headline and one Details table (section 5).
+  **Read the papers, not the blurbs** (Matt, Dec 20: quality of the read comes first,
+  run time is not a constraint; a tile built on the email's one-line summaries is not
+  worth keeping). Open every Research and Bonus Content piece that carries a market
+  view and read it: short notes in full; for a long outlook, the executive summary, the
+  forecast tables (index target and EPS, 10-year, fed funds, dollar, oil, gold), the
+  allocation section and the risks. Note per house what it says on each scored asset,
+  with its numbers, its horizon (this week, next year, evergreen) and whether it was
+  written before or after the week's main move. Skip the sponsor block, podcasts
+  recorded before the week and pieces that are not about markets (name the skipped
+  ones in the table's note). A paper that will not load is listed as not read, never
+  filled in from the blurb. No email this week (or Gmail not connected): say so in the
+  coverage note and leave the tile out.
+- **Search to-dos**: one web search each (Barron's weekly summary via intellicurious.com;
+  Reuters Wall St Week Ahead).
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
   from scripts; headlines and secondary write-ups are fine.
+- **YouTube captions.** The gatherer reads the captions of each YouTube voice's newest
+  long videos (up to three, its guest interviews included) and saves them beside the
+  voice file like podcast transcripts ("TRANSCRIPT (read it)"). Read those before
+  scoring: a row scored from a transcript does not carry `"basis": "headlines"`. Captions
+  are auto-generated, so names and tickers are often misspelled and there are no speaker
+  labels; in a guest interview, score what the guest says, not the host. YouTube refuses
+  a machine that asks too fast or too often, so the gatherer paces itself (45 requests a
+  run, four seconds apart, each video asked for once ever) and stops asking at the first
+  refusal. INDEX.md gives the counts; "left unread" videos fall back to title and
+  description, and a STOPPED line goes in the coverage note. Never work around a refusal
+  by fetching captions another way in the same run: it lengthens the block.
+- **Podcast audio.** CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise
+  publish no transcripts, so the gatherer transcribes their newest episodes on this Mac
+  (mlx-whisper; about a minute per quarter hour of audio, so a full week adds up to 50
+  minutes to the gather; episodes done on Wednesday are not redone). The files sit beside
+  the voice file like the others. They open with advertisements and carry no speaker
+  labels: skip the ad reads, and tell panelists apart by how the host addresses them.
+  For Halftime and Mad Money, picks named on air count like Quiver's tracked picks.
+- **Missing packages.** If INDEX.md says a package is not installed, install it once
+  into the main checkout's venv with uv (the venv has no pip):
+  `uv pip install --python "$PY" youtube-transcript-api mlx-whisper`, then rerun the
+  gather. ffmpeg comes from Homebrew.
 - **Check recording dates.** Real Vision re-uploads old shows with new dates, and guest-
   spot searches return reposts: score a view only if it was recorded this week.
 - YouTube's Videos tab lists about 30 uploads; for a channel that posts more, sample the
@@ -140,6 +209,14 @@ Leave `basis` out for a full read.
 - Assets, spelled exactly, so weeks compare: `US equities`, `AI / semis`, `Defensives`,
   `Treasuries`, `US dollar`, `Gold`, `Oil`, `Bitcoin`, `HY credit`, `Cybersecurity`. Add a
   new one only when three or more voices talk about it.
+- **One name per thing, everywhere in the file.** Use the asset names above in every
+  table, label and bullet too: `US equities`, never "US stocks"; `AI / semis`, never "AI
+  and semis"; `Oil`, never "Oil / energy" (the checker warns). An asset with no majority
+  is "Split" (with its lean), not "Mixed" or "Low"; "Thin" is only for fewer than five
+  sources; a source's own two-sided view is "mixed", scored 0.
+- **Short cells.** In the `drivers` and `herd_trader` tables keep every cell to about a
+  dozen words (90 characters; the checker warns). These are the landing tables and are
+  read at a glance: one fact or one reason per cell, the rest goes in Details.
 - Retail social: start from `retail_social.json`'s `stances`, then sanity-check each row
   against the raw counts shown beside it. Drop a StockTwits row built on fewer than three
   days of collection (the summary's `coverage` says how many) and say so in the coverage
@@ -164,7 +241,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 
 - `period` (Monday to Sunday, "Dec 14–20, 2026"; the gatherer also pulls the Sunday
   before as a grace day: use those items only if last week's file missed them; the first
-  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("44-voice source list"), `week`, `schema: 1`.
+  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("46-voice source list"), `week`, `schema: 1`.
 - `bottom_line`: one paragraph opening "The crowd is …", the split and the one thing
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
@@ -187,31 +264,72 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 - `beside`: the reads that are NOT in the score, shown beside the headline (Matt's call,
   Dec 16: beside it, never inside it). `{intro, tiles: [{name, read, note}], note}`. The
   page adds the first tile itself (media and commentary on US equities, from the stance
-  rows). Write three more: **retail surveys** (AAII bulls, bears, spread against its
-  long-run average of about +6.5), **active managers** (NAAIM exposure and its change)
-  and **Wall Street targets** (the average strategist S&P target against the index, from
-  a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
+  rows). Write two more: **investor surveys** (AAII and NAAIM in ONE tile, in words only:
+  where individual investors sit against their long-run average and whether managers are
+  lightly or fully invested, with `"link": {"label": "Current readings and history on the
+  Sentiment Surveys monitor", "url": "https://surveys.bluemagicai.com/"}`; Matt, Dec 17:
+  the numbers already live on the surveys page, so no AAII or NAAIM figures in the tile
+  and no AAII or NAAIM rows in `numbers`) and **Wall Street targets** (the average
+  strategist S&P target against the index, from a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
   is coloured. The `note` under the tiles says what the gap between them means. These are
   never stance rows.
+  - **Wall Street research (The Idea Farm digest)** gets a tile each week it arrives:
+    name "Wall Street research (The Idea Farm digest, <Mon D>)", `read` the overall lean
+    in a few words (start with Bullish, Bearish or Neutral), `note` what the houses argue
+    per asset with their numbers, whether the pieces are about the week or the year
+    ahead and whether they predate the week's move, and a `link` to the public post
+    (`https://news.theideafarm.com/p/<mm-dd>`, given at the foot of the email). Add one
+    Details table: House, Piece, What it argues, Calls and numbers, Horizon. Use the same
+    read in "Newsletters vs Wall Street" so that table is not only target numbers.
+    Paraphrase; no charts and no long quotes.
+  - **Occasional surveys** get a tile of their own in the week they are published (Matt,
+    Dec 17). The one to expect is Brent Donnelly's am/FX reader survey (Spectra Markets,
+    run on X and in his newsletter, a few hundred macro traders): the gatherer lists new
+    `AMFX*.pdf` files under the Spectra voice. Tile name: who was asked, by whom and when.
+    `read`: the two or three strongest majorities in plain words. `note`: the number of
+    respondents, each headline share, the horizon (his year-ahead survey is a view on
+    next year, not on this week) and what it did not ask. Add one Details table with the
+    top answer per question. Headline shares only: it is a paid, confidential letter, so
+    no charts, no long quotes and none of his trade ideas. A survey is never a stance
+    row; Donnelly's own view, from the same letters, is scored like any newsletter.
 - `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
+  The **Conviction** column is the herd's, and it is computed: from the asset's stance
+  rows, High when 70% or more of its sources are on one side, Medium from 55%, Low below
+  that, Thin under five sources (the Agreement table's cut-offs). Name the asset in the
+  Position cell exactly as the scores do ("Long Gold", "Underweight US equities") so the
+  page can match it; the page overwrites the cell and the checker warns when the written
+  word differs. Size is still your judgement.
 - `stances`, then `agreement_note` when one camp dominates the row count.
 - `scoreboard`: one row per **every** scored asset with `row_assets` and `camp_groups`
   filled in. `Agreement` is High at 70% or more on one side, Medium from 55%, Low under
   it (then the call is "Split"); with fewer than five sources write "Thin (N sources)". **Each
-  camp cell's words must match that camp's average score** (the page tints the cell by
-  the average; the checker fails a contradiction).
+  camp cell's words must match that camp's average score** (the page prints the average
+  under the words; the checker fails a contradiction). Write each camp cell as marker and
+  call ("🔴 Bearish", "🟡 Neutral", "Split", "No read"); a single-voice cell names the
+  voice in brackets ("🔴 Bearish (Nathan only)"). The page draws the dots itself.
 - `camps`: one box per camp; Fast Money gets a trader table; the retail box uses the
   summary's bullets and links surveys.bluemagicai.com.
 - `fades`: intro, table (source, their lean this week, fade says), bullets; say which fade
   is new information and which just agrees with the herd.
 - `source_links`: `{source: url}` for every scored source, copied from each voice's `url`
   in the source list; the page links the "Every score, by source" table with it.
-- `numbers` (same-day closes where possible, each with its date), `catalysts` (dated
+- `numbers`: **closes come from a price feed, never from a web search** (Matt, Dec 20:
+  the first Sunday file printed Thursday's Nvidia price for a week that ended Friday).
+  Start from `prices.md` in the gather folder (the marketdata store on disk: VIX, WTI,
+  gold, the index futures and ETFs, with the week's change and its low and high close).
+  For what the store does not hold (NVDA and other single stocks, the cash S&P 500 and
+  Nasdaq Composite, the 10-year yield, the spot dollar index, spot bitcoin) read daily
+  bars from the TradingView connector (`get-ohlcv`, e.g. `NASDAQ:NVDA`, `TVC:DXY`).
+  Every row is the week's last close, with its date; a futures row says "front future".
+  A level quoted by a voice or a write-up is a cross-check, not the source. If neither
+  feed has a row, leave it out and say so in the coverage note rather than print an
+  intraday or day-old figure.
+- `catalysts` (dated
   events AFTER the week's end only), `details` (voices table, Fast Money
   final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
   retail summary's tables, and "What moved since last week": sources and camp averages
   that changed by a point or more), `coverage` (read / stale / not covered per camp, and a
-  note with "N of 44 voices"), `sources` (public URLs only).
+  note with "N of 46 voices"), `sources` (public URLs only).
 
 ## 6. Check
 

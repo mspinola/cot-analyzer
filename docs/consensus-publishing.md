@@ -59,7 +59,7 @@ never quoted at length or attached.
 
 ## The weekly job
 
-Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 9 AM ET,
+Runs on Matt's Mac as a Claude Desktop **local scheduled task**, Sundays at 8 AM ET,
 after the retail summary (7 AM ET). Weeks run Monday to Sunday and are named for the
 Sunday (weeks up to 2026-12-16 ended on a Wednesday). It has to be the Mac: the paid 42 Macro and Howell files, the
 AAII and NAAIM store, the Chrome sign-ins (audioscrape transcripts, X) and the ssh key to
@@ -69,7 +69,7 @@ gone and stops if the week has already passed.
 
 ```mermaid
 flowchart LR
-  T[Desktop scheduled task<br/>Sun 9 AM ET] --> S[.claude/skills/consensus-weekly]
+  T[Desktop scheduled task<br/>Sun 8 AM ET] --> S[.claude/skills/consensus-weekly]
   S --> G[scripts/consensus_gather.py<br/>RSS, YouTube feeds, paid files,<br/>AAII/NAAIM store, VPS retail summary]
   G --> W[~/.cache/consensus-weekly/WEEK/<br/>INDEX.md + one file per voice]
   W --> C[Claude reads, plus Chrome:<br/>Fast Money transcripts, Quiver CNBC picks,<br/>Nathan's disclosures, X]
@@ -78,9 +78,23 @@ flowchart LR
   K --> PR[PR on consensus/week-WEEK<br/>Matt merges]
 ```
 
-- `config/consensus_sources.toml`: the 44 voices, each with its camp, callout flag and how
+- `config/consensus_sources.toml`: the 46 voices, each with its camp, callout flag and how
   it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
-  use these names exactly.
+  use these names exactly. Voices who mostly appear on other people's shows (Lyn Alden,
+  Luke Gromen, Michael Howell, Gareth Soloway) also carry `guest` names: the gatherer
+  pulls this week's uploads from the interview shows under `[guests] hosts` once and
+  files any upload whose title names the guest with that voice. Bloomberg and Wall
+  Street Week carry `podcasts`: Bloomberg's free podcast feeds (Surveillance, Daybreak US
+  Edition, Bloomberg Intelligence, Odd Lots, Wall Street Week) publish a transcript with every episode, and the
+  gatherer saves those for the Sunday run (the week) and the Wednesday check (Monday to
+  Wednesday). They stay in `~/.cache`; the page carries only the scored read.
+  YouTube voices get the same treatment from captions: the gatherer reads the captions of
+  each voice's newest long videos (`youtube-transcript-api`, the `consensus` extra in
+  `pyproject.toml`), paced (45 requests a run, four seconds apart, each video once) because YouTube blocks
+  an address that asks faster, and stops for the run if YouTube refuses. Podcasts with no
+  transcript at all (CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise;
+  `audio` in the source list) are transcribed on the Mac from their audio with
+  `mlx-whisper`, once per episode, cached in `~/.cache/consensus-weekly/audio`.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
@@ -112,23 +126,73 @@ On the VPS:
 Log: `/var/log/publish_consensus.log`. `export-consensus: no weeks` means `consensus/` is
 empty on the checkout; the published site is left as it was.
 
+## Midweek check
+
+A second, much lighter job runs on the Mac on **Wednesdays at 9 PM ET**
+(`.claude/skills/consensus-midweek/SKILL.md`). It reads Monday-to-Wednesday coverage and
+writes `consensus/midweek/<date>.json`: which of Sunday's calls have moved, what held, and
+what to watch into the weekend. It opens a pull request like the weekly job.
+
+```mermaid
+flowchart LR
+  S[Sunday 8 AM ET<br/>full snapshot, scored] --> P[consensus/WEEK.json]
+  W[Wednesday 9 PM ET<br/>midweek check, not scored] --> M[consensus/midweek/DATE.json]
+  P --> Page[Sunday's page]
+  M -->|one card under the bottom line| Page
+  P --> Year[Year page: one entry per week]
+  W -. keeps its gather folder .-> S
+```
+
+- It is **not a week**. It has no stance rows and no stories, gets no page of its own, and
+  the year page and the week dropdown never see it (they read `consensus/*.json` only).
+- The page draws it as a "Midweek check" card under the bottom line of the week named in
+  `since`, and says in the card that it is a partial read. Everything else on the page is
+  still Sunday's. When the next Sunday publishes, the card stays on the older week's page.
+- A call counts as moved only on three or more voices pointing a different way. Three
+  days is a thin sample, so most weeks show zero to two changes.
+- AAII (Thursday morning) and NAAIM (about noon Thursday) are not fresh on a Wednesday
+  night, so the midweek check leaves the surveys alone.
+- `scripts/consensus_gather.py --midweek` gathers the days since Sunday into
+  `~/.cache/consensus-weekly/midweek-<date>/`. Sunday's gather lists that folder in its
+  `INDEX.md`, so headlines that the short feeds have dropped by Sunday are still read.
+
+| Key | Shape | Drawn as |
+|---|---|---|
+| `date`, `since` | the check's date (the file name) and the Sunday week it follows | card title; which page carries the card |
+| `period` | text, "Dec 21–23, 2026" | the card's note |
+| `summary` | text, required | first line of the card |
+| `changes` | `[{asset, was, now, why}]`, `[]` when nothing moved | table: Asset, Sunday, Midweek, What changed |
+| `holding` | text | "Holding:" line |
+| `watch` | up to three dated bullets | bullets |
+| `read`, `of` | voices read, voices on the list | the card's note |
+
+`scripts/consensus_check.py consensus/midweek/<date>.json` gates it: `since` must be a
+committed week one to six days earlier, every `asset` must have been scored that week, and
+each `was` must match the call the page computed for Sunday.
+
 ## The file
 
 One object; `schema` is 1. Only `schema`, `week` and `bottom_line` are required; every
 other section is drawn when present and skipped when not, so a thin week still renders.
+
+**Page order.** The page opens with the landing: bottom line (text only),
+what's driving the story, and the herd as one trader. Under a "The detail" divider come
+the favorite fades, agreement (with the camp columns), camp by camp, surveys, numbers and catalysts,
+details and coverage (`SECTIONS` in `src/consensus_page.py`; Matt's order, Dec 17). A
+pinned bar under the title links to each of those sections and to the year page.
 
 | Key | Shape | Drawn as |
 |---|---|---|
 | `week` | `"2026-12-16"`, equal to the file name | the archive link |
 | `period`, `built_from` | text | header, right side |
 | `bottom_line` | text | first card |
-| `beside` | `{intro, tiles: [{name, read, note}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (retail surveys, active managers, Wall Street targets). Shown after the scoreboard, beside the headline score and never in it |
+| `beside` | `{intro, tiles: [{name, read, note, link?}], note}` | "Commentary vs surveys and Wall Street": the computed media read on `focus_asset`, then these tiles (one investor-surveys tile for AAII and NAAIM, in words with a `link` to surveys.bluemagicai.com where the numbers live; Wall Street targets; the week's Idea Farm digest of Wall Street research, when it arrived; and any one-off survey published that week, such as the Spectra Markets reader survey). Shown after camp by camp, beside the headline score and never in it |
 | `drivers` | `{intro, table}` | "What's driving the story" |
-| `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader" |
+| `herd_trader` | `{summary, table, bullets, note}` | "If the herd were one trader". The Conviction column is filled on the page from the stance rows of the asset the Position cell names (70% on one side High, 55% Medium, else Low; under five sources Thin) |
 | `stances` | list of `{source, group, asset, stance}`, stance an integer -2..+2. Optional `basis: "headlines"` on a row scored from headlines or titles alone: it counts the same and is drawn hollow with a "headlines" tag | three charts, below |
 | `agreement_note` | text | caveat under the agreement chart |
 | `focus_asset` | text, default `"US equities"` | which asset the per-source chart shows |
-| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | scoreboard; camp cells tinted by that camp's mean score with the count under them, assets scored but not written up added as rows |
+| `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | the camp columns of the Agreement table (there is no separate scoreboard section): each camp's written call, with that camp's mean score and source count under it (no cell colour and no bar; every call gets a small muted dot, "No read" and neutral calls are greyed, a bracketed "(Nathan only)" is printed small under the call; Matt, Dec 17). The reading notes sit under a "How to read this" fold. A row with a null asset (Fed policy) is printed as a line under the table. The `Consensus call`, `Agreement` and `Why` columns are still written and checked, but only the camp cells are drawn |
 | `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
 | `numbers` | table | key numbers |
@@ -152,8 +216,8 @@ label in bold.
   by camp.
 - *Every score, by source*: one row per source with each asset's score, so any call on
   the page can be checked.
-- *Scoreboard camp cells* (tinted only from three sources): the mean stance per asset and camp tints each written call,
-  with the score and source count under it (this replaced a separate heatmap, 2026-12-16).
+- *Camp cells of the Agreement table*: the mean stance per asset and camp, printed with
+  the source count under each written call. The cells are not coloured.
 
 `group` should be one of `Mainstream media`, `Newsletters`, `YouTube`,
 `TV and podcasts`, `Retail social` (that is the display order; any other camp name

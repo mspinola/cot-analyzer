@@ -50,15 +50,15 @@ def test_a_clear_majority_is_named_and_thin_assets_go_last():
     out = cp.agreement(rows)
     assert [(a["asset"], a["majority"], a["thin"]) for a in out] == [
         ("Stocks", "Bearish", False), ("Credit", "Bearish", True)]
-    chart = cp._agreement_chart(rows)
-    assert 'class="ar thin"' in chart and "few sources" in chart
+    chart = cp._agreement_table(rows)
+    assert 'class="thin"' in chart and "few sources" in chart
 
 
-def test_a_camp_cell_is_tinted_only_from_three_sources():
+def test_a_camp_cell_shows_its_score_and_count_without_a_tint():
     sb = {"columns": ["Asset", "Newsletters"], "rows": [["Stocks", "Bearish"], ["Credit", "Bearish"]],
           "row_assets": ["Stocks", "Credit"], "camp_groups": {"Newsletters": "Newsletters"}}
-    out = cp._scoreboard(sb, _rows("Stocks", -1, -1, -2) + _rows("Credit", -2, -2))
-    assert out.count("background:rgba") == 1 and "-2.0 · 2 src" in out
+    out = cp._agreement_table(_rows("Stocks", -1, -1, -2) + _rows("Credit", -2, -2), sb)
+    assert "background:" not in out and "-2.0 · 2 src" in out and "-1.3 · 3 src" in out
 
 
 def test_a_neutral_score_prints_zero_not_plus_zero():
@@ -75,7 +75,7 @@ def test_the_beside_tiles_sit_next_to_the_computed_media_read():
     assert 'class="tr pos">Bullish' in out and "8,590 &lt;avg&gt;" in out
 
 
-def test_the_beside_card_comes_after_the_scoreboard_not_under_the_bottom_line():
+def test_the_beside_card_comes_after_the_agreement_table_not_under_the_bottom_line():
     out = cp.render(_doc(
         stances=_rows("US equities", -1, -1, -2, -1, 0, 1),
         drivers={"table": {"columns": ["Driver"], "rows": [["x"]]}},
@@ -113,15 +113,24 @@ def test_camp_means_average_within_a_camp():
     assert cells[("US equities", "Newsletters")] == (-1.5, 2)
 
 
-def test_the_scoreboard_tints_written_calls_with_the_camp_scores():
+def test_the_agreement_table_carries_the_camp_calls_and_the_fed_line():
     sb = {"columns": ["Asset", "Consensus call", "Agreement", "Newsletters", "Why"],
           "rows": [["Fed", "Hawkish", "High", "Hawkish", "dots"],
                    ["US stocks", "Split", "Low", "Bearish", "targets"]],
           "row_assets": [None, "US equities"], "camp_groups": {"Newsletters": "Newsletters"}}
-    out = cp._scoreboard(sb, ROWS)
-    assert "-1.5 · 2 src" in out          # A and B, the two newsletters on US equities
-    assert "50% of 4" in out              # the agreement share under the written level
+    out = cp._agreement_table(ROWS, sb)
+    assert "Bearish<small>-1.5 · 2 src" in out   # the written call over A and B's mean
     assert ">Gold<" in out                # scored but not written up: a row of its own
+    assert '<p class="fedline"><b>Fed:</b> Hawkish. dots</p>' in out   # not a table row
+    assert "Consensus call" not in out and "targets" not in out
+
+
+def test_the_page_has_no_separate_scoreboard_section():
+    out = cp.render(_doc(stances=ROWS, scoreboard={
+        "columns": ["Asset", "Newsletters"], "rows": [["US stocks", "Bearish"]],
+        "row_assets": ["US equities"], "camp_groups": {"Newsletters": "Newsletters"}}))
+    assert 'id="scoreboard"' not in out and "#scoreboard" not in out
+    assert 'id="agreement"' in out and "-1.5 · 2 src" in out
 
 
 def test_the_us_stocks_chart_lists_every_source_by_camp():
@@ -145,7 +154,8 @@ def test_the_page_wears_the_monitors_header_with_itself_current():
     out = cp.render(_doc())
     assert 'aria-label="Monitors"' in out
     assert 'href="https://consensus.bluemagicai.com/" title="' in out
-    assert 'aria-current="page">Consensus</a>' in out
+    chip = '<span class="new">New</span>' if cp.ss.is_new("Consensus") else ""
+    assert f'aria-current="page">Consensus{chip}</a>' in out
 
 
 def test_the_site_is_index_for_the_newest_week_and_a_file_per_older_one(store, tmp_path):
@@ -226,10 +236,12 @@ def test_an_asset_with_no_majority_says_which_way_it_leans():
     assert {a["asset"]: a["label"] for a in cp.agreement(oil)}["Oil"] == "Mostly neutral"
 
 
-def test_the_bottom_line_carries_the_headline_numbers():
-    out = cp.render(_doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1)))
-    assert 'class="chips"' in out and "Bearish 67%" in out and "of 6" in out
-    assert out.index("Bottom line") < out.index('class="chips"') < out.index("herd agrees")
+def test_the_bottom_line_is_text_only_and_the_trader_points_to_agreement():
+    doc = _doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1))
+    doc["herd_trader"] = {"summary": "s", "table": {"columns": ["Position"], "rows": [["x"]]}}
+    out = cp.render(doc)
+    assert 'class="chips"' not in out
+    assert '<a href="#agreement">Agreement</a>' in out
 
 
 def test_a_headline_only_score_is_marked_but_still_counted():
@@ -248,3 +260,110 @@ def test_a_headline_only_score_is_marked_but_still_counted():
 
 def plain_rows():
     return _rows("US equities", -1, -1, -2, -1, 0, 0)
+
+
+def test_the_landing_comes_first_then_the_detail_in_the_bar_order():
+    doc = _doc(
+        stances=_rows("US equities", -1, -1, -2, -1, 0, 1),
+        drivers={"table": {"columns": ["Driver"], "rows": [["x"]]}},
+        herd_trader={"table": {"columns": ["Position"], "rows": [["x"]]}},
+        fades={"table": {"columns": ["Source"], "rows": [["x"]]}},
+        camps=[{"name": "Newsletters", "bullets": ["x"]}],
+        beside={"tiles": [{"name": "AAII", "read": "Average", "note": "n"}]},
+        numbers={"columns": ["Number"], "rows": [["x"]]},
+        coverage={"columns": ["Camp"], "rows": [["x"]]})
+    out = cp.render(doc, ["2026-12-16"])
+    body = out[out.index("<body>"):]
+    order = ["Bottom line", "driving the story", "If the herd were one trader", "The detail",
+             'id="fades"', 'id="agreement"', 'id="camps"', 'id="surveys"', 'id="numbers"',
+             'id="coverage"']
+    spots = [body.index(x) for x in order]
+    assert spots == sorted(spots)
+    # the bar links only the sections this week has, in the same order, then the year page
+    bar = body[body.index('<nav class="jump"'):body.index("</nav>", body.index('<nav class="jump"'))]
+    assert [h for h in __import__("re").findall(r'href="([^"]+)"', bar)] == [
+        "#fades", "#agreement", "#camps", "#surveys", "#numbers", "#coverage",
+        "timeline.html"]
+    assert bar.index("</a>") < body.index("Bottom line")
+
+
+def test_camp_calls_get_muted_dots_not_emoji_and_neutral_is_grey():
+    sb = {"columns": ["Asset", "Newsletters", "YouTube"],
+          "rows": [["Stocks", "🟡 Neutral", "🔴 Bearish"]], "row_assets": ["Stocks"],
+          "camp_groups": {"Newsletters": "Newsletters", "YouTube": "YouTube"}}
+    out = cp._agreement_table(_rows("Stocks", 0, 0, 0), sb)
+    assert '<span class="nt"><i class="nd neu"></i> Neutral</span>' in out
+    assert '<i class="nd neg"></i> Bearish' in out and "🟡" not in out and "🔴" not in out
+
+
+def test_every_camp_call_reads_the_same_way():
+    assert cp._camp_call("No read") == ('<span class="nt">No read</span>', "")
+    assert cp._camp_call("Bearish (Nathan only)") == ('<i class="nd neg"></i> Bearish', "Nathan only")
+    assert cp._camp_call("Bearish (1 voice)") == ('<i class="nd neg"></i> Bearish', "")
+    assert cp._camp_call("⚖️ Split") == ('<i class="nd neu"></i> Split', "")
+    assert cp._camp_call("🟢 Lean bullish")[0] == '<i class="nd pos"></i> Lean bullish'
+
+
+def test_the_reading_notes_are_folded_and_other_tables_get_muted_dots():
+    out = cp.render(_doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1),
+                         agreement_note="Read with care.",
+                         drivers={"table": {"columns": ["#", "Driver", "What happened",
+                                                        "Who it moves", "Reaction"],
+                                            "rows": [["1", "Fed", "Hiked", "All", "🔴 Selling"]]}}))
+    assert "<summary>How to read this</summary>" in out and "<li>Read with care.</li>" in out
+    assert '<i class="nd neg"></i> Selling' in out and "🔴" not in out
+
+
+MIDWEEK = {"schema": 1, "date": "2026-12-23", "since": "2026-12-20", "period": "Dec 21–23",
+           "summary": "Gold cracked.", "read": 18, "of": 44, "holding": "Stocks held.",
+           "changes": [{"asset": "Gold", "was": "🟢 Bullish", "now": "Split", "why": "Two turned"}]}
+
+
+def test_the_midweek_card_sits_under_the_bottom_line_and_says_it_is_partial():
+    out = cp.render(_doc(stances=ROWS), midweek=MIDWEEK)
+    assert out.index("Bottom line") < out.index('id="midweek"') < out.index("The detail")
+    assert "Midweek check · Wed Dec 23" in out and "1 call moved" in out
+    assert "from 18 of 44 voices" in out and "still Sunday" in out
+    quiet = cp.render(_doc(stances=ROWS), midweek=dict(MIDWEEK, changes=[]))
+    assert "No call has flipped since Sunday." in quiet and "no change" in quiet
+    assert 'id="midweek"' not in cp.render(_doc(stances=ROWS))
+
+
+def test_a_midweek_file_is_found_by_its_sunday_and_is_never_a_week(tmp_path, monkeypatch):
+    (tmp_path / "midweek").mkdir()
+    (tmp_path / "midweek" / "2026-12-23.json").write_text(json.dumps(MIDWEEK), encoding="utf-8")
+    (tmp_path / "2026-12-20.json").write_text(
+        json.dumps(_doc(week="2026-12-20", stances=ROWS)), encoding="utf-8")
+    monkeypatch.setenv("CONSENSUS_DIR", str(tmp_path))
+    assert cp.weeks() == ["2026-12-20"]
+    assert cp.midweek_for("2026-12-20")["date"] == "2026-12-23"
+    assert cp.midweek_for("2026-12-13") is None
+    written = cp.write_site(tmp_path / "site")
+    assert 'id="midweek"' in written["index.html"].read_text(encoding="utf-8")
+    assert not any("midweek" in name for name in written)
+
+
+def test_a_beside_tile_can_link_out():
+    out = cp.render(_doc(stances=ROWS, beside={"tiles": [
+        {"name": "Investor surveys", "read": "Neutral", "note": "About average.",
+         "link": {"label": "Surveys monitor", "url": "https://surveys.bluemagicai.com/"}}]}))
+    assert '<p class="more"><a href="https://surveys.bluemagicai.com/">Surveys monitor &rarr;</a></p>' in out
+
+
+def test_herd_conviction_is_filled_from_the_scores_by_the_agreement_cutoffs():
+    def rows(asset, *vals):
+        return [{"source": f"{asset}{i}", "group": "Newsletters", "asset": asset, "stance": v}
+                for i, v in enumerate(vals)]
+    stances = (rows("Gold", 1, 1, 2, 1, -1) + rows("US equities", -1, -1, -1, 0, 1, 1)
+               + rows("AI / semis", -1, -2, -1, 0, 1, 0, -1) + rows("Oil", 1, 1))
+    table = {"columns": ["Position", "Size", "Conviction", "Why"],
+             "rows": [["🟢 Long gold", "Small", "Low", "w"], ["🔴 US equities", "Under", "High", "w"],
+                      ["🔴 Underweight AI / semis", "Under", "x", "w"], ["🟢 Long oil", "Small", "High", "w"],
+                      ["🟡 Cash", "Big", "High", "w"]]}
+    filled, n = cp.herd_conviction(table, stances)
+    assert [r[2] for r in filled["rows"]] == ["High", "Low", "Medium", "Thin", "High"] and n == 4
+    assert table["rows"][0][2] == "Low"                       # the week's file is not changed
+    doc = {"week": "2026-12-20", "bottom_line": "b", "stances": stances,
+           "herd_trader": {"summary": "s", "table": table}}
+    out = cp.render(doc, ["2026-12-20"])
+    assert "Conviction is the herd" in out and "70% or more" in out

@@ -23,7 +23,7 @@ import timeline_site
 import visitors
 import viz_constants as vc
 import watchlist_site
-from components import controls
+from components import controls, sentiment_static
 
 utils.launch_logger.warning("Launch app_cot")
 
@@ -739,6 +739,15 @@ _SYSTEM_PAGES = (
 )
 
 
+def _new_monitor_urls():
+    """The monitor sites still carrying their "New" chip (`sentiment_static.NEW_UNTIL`),
+    by url, so the menu marks the same sites the monitors row does. Read when the
+    layout is built, so the chip leaves the menu at the first restart after its day."""
+    sites = dict(sentiment_static.SITES)
+    return {sites[name] for name in sentiment_static.NEW_UNTIL
+            if name in sites and sentiment_static.is_new(name)}
+
+
 def _nav_dropdown_item(label, href, external=False, new_tab=False):
     """One menu entry, with the id its active-state callback keys on.
 
@@ -757,6 +766,7 @@ def _nav_dropdown_item(label, href, external=False, new_tab=False):
     return dbc.DropdownMenuItem(
         label, href=href, external_link=external,
         target="_blank" if new_tab else None,
+        className="nav-new-after" if href in _new_monitor_urls() else None,
         id={'type': 'nav_dropdown_item', 'href': href})
 
 
@@ -768,8 +778,11 @@ def _nav_submenu(label, pages):
     always open, indented under its name, where it is the phone's stacked list.
     toggle=False keeps a click or tap on the group's name from closing the menu.
     """
+    # A group holding a new site wears the chip too, or it would be hidden until hover.
+    new = any(href in _new_monitor_urls() for _name, href in pages)
     return html.Div([
-        dbc.DropdownMenuItem(label, toggle=False, className="nav-submenu-label"),
+        dbc.DropdownMenuItem(label, toggle=False,
+                             className="nav-submenu-label" + (" nav-new-after" if new else "")),
         html.Div([_nav_dropdown_item(name, href, external=True, new_tab=True)
                   for name, href in pages],
                  className="dropdown-menu nav-submenu-items"),

@@ -68,3 +68,15 @@ id = "credit-stress"
 title = "Weakest credit cracks"
 theme = "Credit"
 about = "Stress in high yield, CCC debt, private credit or banks' loan books."
+
+[[story]]
+id = "relief-rally"
+title = "Relief rally or dead cat bounce"
+theme = "Stocks and sectors"
+about = "A sharp rebound after the selloff, argued as a durable low or as a mechanical bounce to sell. Not the selloff itself (stocks-selloff)."
+
+[[story]]
+id = "nvidia-hearing"
+title = "Nvidia chip-smuggling hearing"
+theme = "Politics and policy"
+about = "Washington's scrutiny of Nvidia: the chip-smuggling scandal, Senate hearings, subpoenas, export controls. Not the AI selloff as such (ai-unwind)."

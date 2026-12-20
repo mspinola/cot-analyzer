@@ -179,7 +179,8 @@ def test_the_monitor_row_matches_the_fund_pages_and_marks_this_page():
     tests/test_site_nav.py pins the same list): the trend funds folded into one entry
     that points at their summary, then ALLW and ORR, then the two market-context sites
     after a divider, with Surveys current."""
-    links = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>([^<]+)</a>', st._nav())
+    links = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>([^<]+)(?:<span class="new">New</span>)?</a>',
+                       st._nav())
     assert links == [("https://trend.bluemagicai.com/", "Trend following"),
                      ("https://allw.bluemagicai.com/", "ALLW"),
                      ("https://orr.bluemagicai.com/", "ORR"),
@@ -197,6 +198,23 @@ def test_the_monitor_row_matches_the_fund_pages_and_marks_this_page():
     # group stands for are not linked one by one.
     assert 'class="pages"' not in st._nav() and "dbmf.bluemagicai.com" not in st._nav()
     assert set(st.SITE_TITLES) == {name for name, _ in st.SITES}
+
+
+def test_a_new_monitor_carries_a_new_chip_until_its_day():
+    """Consensus is new (2026-12-18): its link in the row wears a "New" chip, the only
+    one that does, and the chip is gone the day after NEW_UNTIL."""
+    from datetime import date, timedelta
+    assert set(st.NEW_UNTIL) <= {name for name, _ in st.SITES}
+    until = st.NEW_UNTIL["Consensus"]
+    assert st.is_new("Consensus", until) and not st.is_new("Consensus", until + timedelta(days=1))
+    assert not st.is_new("Surveys", date(2026, 12, 18))
+    assert st.new_chip_html("Consensus", date(2026, 12, 18)) == '<span class="new">New</span>'
+    assert st.new_chip_html("Consensus", until + timedelta(days=1)) == ""
+    if st.is_new("Consensus"):
+        nav = st._nav()
+        assert nav.count('class="new"') == 1
+        assert re.search(r'consensus\.bluemagicai\.com/"[^>]*>Consensus<span class="new">New</span></a>', nav)
+    assert "nav.sites .new" in st.base_css()
 
 
 def test_the_header_is_the_fund_pages_header_with_the_surveys_dates():

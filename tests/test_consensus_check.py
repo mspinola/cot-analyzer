@@ -3,6 +3,7 @@ gatherer's date and feed handling (no network here)."""
 import datetime as dt
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -198,6 +199,242 @@ def test_a_full_youtube_feed_that_starts_mid_week_gets_a_todo(tmp_path, monkeypa
     assert r["status"] == "fetched" and any("Videos tab" in t for t in r["todo"])
 
 
+POD = b"""<?xml version="1.0"?><rss version="2.0"
+ xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+<item><title>Retail Sales and Bond Gauge</title><link>https://omny.fm/shows/s/retail</link>
+<pubDate>Wed, 16 Dec 2026 14:59:30 +0000</pubDate><description>Four segments</description>
+<podcast:transcript url="https://api.omny.fm/t/1.srt" type="application/srt" language="en"/>
+<podcast:transcript url="https://api.omny.fm/t/1.txt" type="text/plain" language="en"/></item>
+<item><title>No script</title><link>https://omny.fm/shows/s/none</link>
+<pubDate>Tue, 15 Dec 2026 14:00:00 +0000</pubDate></item>
+<item><title>Old</title><link>https://omny.fm/shows/s/old</link>
+<pubDate>Tue, 01 Dec 2026 14:00:00 +0000</pubDate>
+<podcast:transcript url="https://api.omny.fm/t/0.txt" type="text/plain"/></item>
+</channel></rss>"""
+
+
+def test_transcripts_lose_their_cue_numbers_and_time_stamps():
+    vtt = b"WEBVTT\n\n1\n00:00:01.000 --> 00:00:04.000\n<v Tom>Oil is down.\n\n2\n" \
+          b"00:00:04.000 --> 00:00:09.000\nOil is down.\nThe long end has peaked.\n"
+    assert gather.transcript_text(vtt) == "Oil is down.\nThe long end has peaked."
+    assert gather.transcript_text(b"[00:01:15] AI demand is intact &amp; rising") == \
+        "AI demand is intact & rising"
+    assert gather.transcript_text(b"word " * 100, limit=50).endswith("…[cut]")
+
+
+def test_a_podcast_voice_gets_this_weeks_transcripts_saved_beside_it(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(url, timeout=20):
+        calls.append(url)
+        return POD if url.endswith(".rss") else b"00:00:01 Stocks: slightly bearish."
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "Bloomberg", "group": "Mainstream media",
+                             "podcasts": ["https://omny/p.rss", "https://omny/2.rss"]},
+                            start, end, tmp_path, {})
+    assert calls == ["https://omny/p.rss", "https://api.omny.fm/t/1.txt",
+                     "https://omny/2.rss"]   # plain text, in-window only, cross-posts once
+    assert r["status"] == "fetched" and [i["title"] for i in r["items"]] == [
+        "Retail Sales and Bond Gauge", "No script"]
+    (tmp_path / "voices").mkdir()
+    assert gather.save_transcripts(r, tmp_path) == 1
+    saved = Path(r["items"][0]["transcript_file"])
+    assert saved.parent == tmp_path / "voices" / "bloomberg"
+    assert "Stocks: slightly bearish." in saved.read_text()
+    assert "TRANSCRIPT (read it): " + str(saved) in gather.voice_markdown(r)
+    json.dumps([{k: str(v) for k, v in i.items()} for i in r["items"]])
+    assert "transcript" not in r["items"][0]
+
+
+def test_a_failed_transcript_keeps_the_episode_and_notes_the_error(tmp_path, monkeypatch):
+    def fake(url, timeout=20):
+        if not url.endswith(".rss"):
+            raise OSError("gone")
+        return POD
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "Bloomberg", "group": "Mainstream media",
+                             "podcasts": ["https://omny/p.rss"]}, start, end, tmp_path, {})
+    assert len(r["items"]) == 2 and r["errors"][0].startswith("transcript of 'Retail Sales")
+    assert gather.save_transcripts(r, tmp_path) == 0
+
+
+AUDIO_FEED = b"""<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title>Fed Fears</title><link>https://cnbc/1</link><pubDate>Thu, 17 Dec 2026 20:00:00 +0000</pubDate>
+<enclosure url="https://cdn/ep1.mp3?aid=rss" type="audio/mpeg" length="1"/></item>
+<item><title>AI Sell-Off</title><link>https://cnbc/2</link><pubDate>Wed, 16 Dec 2026 20:00:00 +0000</pubDate>
+<enclosure url="https://cdn/ep2.mp3" type="audio/mpeg" length="1"/></item>
+<item><title>Bank Selloff</title><link>https://cnbc/3</link><pubDate>Tue, 15 Dec 2026 20:00:00 +0000</pubDate>
+<enclosure url="https://cdn/ep3.mp3" type="audio/mpeg" length="1"/></item>
+</channel></rss>"""
+
+
+def test_audio_feeds_are_transcribed_once_and_cached(tmp_path, monkeypatch):
+    fetched, heard = [], []
+    monkeypatch.setattr(gather, "fetch",
+                        lambda url, timeout=20: fetched.append(url) or (AUDIO_FEED if "feed" in url else b"mp3"))
+    monkeypatch.setattr(gather, "transcribe",
+                        lambda path: heard.append(path.read_bytes()) or "  The panel   is bearish. ")
+    start, end = gather.window(dt.date(2026, 12, 20))
+    v = {"name": "CNBC Halftime Report", "group": "TV and podcasts",
+         "audio": ["https://x/feed"], "audio_max": 2}
+
+    def run():
+        r = gather.gather_voice(v, start, end, tmp_path, {})
+        return r, gather.add_audio([r], tmp_path / "audio")
+    r, tally = run()
+    assert [i.get("transcript") for i in r["items"]] == ["The panel is bearish."] * 2 + [None]
+    assert tally["read"] == 2 and tally["cached"] == 0 and len(heard) == 2
+    assert not list((tmp_path / "audio").glob("*.audio"))          # audio is not kept
+    r, tally = run()
+    assert tally["read"] == 0 and tally["cached"] == 2 and len(heard) == 2
+    assert fetched.count("https://cdn/ep1.mp3?aid=rss") == 1
+
+
+def test_missing_whisper_stops_audio_with_a_note(tmp_path, monkeypatch):
+    monkeypatch.setattr(gather, "fetch", lambda url, timeout=20: AUDIO_FEED if "feed" in url else b"mp3")
+
+    def no_whisper(path):
+        raise ImportError("mlx_whisper")
+    monkeypatch.setattr(gather, "transcribe", no_whisper)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    r = gather.gather_voice({"name": "H", "group": "TV and podcasts", "audio": ["https://x/feed"]},
+                            start, end, tmp_path, {})
+    tally = gather.add_audio([r], tmp_path / "audio")
+    assert "not installed" in tally["stopped"] and tally["read"] == 0
+    assert r["status"] == "fetched" and len(r["items"]) == 3      # descriptions still there
+
+
+def _yt_voice(name, n, **extra):
+    items = [{"title": f"v{k}", "link": f"https://www.youtube.com/watch?v={k:011d}", "text": "",
+              "date": dt.datetime(2026, 12, 19 - k, tzinfo=dt.timezone.utc)} for k in range(n)]
+    return {"name": name, "items": items, "errors": [], **extra}
+
+
+def test_captions_go_round_the_voices_under_a_ceiling_and_are_cached(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(gather, "captions",
+                        lambda vid: asked.append(vid) or (None if vid == "K1".rjust(11, "x") else "Sell the bounce."))
+    monkeypatch.setattr(gather.time, "sleep", lambda s: None)
+    cache = tmp_path / "captions"
+
+    def voice(tag, n, **extra):
+        v = _yt_voice(tag, n, **extra)
+        for k, i in enumerate(v["items"]):
+            i["link"] = "https://www.youtube.com/watch?v=" + f"{tag}{k}".rjust(11, "x")
+        return v
+
+    def voices():
+        a, b, pod = voice("K", 5), voice("R", 2), voice("B", 3, captions=False)
+        a["items"][2]["link"] = "https://www.youtube.com/shorts/abcdefghijk"
+        return a, b, pod
+
+    def ids(*names):
+        return [n.rjust(11, "x") for n in names]
+    a, b, pod = voices()
+    tally = gather.add_captions([a, b, pod], cache, per_voice=3, per_run=4)
+    # one each first, then the second ones; the Short is skipped; the ceiling leaves K3 unread
+    assert asked == ids("K0", "R0", "K1", "R1")
+    assert tally["read"] == 3 and tally["none"] == 1 and tally["skipped"] == 1 and not tally["stopped"]
+    (tmp_path / "voices").mkdir()
+    assert gather.save_transcripts(a, tmp_path) == 1
+    assert "Sell the bounce" in Path(a["items"][0]["transcript_file"]).read_text()
+    a, b, pod = voices()                                    # a second run asks only for the new one
+    tally = gather.add_captions([a, b, pod], cache, per_voice=3, per_run=4)
+    assert asked[4:] == ids("K3") and tally["cached"] == 3 and tally["read"] == 1 and tally["none"] == 1
+
+
+def test_a_youtube_block_stops_caption_requests_for_the_whole_run(tmp_path, monkeypatch):
+    class IpBlocked(Exception):
+        pass
+
+    class Odd(Exception):
+        pass
+    calls = []
+
+    def fake(vid):
+        calls.append(vid)
+        raise (Odd() if len(calls) == 1 else IpBlocked())
+    monkeypatch.setattr(gather, "captions", fake)
+    monkeypatch.setattr(gather.time, "sleep", lambda s: None)
+    a, b = _yt_voice("A", 3), _yt_voice("B", 3)
+    tally = gather.add_captions([a, b], tmp_path / "c")
+    assert len(calls) == 2 and tally["failed"] == 1 and "IpBlocked" in tally["stopped"]
+    assert tally["skipped"] == 4 and a["errors"] == ["captions of 'v0': Odd"] and b["errors"] == []
+
+
+def test_a_missing_captions_package_is_a_note_not_a_crash(tmp_path, monkeypatch):
+    def fake(vid):
+        raise ImportError("no module")
+    monkeypatch.setattr(gather, "captions", fake)
+    tally = gather.add_captions([_yt_voice("A", 2)], tmp_path / "c")
+    assert tally["read"] == 0 and "not installed" in tally["stopped"]
+
+
+def _uploads(*titles):
+    return [{"title": t, "link": f"https://y/{n}", "host": "Wealthion", "text": "",
+             "date": dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)}
+            for n, t in enumerate(titles)]
+
+
+def test_guest_spots_match_whole_names_in_titles_only():
+    ups = _uploads("Luke Gromen: the dollar endgame", "GROMEN on gold", "Gromenator clips",
+                   "Markets wrap")
+    ups[3]["text"] = "Past guests include Luke Gromen"   # descriptions are not matched
+    hits = gather.guest_spots(["Luke Gromen", "Gromen"], ups, set())
+    assert [h["title"] for h in hits] == ["[guest on Wealthion] Luke Gromen: the dollar endgame",
+                                          "[guest on Wealthion] GROMEN on gold"]
+    assert ups[0]["title"] == "Luke Gromen: the dollar endgame"   # shared list untouched
+
+
+def test_guest_spots_skip_shorts_and_a_shows_repeat_upload():
+    ups = _uploads("Lyn Alden: #563", "Lyn Alden on debt", "Lyn Alden:  #563!", "Lyn Alden: #563")
+    ups[1]["link"] = "https://www.youtube.com/shorts/abc"
+    ups[3]["host"] = "MacroVoices"                      # another show, same title: kept
+    hits = gather.guest_spots(["Lyn Alden"], ups, set())
+    assert [h["link"] for h in hits] == ["https://y/0", "https://y/3"]
+
+
+def test_a_guest_voice_gets_host_uploads_once_and_counts_as_fetched(tmp_path):
+    start, end = gather.window(dt.date(2026, 12, 20))
+    ups = _uploads("Lyn Alden on fiscal dominance", "Michael Howell: liquidity peak")
+    v = {"name": "Lyn Alden", "group": "YouTube", "guest": ["Lyn Alden"], "search": "x"}
+    r = gather.gather_voice(v, start, end, tmp_path, {}, ups)
+    assert r["status"] == "fetched" and len(r["items"]) == 1
+    assert r["items"][0]["title"].startswith("[guest on Wealthion] Lyn Alden")
+    assert gather.guest_spots(["Lyn Alden"], ups, {"https://y/0"}) == []   # already held
+    assert gather.gather_voice(v, start, end, tmp_path, {})["status"] == "manual"
+
+
+def test_host_feeds_are_read_once_and_a_dead_host_is_a_note(monkeypatch):
+    feed = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Mike Howell returns'
+            b'</title><link href="https://y/9"/><published>2026-12-15T10:00:00+00:00'
+            b"</published></entry></feed>")
+    calls = []
+
+    def fake(url, timeout=20):
+        calls.append(url)
+        if "bad" in url:
+            raise OSError("gone")
+        return feed
+    monkeypatch.setattr(gather, "fetch", fake)
+    start, end = gather.window(dt.date(2026, 12, 20))
+    hosts = [{"name": "Good", "youtube": "UC" + "g" * 22}, {"name": "Bad", "youtube": "UCbad" + "b" * 19}]
+    items, errors = gather.host_uploads(hosts, start, end, {})
+    assert len(calls) == 2 and [i["host"] for i in items] == ["Good"]
+    assert len(errors) == 1 and errors[0].startswith("guest host Bad")
+
+
+def test_the_guest_hosts_in_the_source_list_are_channel_ids():
+    config = check.tomllib.loads(check.SOURCES.read_text(encoding="utf-8"))
+    hosts = config["guests"]["hosts"]
+    assert len({h["youtube"] for h in hosts}) == len(hosts) >= 20
+    assert all(h["name"] and re.fullmatch(r"UC[\w-]{22}", h["youtube"]) for h in hosts)
+    assert {v["name"] for v in config["voice"] if v.get("guest")} == {
+        "Lyn Alden", "Michael Howell", "Luke Gromen", "Gareth Soloway"}
+
+
 def test_a_written_agreement_level_must_match_the_rows(tmp_path):
     rows = [{"source": f"S{i}", "group": "Newsletters", "asset": "Gold", "stance": v}
             for i, v in enumerate([1, 1, 1, 1, 1, -1, 0])]   # 71% bullish: High
@@ -279,3 +516,109 @@ def test_the_retail_summary_comes_from_the_store_before_the_vps(tmp_path, monkey
     assert data == {"stances": []} and status.startswith("ok")
     data, status = gather.retail_summary(None, dt.date(2026, 12, 27), tmp_path)
     assert data is None and "skipped" in status
+
+
+def test_local_files_can_sit_beside_the_paid_folder(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "consensus_gather", SCRIPTS / "consensus_gather.py")
+    gather = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gather)
+    paid = tmp_path / "trading-stuff"
+    (paid / "amfx").mkdir(parents=True)
+    (paid / "amfx" / "a.pdf").write_text("x")
+    (tmp_path / "AMFX Top eight 17DEC26.pdf").write_text("x")
+    (tmp_path / "other.pdf").write_text("x")
+    found = gather.local_files(paid, gather.LOCAL_SOURCES["amfx"])
+    assert sorted(p.name for p in found) == ["AMFX Top eight 17DEC26.pdf", "a.pdf"]
+    assert gather.local_files(tmp_path / "missing", "x/*.pdf") == []
+
+
+def test_around_the_horn_is_read_from_the_deck_and_the_transcript(tmp_path):
+    paid = tmp_path / "trading-stuff"
+    for sub in ("decks", "transcripts"):
+        (paid / "42Macro" / sub / "ath").mkdir(parents=True)
+        (paid / "42Macro" / sub / "ath" / "a.pdf").write_text("x")
+    found = gather.local_files(paid, gather.LOCAL_SOURCES["42macro_ath"])
+    assert sorted(p.parent.parent.name for p in found) == ["decks", "transcripts"]
+
+
+def test_a_second_name_for_an_asset_and_a_long_landing_cell_are_warned(tmp_path):
+    long = "x" * (check.MAX_CELL + 1)
+    p = _week(tmp_path, herd_trader={"table": {"columns": ["Position", "Why"],
+                                               "rows": [["🔴 US stocks", long]]}})
+    _, warnings = check.check(p, VOICES)
+    assert any('"US stocks" should be written "US equities"' in w for w in warnings)
+    assert any("herd_trader: a table cell runs to" in w for w in warnings)
+
+
+def _midweek(tmp_path, **kw):
+    """A midweek check two days after `_week`'s Sunday, in a consensus/midweek folder."""
+    week = _week(tmp_path)
+    doc = {"schema": 1, "date": "2026-12-29", "since": "2026-12-27", "period": "Dec 28–29",
+           "summary": "Gold bulls took over.", "read": 3, "of": 3,
+           "changes": [{"asset": "Gold", "was": "🔴 Bearish", "now": "🟢 Bullish",
+                        "why": "A and B turned"}]}
+    doc.update(kw)
+    (week.parent / "midweek").mkdir(exist_ok=True)
+    p = week.parent / "midweek" / f"{doc['date']}.json"
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    return p
+
+
+def test_a_clean_midweek_check_passes_and_a_quiet_one_too(tmp_path):
+    assert check.check_midweek(_midweek(tmp_path)) == ([], [])
+    assert check.check_midweek(_midweek(tmp_path, changes=[])) == ([], [])
+
+
+def test_a_midweek_check_must_quote_sunday_and_name_scored_assets(tmp_path):
+    errors, _ = check.check_midweek(_midweek(tmp_path, changes=[
+        {"asset": "Gold", "was": "🟢 Bullish", "now": "🔴 Bearish", "why": "x"},
+        {"asset": "Oil", "was": "🟢 Bullish", "now": "Split", "why": "x"}]))
+    assert any("Sunday's call was" in e for e in errors)
+    assert any("Oil was not scored" in e for e in errors)
+
+
+def test_a_midweek_check_needs_a_week_to_follow_and_a_real_change(tmp_path):
+    errors, _ = check.check_midweek(_midweek(tmp_path, since="2026-12-20"))
+    assert any("no such week file" in e for e in errors)
+    errors, _ = check.check_midweek(_midweek(tmp_path, date="2027-01-05"))
+    assert any("1 to 6 days" in e for e in errors)
+    _, warnings = check.check_midweek(_midweek(tmp_path, changes=[
+        {"asset": "Gold", "was": "🔴 Bearish", "now": "🔴 Lean bearish", "why": "x"}]))
+    assert any("not a change of direction" in w for w in warnings)
+
+
+def test_the_midweek_window_starts_after_sunday_and_its_folder_reaches_sunday(tmp_path):
+    since, start, end = gather.midweek_window(dt.date(2026, 12, 23))
+    assert since == dt.date(2026, 12, 20) and start.date() == since and end.date() == dt.date(2026, 12, 24)
+    (tmp_path / "midweek-2026-12-23").mkdir()
+    (tmp_path / "midweek-2026-12-23" / "INDEX.md").write_text("x")
+    (tmp_path / "midweek-2026-12-16").mkdir()
+    (tmp_path / "midweek-2026-12-16" / "INDEX.md").write_text("x")
+    found = gather.midweek_captures(tmp_path, dt.date(2026, 12, 27))
+    assert [p.name for p in found] == ["midweek-2026-12-23"]
+
+
+def test_survey_numbers_belong_on_the_surveys_page_not_in_the_tiles(tmp_path):
+    p = _week(tmp_path, beside={"tiles": [
+        {"name": "Retail surveys (AAII)", "read": "Neutral", "note": "Bulls 41.5%"},
+        {"name": "Active managers (NAAIM)", "read": "Light", "note": "Exposure 57.3"}]})
+    _, warnings = check.check(p, VOICES)
+    assert any("ONE tile" in w for w in warnings)
+    p = _week(tmp_path, beside={"tiles": [
+        {"name": "Investor surveys (AAII and NAAIM)", "read": "Neutral", "note": "Average.",
+         "link": {"label": "Surveys", "url": "http://insecure.example"}}]})
+    errors, warnings = check.check(p, VOICES)
+    assert any("https url" in e for e in errors) and not any("ONE tile" in w for w in warnings)
+
+
+def test_prices_table_never_stops_the_gather(tmp_path, monkeypatch):
+    """The closes for the numbers table come from the marketdata store. A machine without
+    the store (CI, a fresh checkout) gets a note telling the scorer where to read them
+    instead, not a crash and not an empty table that looks like a week with no prices."""
+    monkeypatch.setenv("MARKETDATA_STORE", str(tmp_path))
+    out = gather.prices(tmp_path, dt.date(2026, 12, 20))
+    assert out.startswith("# Closes for the week ending 2026-12-20")
+    assert "TradingView" in out
+    assert "| SPY |" not in out          # nothing to print from an empty store

@@ -1,0 +1,3104 @@
+{
+ "schema": 1,
+ "week": "2026-12-20",
+ "period": "Dec 14–20, 2026",
+ "built_from": "46-voice source list",
+ "bottom_line": "The crowd is split on stocks for the first time in this series: a 6% three-day rebound turned Wall Street's guests, the Fast Money desk and Reddit into buyers, while the newsletters and most of YouTube call it a mechanical bounce to sell. AI / semis split the same way after Nvidia's 12% day and Micron's cooler outlook. The dollar lost its unanimous backing and defensives lost theirs. The one thing nearly everyone still agrees on is a hawkish Fed, with a January hike about 85% priced.",
+ "drivers": {
+  "intro": "Four stories, ranked by how hard they push the crowd. New since the Dec 16 file (which covered Dec 10–16, so Monday and Tuesday overlap): the Wednesday-to-Friday rebound, the Lutnick hearing, Micron's results and the first peak-hawkishness and peak-dollar calls.",
+  "table": {
+   "columns": [
+    "#",
+    "Driver",
+    "What happened",
+    "Who it moves",
+    "How the crowd is reacting"
+   ],
+   "rows": [
+    [
+     "1",
+     "🎅 Relief rally",
+     "S&P up about 6% in three days to 7,301; Dow and Nasdaq had erased 2026 gains on Tuesday",
+     "Every camp",
+     "⚖️ TV, Bloomberg guests and Reddit buy it; newsletters sell into it"
+    ],
+    [
+     "2",
+     "🏛️ Nvidia hearing",
+     "Lutnick testified Dec 17; NVDA rose 12% that day, still about 42% below its high",
+     "TV, mainstream, YouTube",
+     "🟡 Relief for the stock; subpoenas and new rules still ahead"
+    ],
+    [
+     "3",
+     "🦅 Hawkish Fed",
+     "Fed speakers point to more hikes; January about 85% priced",
+     "Every camp",
+     "🔴 Taken as given; a few now call it peak hawkishness"
+    ],
+    [
+     "4",
+     "🤖 Micron and AI debt",
+     "Micron fell 6% on its outlook; AI borrowing costs above 10% for weaker names",
+     "Newsletters, mainstream, TV",
+     "🔴 Beat-and-raise seen as over; credit desks avoid AI paper"
+    ]
+   ]
+  }
+ },
+ "herd_trader": {
+  "summary": "Still underweight and hedged, but no longer comfortable. The composite trader covered some shorts into the rally, sold the staples hiding place and kept the dollar and cyber longs.",
+  "table": {
+   "columns": [
+    "Position",
+    "Size",
+    "Conviction",
+    "Why the herd holds it"
+   ],
+   "rows": [
+    [
+     "🟢 Long cybersecurity",
+     "Small",
+     "High",
+     "Every voice that covered it is positive; called the contra-AI trade"
+    ],
+    [
+     "🟢 Long gold",
+     "Small",
+     "Medium",
+     "QTR, Prins and Gromen own it; 42 Macro is short and two bulls went neutral"
+    ],
+    [
+     "🟡 US dollar",
+     "Reduced long",
+     "Low",
+     "Newsletters and WSJ still like it; four voices now call the top"
+    ],
+    [
+     "🟡 Treasuries",
+     "Market weight",
+     "Medium",
+     "Recession hedge for Howell and Brooks; Nathan owns puts"
+    ],
+    [
+     "🟡 Defensives",
+     "Cut to flat",
+     "Low",
+     "Staples fell in the rally; only 42 Macro is still long"
+    ],
+    [
+     "🔴 US equities",
+     "Underweight, covering",
+     "Low",
+     "17 bearish reads to 7 bullish and 10 neutral; the bulls are new this week"
+    ],
+    [
+     "🔴 AI / semis",
+     "Underweight",
+     "Low",
+     "Nvidia bounce doubted; Micron and AI debt weigh"
+    ],
+    [
+     "🔴 HY credit",
+     "Underweight",
+     "High",
+     "No scored voice is positive"
+    ],
+    [
+     "🔴 Bitcoin",
+     "Small underweight",
+     "Medium",
+     "About $46K; liquidity seen as the problem"
+    ]
+   ]
+  },
+  "bullets": [
+   "Biggest risk to this trader: the rally keeps going. A close above the 200-day near 7,380 is the level Roberts, Emons and Navigating The Market all say would change their minds.",
+   "What would flip them bullish: a soft PCE on Dec 23, the 2-year yield dropping below the fed funds rate, or 42 Macro's model leaving cash (it expects to within one to two months).",
+   "What would flip them back to outright bearish: a close below the double bottom near 6,880 to 6,920.",
+   "Most crowded leg now: short credit. Most crowded leg last week, the dollar, is already being sold by the faster traders."
+  ],
+  "note": "Claude's synthesis of the scores, not any one source's view."
+ },
+ "agreement_note": "Read with care: newsletters supply 41 of the 120 rows and YouTube 35, against 28 from mainstream outlets, 10 from TV and 6 from retail social. 30 rows rest on headlines or titles alone and are drawn hollow. Bloomberg is scored from podcast transcripts for the first time. Dan Nathan is scored once, under RiskReversal; the Fast Money score reflects the other panelists.",
+ "stances": [
+  {
+   "source": "Real Investment Advice / Lance Roberts",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "Real Investment Advice / Lance Roberts",
+   "group": "Newsletters",
+   "asset": "AI / semis",
+   "stance": 0
+  },
+  {
+   "source": "Real Investment Advice / Lance Roberts",
+   "group": "Newsletters",
+   "asset": "Defensives",
+   "stance": 0
+  },
+  {
+   "source": "Real Investment Advice / Lance Roberts",
+   "group": "Newsletters",
+   "asset": "Treasuries",
+   "stance": 1
+  },
+  {
+   "source": "Wolf Street",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "Wolf Street",
+   "group": "Newsletters",
+   "asset": "AI / semis",
+   "stance": -2
+  },
+  {
+   "source": "The Lead-Lag Report",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "The Lead-Lag Report",
+   "group": "Newsletters",
+   "asset": "Treasuries",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "The Lead-Lag Report",
+   "group": "Newsletters",
+   "asset": "HY credit",
+   "stance": -1
+  },
+  {
+   "source": "Robin J Brooks",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "Robin J Brooks",
+   "group": "Newsletters",
+   "asset": "Treasuries",
+   "stance": 1
+  },
+  {
+   "source": "Robin J Brooks",
+   "group": "Newsletters",
+   "asset": "US dollar",
+   "stance": 1
+  },
+  {
+   "source": "Robin J Brooks",
+   "group": "Newsletters",
+   "asset": "Gold",
+   "stance": 0
+  },
+  {
+   "source": "Robin J Brooks",
+   "group": "Newsletters",
+   "asset": "Oil",
+   "stance": -1
+  },
+  {
+   "source": "QTR's Fringe Finance",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -2
+  },
+  {
+   "source": "QTR's Fringe Finance",
+   "group": "Newsletters",
+   "asset": "AI / semis",
+   "stance": -1
+  },
+  {
+   "source": "QTR's Fringe Finance",
+   "group": "Newsletters",
+   "asset": "Gold",
+   "stance": 2
+  },
+  {
+   "source": "QTR's Fringe Finance",
+   "group": "Newsletters",
+   "asset": "Bitcoin",
+   "stance": -1
+  },
+  {
+   "source": "QTR's Fringe Finance",
+   "group": "Newsletters",
+   "asset": "Cybersecurity",
+   "stance": 1
+  },
+  {
+   "source": "FedWatch Advisors (Ben Emons)",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": 0
+  },
+  {
+   "source": "FedWatch Advisors (Ben Emons)",
+   "group": "Newsletters",
+   "asset": "AI / semis",
+   "stance": -1
+  },
+  {
+   "source": "FedWatch Advisors (Ben Emons)",
+   "group": "Newsletters",
+   "asset": "Cybersecurity",
+   "stance": 1
+  },
+  {
+   "source": "Spectra Markets (Brent Donnelly)",
+   "group": "Newsletters",
+   "asset": "US dollar",
+   "stance": 0
+  },
+  {
+   "source": "Prinsights (Nomi Prins)",
+   "group": "Newsletters",
+   "asset": "Gold",
+   "stance": 2
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -2
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "AI / semis",
+   "stance": -2
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "Defensives",
+   "stance": 1
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "Treasuries",
+   "stance": -1
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "US dollar",
+   "stance": 1
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "Gold",
+   "stance": -2
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "Oil",
+   "stance": 0
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "Bitcoin",
+   "stance": -2
+  },
+  {
+   "source": "42 Macro",
+   "group": "Newsletters",
+   "asset": "Cybersecurity",
+   "stance": 1
+  },
+  {
+   "source": "AP Research",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Navigating The Market",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "Navigating The Market",
+   "group": "Newsletters",
+   "asset": "AI / semis",
+   "stance": -1
+  },
+  {
+   "source": "Navigating The Market",
+   "group": "Newsletters",
+   "asset": "Treasuries",
+   "stance": -1
+  },
+  {
+   "source": "Navigating The Market",
+   "group": "Newsletters",
+   "asset": "US dollar",
+   "stance": 1
+  },
+  {
+   "source": "BlacklionCTA",
+   "group": "Newsletters",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "BlacklionCTA",
+   "group": "Newsletters",
+   "asset": "US dollar",
+   "stance": -1
+  },
+  {
+   "source": "BlacklionCTA",
+   "group": "Newsletters",
+   "asset": "Oil",
+   "stance": 0
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": 1
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "AI / semis",
+   "stance": 0
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "Defensives",
+   "stance": 0
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "Treasuries",
+   "stance": 1
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "Gold",
+   "stance": 1
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "Oil",
+   "stance": -1
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "Cybersecurity",
+   "stance": 1
+  },
+  {
+   "source": "Bloomberg",
+   "group": "Mainstream media",
+   "asset": "HY credit",
+   "stance": -1
+  },
+  {
+   "source": "Barron's",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "Barron's",
+   "group": "Mainstream media",
+   "asset": "Gold",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Wall Street Journal",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Wall Street Journal",
+   "group": "Mainstream media",
+   "asset": "AI / semis",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "Wall Street Journal",
+   "group": "Mainstream media",
+   "asset": "US dollar",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Wall Street Journal",
+   "group": "Mainstream media",
+   "asset": "Gold",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Wall Street Journal",
+   "group": "Mainstream media",
+   "asset": "Oil",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Wall Street Journal",
+   "group": "Mainstream media",
+   "asset": "HY credit",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Yahoo Finance",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "Yahoo Finance",
+   "group": "Mainstream media",
+   "asset": "AI / semis",
+   "stance": -1
+  },
+  {
+   "source": "Yahoo Finance",
+   "group": "Mainstream media",
+   "asset": "Bitcoin",
+   "stance": -1
+  },
+  {
+   "source": "Reuters markets",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": 0
+  },
+  {
+   "source": "MarketWatch",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "MarketWatch",
+   "group": "Mainstream media",
+   "asset": "Cybersecurity",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "The Motley Fool",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "The Motley Fool",
+   "group": "Mainstream media",
+   "asset": "AI / semis",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "FT Unhedged",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "FT Unhedged",
+   "group": "Mainstream media",
+   "asset": "AI / semis",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Schwab On Investing",
+   "group": "Mainstream media",
+   "asset": "US equities",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Schwab On Investing",
+   "group": "Mainstream media",
+   "asset": "AI / semis",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Meet Kevin",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": 1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Graham Stephan",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Graham Stephan",
+   "group": "YouTube",
+   "asset": "AI / semis",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Andrei Jikh",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "Andrei Jikh",
+   "group": "YouTube",
+   "asset": "AI / semis",
+   "stance": -2
+  },
+  {
+   "source": "Andrei Jikh",
+   "group": "YouTube",
+   "asset": "Gold",
+   "stance": 1
+  },
+  {
+   "source": "Steven Van Metre",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": -2,
+   "basis": "headlines"
+  },
+  {
+   "source": "Steven Van Metre",
+   "group": "YouTube",
+   "asset": "HY credit",
+   "stance": -2,
+   "basis": "headlines"
+  },
+  {
+   "source": "Real Vision",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "Real Vision",
+   "group": "YouTube",
+   "asset": "Treasuries",
+   "stance": 1
+  },
+  {
+   "source": "Real Vision",
+   "group": "YouTube",
+   "asset": "US dollar",
+   "stance": -1,
+   "basis": "headlines"
+  },
+  {
+   "source": "Real Vision",
+   "group": "YouTube",
+   "asset": "Oil",
+   "stance": -1
+  },
+  {
+   "source": "Real Vision",
+   "group": "YouTube",
+   "asset": "Bitcoin",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "Michael Howell",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": -1
+  },
+  {
+   "source": "Michael Howell",
+   "group": "YouTube",
+   "asset": "Treasuries",
+   "stance": 2
+  },
+  {
+   "source": "Michael Howell",
+   "group": "YouTube",
+   "asset": "US dollar",
+   "stance": 1
+  },
+  {
+   "source": "Michael Howell",
+   "group": "YouTube",
+   "asset": "Gold",
+   "stance": 0
+  },
+  {
+   "source": "Michael Howell",
+   "group": "YouTube",
+   "asset": "Bitcoin",
+   "stance": -1
+  },
+  {
+   "source": "Michael Howell",
+   "group": "YouTube",
+   "asset": "HY credit",
+   "stance": -1
+  },
+  {
+   "source": "Luke Gromen",
+   "group": "YouTube",
+   "asset": "Treasuries",
+   "stance": -1
+  },
+  {
+   "source": "Luke Gromen",
+   "group": "YouTube",
+   "asset": "US dollar",
+   "stance": -1
+  },
+  {
+   "source": "Luke Gromen",
+   "group": "YouTube",
+   "asset": "Gold",
+   "stance": 2
+  },
+  {
+   "source": "RiskReversal Media (Dan Nathan)",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": -2
+  },
+  {
+   "source": "RiskReversal Media (Dan Nathan)",
+   "group": "YouTube",
+   "asset": "AI / semis",
+   "stance": -2
+  },
+  {
+   "source": "RiskReversal Media (Dan Nathan)",
+   "group": "YouTube",
+   "asset": "Defensives",
+   "stance": -1
+  },
+  {
+   "source": "RiskReversal Media (Dan Nathan)",
+   "group": "YouTube",
+   "asset": "Treasuries",
+   "stance": -2
+  },
+  {
+   "source": "RiskReversal Media (Dan Nathan)",
+   "group": "YouTube",
+   "asset": "Oil",
+   "stance": 1
+  },
+  {
+   "source": "RiskReversal Media (Dan Nathan)",
+   "group": "YouTube",
+   "asset": "HY credit",
+   "stance": -1
+  },
+  {
+   "source": "Anthony Pompliano",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": 1
+  },
+  {
+   "source": "Anthony Pompliano",
+   "group": "YouTube",
+   "asset": "Bitcoin",
+   "stance": 2
+  },
+  {
+   "source": "Gareth Soloway",
+   "group": "YouTube",
+   "asset": "US equities",
+   "stance": 0
+  },
+  {
+   "source": "Gareth Soloway",
+   "group": "YouTube",
+   "asset": "AI / semis",
+   "stance": 1
+  },
+  {
+   "source": "Gareth Soloway",
+   "group": "YouTube",
+   "asset": "US dollar",
+   "stance": -1
+  },
+  {
+   "source": "Gareth Soloway",
+   "group": "YouTube",
+   "asset": "Gold",
+   "stance": 1
+  },
+  {
+   "source": "Gareth Soloway",
+   "group": "YouTube",
+   "asset": "Bitcoin",
+   "stance": 1
+  },
+  {
+   "source": "CNBC Fast Money",
+   "group": "TV and podcasts",
+   "asset": "US equities",
+   "stance": 1
+  },
+  {
+   "source": "CNBC Fast Money",
+   "group": "TV and podcasts",
+   "asset": "AI / semis",
+   "stance": 0
+  },
+  {
+   "source": "CNBC Fast Money",
+   "group": "TV and podcasts",
+   "asset": "Defensives",
+   "stance": -1
+  },
+  {
+   "source": "CNBC Halftime Report",
+   "group": "TV and podcasts",
+   "asset": "US equities",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "CNBC Halftime Report",
+   "group": "TV and podcasts",
+   "asset": "AI / semis",
+   "stance": 1
+  },
+  {
+   "source": "CNBC Mad Money (Cramer)",
+   "group": "TV and podcasts",
+   "asset": "US equities",
+   "stance": 0
+  },
+  {
+   "source": "CNBC Mad Money (Cramer)",
+   "group": "TV and podcasts",
+   "asset": "AI / semis",
+   "stance": 0
+  },
+  {
+   "source": "CNBC Mad Money (Cramer)",
+   "group": "TV and podcasts",
+   "asset": "Bitcoin",
+   "stance": -1
+  },
+  {
+   "source": "CNBC Squawk Box / on the Street",
+   "group": "TV and podcasts",
+   "asset": "US equities",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "CNBC Squawk Box / on the Street",
+   "group": "TV and podcasts",
+   "asset": "AI / semis",
+   "stance": 0,
+   "basis": "headlines"
+  },
+  {
+   "source": "Reddit (WSB, r/stocks, r/investing)",
+   "group": "Retail social",
+   "asset": "US equities",
+   "stance": 1
+  },
+  {
+   "source": "Reddit (WSB, r/stocks, r/investing)",
+   "group": "Retail social",
+   "asset": "AI / semis",
+   "stance": 1
+  },
+  {
+   "source": "StockTwits",
+   "group": "Retail social",
+   "asset": "US equities",
+   "stance": 0
+  },
+  {
+   "source": "StockTwits",
+   "group": "Retail social",
+   "asset": "AI / semis",
+   "stance": 1
+  },
+  {
+   "source": "StockTwits",
+   "group": "Retail social",
+   "asset": "Gold",
+   "stance": 0
+  },
+  {
+   "source": "StockTwits",
+   "group": "Retail social",
+   "asset": "Bitcoin",
+   "stance": 0
+  }
+ ],
+ "scoreboard": {
+  "columns": [
+   "Asset",
+   "Consensus call",
+   "Agreement",
+   "Mainstream",
+   "Newsletters",
+   "YouTube",
+   "TV / Fast Money",
+   "Retail social",
+   "Why"
+  ],
+  "rows": [
+   [
+    "Fed policy",
+    "🦅 Hawkish",
+    "High",
+    "Hawkish",
+    "Hawkish",
+    "Hawkish",
+    "Hawkish",
+    "No read",
+    "January hike about 85% priced; first peak-hawkishness calls (Seymour, Steno, Boockvar)"
+   ],
+   [
+    "US equities",
+    "⚖️ Split, leans bearish",
+    "Low",
+    "⚖️ Split",
+    "🔴 Bearish",
+    "🔴 Lean bearish",
+    "🟡 Neutral",
+    "🟢 Lean bullish",
+    "Rebound split the crowd: newsletters still sell rallies; Bloomberg guests, Fast Money and Reddit buy"
+   ],
+   [
+    "AI / semis",
+    "⚖️ Split, leans bearish",
+    "Low",
+    "⚖️ Split",
+    "🔴 Bearish",
+    "🔴 Bearish",
+    "🟡 Neutral",
+    "🟢 Bullish",
+    "NVDA about 41% off its high after rising 18% in three days; Micron cooled the bounce; retail is the bull"
+   ],
+   [
+    "Defensives",
+    "⚖️ Split",
+    "Low",
+    "🟡 Neutral (Bloomberg only)",
+    "🟢 Lean bullish",
+    "🔴 Bearish (Nathan only)",
+    "🔴 Bearish (Fast Money only)",
+    "No read",
+    "Staples rolled over in the rally; Fast Money calls them overvalued, 42 Macro narrowed its longs"
+   ],
+   [
+    "Treasuries",
+    "🟢 Lean bullish",
+    "Medium",
+    "🟢 Bullish (Bloomberg only)",
+    "⚖️ Split",
+    "⚖️ Split",
+    "No read",
+    "No read",
+    "Recession hedge (Howell, Brooks, Bloomberg guests) vs inflation and supply (Nathan, 42 Macro, Gromen)"
+   ],
+   [
+    "US dollar",
+    "⚖️ Split",
+    "Low",
+    "🟢 Bullish (Wall Street Journal only)",
+    "⚖️ Split",
+    "🔴 Lean bearish",
+    "No read",
+    "No read",
+    "Eighth weekly gain, but peak-dollar calls arrived: Blacklion, Soloway, Real Vision, Gromen"
+   ],
+   [
+    "Gold",
+    "🟢 Lean bullish",
+    "Medium",
+    "⚖️ Split",
+    "🟢 Lean bullish",
+    "🟢 Bullish",
+    "No read",
+    "🟡 Neutral (StockTwits only)",
+    "Bulls: QTR, Prins, Gromen. Bears: 42 Macro, WSJ headlines. Howell and Brooks cooled to neutral"
+   ],
+   [
+    "Oil",
+    "⚖️ Split, leans bearish",
+    "Low",
+    "⚖️ Split",
+    "🟡 Neutral",
+    "⚖️ Split",
+    "No read",
+    "No read",
+    "Back above $80 on Hormuz attacks, yet most see it easing in 2027"
+   ],
+   [
+    "Bitcoin",
+    "🔴 Lean bearish",
+    "Medium",
+    "🔴 Bearish (Yahoo Finance only)",
+    "🔴 Bearish",
+    "🟢 Lean bullish",
+    "🔴 Bearish (Cramer only)",
+    "🟡 Neutral (StockTwits only)",
+    "About $46K; Pompliano and Soloway are buying, the macro voices say liquidity is against it"
+   ],
+   [
+    "Cybersecurity",
+    "🟢 Bullish",
+    "High",
+    "🟢 Bullish",
+    "🟢 Bullish",
+    "No read",
+    "No read",
+    "No read",
+    "Every voice that covered it likes it; BofA and Citi call it the contra-AI trade"
+   ],
+   [
+    "HY credit",
+    "🔴 Bearish",
+    "High",
+    "🔴 Bearish",
+    "🔴 Bearish (Lead-Lag only)",
+    "🔴 Bearish",
+    "No read",
+    "No read",
+    "AI debt, private credit marks and CCC spreads; nobody scored is positive"
+   ]
+  ],
+  "note": "Five of the ten assets are split this week, against three last week. \"No read\" means no outlet in that camp gave a view that could be scored. Retail social is scored for the first time.",
+  "camp_groups": {
+   "Mainstream": "Mainstream media",
+   "Newsletters": "Newsletters",
+   "YouTube": "YouTube",
+   "TV / Fast Money": "TV and podcasts",
+   "Retail social": "Retail social"
+  },
+  "row_assets": [
+   null,
+   "US equities",
+   "AI / semis",
+   "Defensives",
+   "Treasuries",
+   "US dollar",
+   "Gold",
+   "Oil",
+   "Bitcoin",
+   "Cybersecurity",
+   "HY credit"
+  ]
+ },
+ "camps": [
+  {
+   "name": "Mainstream media",
+   "lean": "neutral, leaning bullish on stocks",
+   "bullets": [
+    "Bloomberg (transcripts): turned from near-unanimous \"overdone, buy it\" early in the week to more measured by Friday; AI demand seen as intact, AI credit not.",
+    "On air: Morgan Stanley IM's Caron cut stocks to neutral and bought bonds; DataTrek's Colas embraced the rally; UBS likes the big banks.",
+    "Wall Street Journal headlines flipped to rally mode from Wednesday; FT Unhedged, MarketWatch and Schwab treat the bounce as suspect.",
+    "Reuters Week Ahead: hopes for a Santa rally, hedged; the S&P is on track for a fourth monthly loss.",
+    "Two target cuts landed: Jefferies to 8,200 and JPMorgan to 7,700, now the street low. Strategists are not a scored source."
+   ]
+  },
+  {
+   "name": "Newsletters",
+   "lean": "bearish",
+   "bullets": [
+    "Average stance: US equities -1.1, AI / semis -1.2, cybersecurity +1.0, gold +0.5, dollar +0.4.",
+    "The rebound turned nobody bullish: Roberts, Navigating The Market, Blacklion and Emons all call it mechanical (gamma unwind, options expiry, tax selling ending).",
+    "42 Macro (Dec 18): model still all in cash, defensive longs narrowed, still expects a turn to risk-on within one to two months.",
+    "Emons moved the most, from bearish to balanced: a clean double bottom, but most such rebounds have failed.",
+    "The dollar is no longer unanimous: Blacklion is long the euro and Donnelly took his dollar profits."
+   ]
+  },
+  {
+   "name": "TV and podcasts",
+   "lean": "neutral, leaning bullish",
+   "table": {
+    "columns": [
+     "Trader",
+     "This week's view"
+    ],
+    "rows": [
+     [
+      "Tim Seymour",
+      "Believes the bounce: double bottom, peak hawkish Fed, maybe peak dollar; adds semis, Meta, banks"
+     ],
+     [
+      "Courtney Garcia",
+      "Three up closes are a good sign; own financials"
+     ],
+     [
+      "Steve Grasso",
+      "The valuation reset is done; but the hawks will kill the market eventually"
+     ],
+     [
+      "Karen Finerman",
+      "Path of least resistance is up for two weeks; not out of the woods; long Alphabet and Amazon"
+     ],
+     [
+      "Guy Adami",
+      "A bear-market rally you cannot fade yet; the worst is not over; staples have more downside"
+     ],
+     [
+      "Carter Worth",
+      "Fade the rally; the 8.6% weekly drop re-rated the market; banks are due a bounce"
+     ],
+     [
+      "Dan Nathan",
+      "Hard to find a good fundamental story; sees an Nvidia glut and a 2027 earnings reckoning"
+     ],
+     [
+      "Peter Boockvar (guest)",
+      "The Fed should pause in January if the tech trade keeps unwinding"
+     ]
+    ]
+   },
+   "bullets": [
+    "Final trades leaned to cyclicals and trades rather than shelter: EEM, financials, Amazon, Disney, Tesla, Phillips 66; Worth shorted Apple.",
+    "Halftime: tracked picks leaned to buying AI names (Nvidia calls, Micron, Broadcom, Oracle); Friday's debate was peak pessimism or relief rally.",
+    "Mad Money (tracked picks only): Nvidia and Micron are holds, Coinbase not recommended."
+   ]
+  },
+  {
+   "name": "YouTube",
+   "lean": "lean bearish",
+   "table": {
+    "columns": [
+     "Voice",
+     "Date",
+     "View"
+    ],
+    "rows": [
+     [
+      "Michael Howell",
+      "Dec 14–19",
+      "AI capex drains liquidity; three to four hard months; bonds over stocks"
+     ],
+     [
+      "Luke Gromen",
+      "Dec 17–20",
+      "The Fed has no good options; gold must reprice sharply"
+     ],
+     [
+      "Real Vision (Steno, Sullivan)",
+      "Dec 14–17",
+      "Peak hawkishness; a policy error, with a buying window inside 90 days"
+     ],
+     [
+      "Gareth Soloway",
+      "Dec 14–19",
+      "Santa rally to 7,500–7,600, then lower lows in 2027; long Nvidia and banks"
+     ],
+     [
+      "Meet Kevin",
+      "Dec 14–17",
+      "From going to zero to stocks are cheap, by title, after the Lutnick hearing"
+     ],
+     [
+      "Steven Van Metre",
+      "Dec 14–16",
+      "Record defaults and global bank stress; stocks next"
+     ],
+     [
+      "RiskReversal (Nathan)",
+      "Dec 14–20",
+      "Still holds Nasdaq and Treasury put spreads; the AI bubble is unwinding"
+     ],
+     [
+      "Anthony Pompliano",
+      "Dec 16–20",
+      "Bitcoin does not care what the critics say"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Retail surveys and social",
+   "lean": "social leans bullish; surveys slightly bearish",
+   "bullets": [
+    "AAII (week to Dec 16): bears edged ahead of bulls again, 40.2% to 39.2%, after two weeks of bulls leading.",
+    "NAAIM exposure fell to 47 from 57 (provisional): active managers cut into the low and are lightly invested.",
+    "WallStreetBets: 78% of Reddit mentions, led by NVDA, MU, SPY, QQQ. The investor subs (r/stocks, r/investing, r/options, r/StockMarket) lead with NVDA, SPY, GOOGL, VOO.",
+    "Reddit attention: the top five tickers took NVDA 19%, MU 14%, SPY 11%, QQQ 5%, GOOGL 3% of 15,686 mentions across 5 subreddits.",
+    "Reddit on US equities: bullish (37 vs 5 over 5 days).",
+    "Reddit on AI / semis: leaning bullish (150 vs 41 over 5 days).",
+    "StockTwits on AI / semis: leaning bullish (3,738 tagged over 6 days (83% bullish; NVDA 84%, SMH 57%, SOXL 87%)).",
+    "StockTwits on US equities 58% bullish and bitcoin 69%: about normal for that site, so both score neutral.",
+    "First week with enough days to score: Reddit leans bullish on US equities and AI / semis, StockTwits on AI / semis."
+   ],
+   "link": {
+    "label": "Full survey history on the Sentiment Surveys monitor",
+    "url": "https://surveys.bluemagicai.com/"
+   }
+  }
+ ],
+ "fades": {
+  "intro": "The whole page is the consensus to fade. These three get singled out as the contrarians' favorite fades: the purest read of the crowd. Their calls are counted in the scores like any other source and called out here.",
+  "table": {
+   "columns": [
+    "Source",
+    "Their lean this week",
+    "Fade says"
+   ],
+   "rows": [
+    [
+     "Dan Nathan (Fast Money, RiskReversal)",
+     "🔴 Bearish Nasdaq, AI and Treasuries. CNBC disclosures unchanged since Dec 15: QQQ and TLT December put spreads, plus a USO call spread. Bearish on credit (Capital One final trade, Dec 16)",
+     "🟢 Bullish Nasdaq, semis, long Treasuries and credit; 🔴 bearish oil"
+    ],
+    [
+     "Anthony Pompliano",
+     "🟢 Very bullish bitcoin; leans bullish on stocks (expects new highs once Nvidia's chief is back)",
+     "🔴 Bearish bitcoin and stocks"
+    ],
+    [
+     "Gareth Soloway (Verified Investing)",
+     "🟢 Tactically long Nvidia, banks, gold and bitcoin for a Santa rally to 7,500–7,600; 🔴 expects lower lows in 2027 and a dollar pullback",
+     "🔴 Bearish semis, banks, gold and bitcoin into year-end; 🟢 bullish the dollar"
+    ]
+   ]
+  },
+  "bullets": [
+   "New information: Soloway flipped to buying on Thursday. Fading him now sides with the newsletters, where last week it opposed them.",
+   "New information: Nathan did not cover his puts into a 6% rally. Fading him is the same trade as Fast Money's bulls and the Bloomberg strategists.",
+   "Little new: fading Pompliano on bitcoin agrees with the macro voices and Cramer.",
+   "Fading Soloway on the dollar agrees with Brooks, 42 Macro and Navigating The Market, against the new peak-dollar calls."
+  ]
+ },
+ "numbers": {
+  "columns": [
+   "Number",
+   "Level",
+   "Note"
+  ],
+  "rows": [
+   [
+    "S&P 500",
+    "7,301.33 (Dec 18)",
+    "+1.5% on the day, about +6% in three days; 200-day near 7,380"
+   ],
+   [
+    "Nasdaq",
+    "24,888.18 (Dec 18)",
+    "+1.9% on the day; out of correction"
+   ],
+   [
+    "NVDA",
+    "$141.22 (Dec 18)",
+    "+2.5% on the day after +11.8% on Dec 17; about 41% below the Oct 6 record close of $239.24"
+   ],
+   [
+    "VIX",
+    "17.39 (Dec 18)",
+    "Lowest close since late October; 22–23 earlier in the week"
+   ],
+   [
+    "Fed funds",
+    "4.00–4.25%",
+    "January hike about 85% priced (Dec 15–18)"
+   ],
+   [
+    "10-yr Treasury",
+    "4.98% (Dec 18)",
+    "2s10s about 17 bp"
+   ],
+   [
+    "US dollar index",
+    "106.44 (Dec 18)",
+    "Eighth straight weekly gain; 106.65 high on Dec 16"
+   ],
+   [
+    "WTI",
+    "$81.25 (Dec 18, front future)",
+    "Lowest close since August on Dec 15 ($76.08), then back above $80 on shipping attacks"
+   ],
+   [
+    "Gold",
+    "$3,677.90 (Dec 18, front future)",
+    "−1.5% on the day"
+   ],
+   [
+    "Bitcoin",
+    "$45,697 (Dec 18)",
+    "Closed below $44K on Dec 15; about $47K on Dec 19; nearly halved in two months"
+   ]
+  ]
+ },
+ "catalysts": [
+  "Wed Dec 23: November PCE inflation, Q3 GDP revision, durable goods and new home sales.",
+  "Thu Dec 24: early close; the Santa Claus window runs through Jan 5. Fri Dec 25: markets closed.",
+  "This week or next: a likely S&P 500 death cross unless the rally extends.",
+  "Thu Dec 31: year-end private credit marks; a large S&P 7,250 put position expires.",
+  "Jan 10: US–China trade truce deadline.",
+  "Late January: FOMC; markets price about an 85% chance of a hike."
+ ],
+ "details": [
+  {
+   "title": "Every voice this week: what they said and when",
+   "columns": [
+    "Voice",
+    "Camp",
+    "Status",
+    "Read",
+    "What they said",
+    "Calls"
+   ],
+   "rows": [
+    [
+     "Real Investment Advice / Lance Roberts",
+     "Newsletters",
+     "Read",
+     "Dec 14-19",
+     "Correction cut the multiple, not 2027 earnings; the rally is a reflex bounce to trim into; nothing added below the 200-day near 7,380. Says the Fed has over-hiked",
+     "4"
+    ],
+    [
+     "Wolf Street",
+     "Newsletters",
+     "Read",
+     "Dec 14-19",
+     "Margin debt fell $88B in November as leveraged semis were force-sold, with room below; core goods inflation is hot on AI demand",
+     "2"
+    ],
+    [
+     "The Lead-Lag Report",
+     "Newsletters",
+     "Partial",
+     "Dec 14-20",
+     "Site headlines and X posts: stocks correct first, credit follows; asks whether Thursday's surge hid buying of tail protection; bonds back as a hedge",
+     "3"
+    ],
+    [
+     "Robin J Brooks",
+     "Newsletters",
+     "Read",
+     "Dec 14-20",
+     "Fed hiking is a grave error; dollar strong into Q1, then lower; gold capped near $4,000 without a pivot; Brent grinds to $75",
+     "5"
+    ],
+    [
+     "QTR's Fringe Finance",
+     "Newsletters",
+     "Read",
+     "Dec 14-20",
+     "Still expects a crash within six months whatever the Fed does; gold to $7,500 by 2028; cyber is the 2027 tech trade; bitcoin can go lower",
+     "5"
+    ],
+    [
+     "FedWatch Advisors (Ben Emons)",
+     "Newsletters",
+     "Read",
+     "Dec 14-20",
+     "Clean double bottom, but only 7 of 18 such rebounds held; needs a close above about 7,450; AI debt has a large off-balance-sheet echo",
+     "3"
+    ],
+    [
+     "Santiago Capital",
+     "Newsletters",
+     "Read",
+     "Dec 14-16",
+     "Fed bill purchases are plumbing, not easing; a long report on AI cyber risk. No market call, so not scored",
+     "0"
+    ],
+    [
+     "Spectra Markets (Brent Donnelly)",
+     "Newsletters",
+     "Read",
+     "Dec 15-17",
+     "Paid letter, paraphrased: was long the dollar into the Fed, took profit by Thursday; thinks the long-bond consensus is crowded",
+     "1"
+    ],
+    [
+     "Prinsights (Nomi Prins)",
+     "Newsletters",
+     "Read",
+     "Dec 14-19",
+     "A week on silver: cheap against gold, with central-bank buying intact; admits a hard year for commodity holders",
+     "1"
+    ],
+    [
+     "The Kobeissi Letter",
+     "Newsletters",
+     "Read",
+     "Dec 16-19",
+     "News posts on X only (Nvidia back above $140, homebuilder sentiment, China gold demand); no market call, so not scored",
+     "0"
+    ],
+    [
+     "42 Macro",
+     "Newsletters",
+     "Read",
+     "Dec 18",
+     "Paid deck, paraphrased: same risk-off inflation regime, model still all in cash; staples, health care and cyber the only equity longs; still expects risk-on in 1-2 months",
+     "9"
+    ],
+    [
+     "AP Research",
+     "Newsletters",
+     "Partial",
+     "Dec 14",
+     "Subtitle only, nothing after Dec 14: central banks tightening together, equities running out of places to hide",
+     "1"
+    ],
+    [
+     "Navigating The Market",
+     "Newsletters",
+     "Read",
+     "Dec 14-19",
+     "The rally was a negative-gamma unwind into options expiry and is mostly done; doubts a break above the 200-day; dollar and yields still rising",
+     "4"
+    ],
+    [
+     "BlacklionCTA",
+     "Newsletters",
+     "Read",
+     "Dec 14-18",
+     "Thursday was a gamma squeeze; the daily trend is still down; thinks the dollar printed its 2026 high on Dec 16 and is long the euro",
+     "3"
+    ],
+    [
+     "LiquidityWatch",
+     "Newsletters",
+     "Stale",
+     "-",
+     "Nothing published this week",
+     "0"
+    ],
+    [
+     "Bloomberg",
+     "Mainstream media",
+     "Read",
+     "Dec 14-19",
+     "18 podcast transcripts: strategists say 16-17x earnings prices the bad news and buy on a 12-month view; by Friday more measured (Caron to neutral, credit specialists negative, Micron cooled chips)",
+     "8"
+    ],
+    [
+     "Barron's",
+     "Mainstream media",
+     "Partial",
+     "Dec 15-18",
+     "Podcast descriptions only: ten stock picks for 2027 against a risk-management guest who favours gold",
+     "2"
+    ],
+    [
+     "Wall Street Journal",
+     "Mainstream media",
+     "Partial",
+     "Dec 13-20",
+     "Headlines only: rally mode from Wednesday (best two-day Nasdaq run of the year) while analysis doubts Oracle and AI debt",
+     "6"
+    ],
+    [
+     "Yahoo Finance",
+     "Mainstream media",
+     "Read",
+     "Dec 18-19",
+     "Clip descriptions: bounce or bull market left open; memory chips moving to oversupply (Wedbush); miners selling bitcoin",
+     "3"
+    ],
+    [
+     "Reuters markets",
+     "Mainstream media",
+     "Read",
+     "Dec 18",
+     "Week Ahead: hopes for a Santa rally in a holiday week; S&P about 8% below its high and on track for a fourth monthly loss",
+     "1"
+    ],
+    [
+     "MarketWatch",
+     "Mainstream media",
+     "Partial",
+     "Dec 19-20",
+     "Weekend headlines only: leaving correction territory framed as bad news for bulls; BofA calls cyber a contra-AI trade",
+     "2"
+    ],
+    [
+     "The Motley Fool",
+     "Mainstream media",
+     "Partial",
+     "Dec 16-19",
+     "Video titles: stocks to buy before a 2027 boom; defends Nvidia against the dot-com comparison",
+     "2"
+    ],
+    [
+     "FT Unhedged",
+     "Mainstream media",
+     "Partial",
+     "Dec 15-17",
+     "Episode descriptions: stocks still overvalued; the AI-led rally treated as a possible dead cat bounce",
+     "2"
+    ],
+    [
+     "Schwab On Investing",
+     "Mainstream media",
+     "Partial",
+     "Dec 18",
+     "Episode write-up: 2027 as slowing growth, persistent inflation and a cooling AI boom; no index call",
+     "2"
+    ],
+    [
+     "Meet Kevin",
+     "YouTube",
+     "Partial",
+     "Dec 14-17",
+     "Titles only: debt collapse and going to zero on Monday and Tuesday, then the Lutnick hearing flipped the market and stocks are cheap",
+     "1"
+    ],
+    [
+     "Graham Stephan",
+     "YouTube",
+     "Partial",
+     "Dec 17",
+     "One video description: what always happens before a crash; AI near half the S&P, dot-com comparison",
+     "2"
+    ],
+    [
+     "Andrei Jikh",
+     "YouTube",
+     "Read",
+     "Dec 14-18",
+     "AI could be one of the biggest bubbles of our lifetime and is cracking; own gold. Several shorts are cut from older videos and were left out",
+     "3"
+    ],
+    [
+     "Patrick Boyle",
+     "YouTube",
+     "Read",
+     "Dec 20",
+     "China's record trade surplus and how it ends; no market call, so not scored",
+     "0"
+    ],
+    [
+     "George Gammon",
+     "YouTube",
+     "Partial",
+     "Dec 17",
+     "One title: a housing crash has started; no call on a scored asset",
+     "0"
+    ],
+    [
+     "Steven Van Metre",
+     "YouTube",
+     "Partial",
+     "Dec 14-16",
+     "Titles and one-line descriptions: record defaults, bank stress gone global, stocks next; nothing after the rebound",
+     "2"
+    ],
+    [
+     "Real Vision",
+     "YouTube",
+     "Read",
+     "Dec 14-19",
+     "Steno: peak Fed hawkishness, yields and energy falling, market too pessimistic. Sullivan: a policy error, with a buying window inside 90 days. Three re-uploads left out",
+     "5"
+    ],
+    [
+     "Wall Street Week (Bloomberg)",
+     "YouTube",
+     "Read",
+     "Dec 18",
+     "Transcript: cities, China's consumer, AI's year in review; Moffett describes a tug of war on AI and picks no side, so not scored",
+     "0"
+    ],
+    [
+     "Lyn Alden",
+     "YouTube",
+     "Partial",
+     "Dec 17",
+     "One guest spot (MacroVoices), description only: deficits and the AI boom; no asset call, so not scored",
+     "0"
+    ],
+    [
+     "Michael Howell",
+     "YouTube",
+     "Read",
+     "Dec 14-19",
+     "AI capex is draining liquidity: three to four hard months, trough around Q2 2027; bonds over stocks, 10-year back toward 3.75%",
+     "6"
+    ],
+    [
+     "Luke Gromen",
+     "YouTube",
+     "Read",
+     "Dec 17-20",
+     "Two interviews: the Fed has no good options; gold must reprice sharply; bondholders get paid in a weaker dollar",
+     "3"
+    ],
+    [
+     "RiskReversal Media (Dan Nathan)",
+     "YouTube",
+     "Read",
+     "Dec 14-20",
+     "CNBC disclosures unchanged since Dec 15: QQQ and TLT put spreads, a USO call spread. On air: Nvidia glut, a 2027 earnings reckoning, safe stocks breaking down",
+     "6"
+    ],
+    [
+     "Anthony Pompliano",
+     "YouTube",
+     "Read",
+     "Dec 16-20",
+     "Bitcoin does not care what the critics say; jokes that stocks return to highs when Huang is back; guest Visser calls it a washout",
+     "2"
+    ],
+    [
+     "Gareth Soloway",
+     "YouTube",
+     "Read",
+     "Dec 14-19",
+     "Turned tactical bull on Thursday: long banks and Nvidia, S&P 7,500-7,600 by early January, then lower lows in 2027; owns bitcoin and gold",
+     "5"
+    ],
+    [
+     "CNBC Fast Money",
+     "TV and podcasts",
+     "Read",
+     "Dec 14-18",
+     "All five shows (two carried over from last week's read): Seymour, Garcia and Grasso believe the bounce; Worth and Adami fade it; staples called overvalued",
+     "3"
+    ],
+    [
+     "CNBC Halftime Report",
+     "TV and podcasts",
+     "Partial",
+     "Dec 14-17",
+     "Episode descriptions and tracked picks through Dec 17: from correction watch to a peak-pessimism debate; picks lean to buying AI names",
+     "2"
+    ],
+    [
+     "CNBC Mad Money (Cramer)",
+     "TV and podcasts",
+     "Partial",
+     "Dec 14-16",
+     "Tracked picks only: Nvidia and Micron holds, buys in pieces, Coinbase not recommended",
+     "3"
+    ],
+    [
+     "CNBC Squawk Box / on the Street",
+     "TV and podcasts",
+     "Partial",
+     "Dec 14-18",
+     "Clip titles: AI trade under scrutiny and banks in bear territory, then Nvidia's 12% day and a broad rally; Micron weighs on chips",
+     "2"
+    ],
+    [
+     "Fox Business Varney & Co",
+     "TV and podcasts",
+     "Not covered",
+     "-",
+     "No episode found for the second week running",
+     "0"
+    ],
+    [
+     "Forward Guidance (Blockworks)",
+     "TV and podcasts",
+     "Not covered",
+     "-",
+     "No new episode since Dec 4",
+     "0"
+    ],
+    [
+     "Reddit (WSB, r/stocks, r/investing)",
+     "Retail social",
+     "Read",
+     "5 days",
+     "15,686 ticker mentions: Nvidia, Micron and SPY lead; bull ETF mentions far outnumber bear ones",
+     "2"
+    ],
+    [
+     "StockTwits",
+     "Retail social",
+     "Read",
+     "6 days",
+     "10,006 tagged posts: semis 83% bullish, stocks 58%, bitcoin 69%",
+     "4"
+    ]
+   ]
+  },
+  {
+   "title": "Fast Money final trades",
+   "columns": [
+    "Date",
+    "Final trades",
+    "Tilt"
+   ],
+   "rows": [
+    [
+     "Dec 18",
+     "Seymour EEM · Garcia financials · Worth AMZN · Grasso CMG",
+     "Emerging markets, banks, megacap"
+    ],
+    [
+     "Dec 17",
+     "Seymour DIS · Finerman Skydance (sell) · Worth AAPL (short) · Adami TSLA",
+     "Media, Tesla; short Apple"
+    ],
+    [
+     "Dec 16",
+     "Grasso TTMI · Finerman Anthropic (sell calls) · Nathan COF (negative) · Adami PSX",
+     "Hardware, refiners; cautious credit"
+    ],
+    [
+     "Dec 15",
+     "Seymour GDX · Finerman TJX · Nathan XLP (negative) · Adami COP",
+     "Gold miners, off-price retail, energy"
+    ],
+    [
+     "Dec 14",
+     "Seymour JNJ · Finerman XLF · Nathan AAPL (cautious) · Adami BMY",
+     "Health care, financials"
+    ]
+   ],
+   "note": "Dec 14 and 15 also appeared in the Dec 16 file. Friday's Grasso pick was heard as CMG in the transcript."
+  },
+  {
+   "title": "CNBC picks by asset (Quiver tracker, Dec 14–17)",
+   "columns": [
+    "Asset",
+    "Bullish or buying",
+    "Cautious, selling or bearish"
+   ],
+   "rows": [
+    [
+     "AI / semis",
+     "Terranova: NVDA calls, MU, ANET · Sechan: NVDA · Link: AVGO · Baruch: MU, COHR · Weiss: TSM · Lebenthal: ORCL · Grasso: TTMI",
+     "Worth: MU · Nathan: NVDA, ORCL · Adami, Seymour: ORCL · Cramer: NVDA, MU, ORCL holds"
+    ],
+    [
+     "Megacap and other tech",
+     "Finerman: GOOGL, AMZN · Brown: AMZN, NFLX · Link: NOW, CSCO · Sechan: NOW, HPE · Cramer: AAPL, CSCO",
+     "Worth short AAPL · Lebenthal sold ADBE · Cramer not recommending TSLA"
+    ],
+    [
+     "Anthropic",
+     "Terranova, Sechan, Finerman long · Cramer: buy on a pullback",
+     "Nathan bearish · Finerman selling calls against it"
+    ],
+    [
+     "Health care and staples",
+     "Adami, Seymour: BMY · Seymour: JNJ · Weiss: UNH, HUM · Terranova: VRTX, AMGN",
+     "Nathan: XLP · Finerman sold PFE, BMY (tax loss)"
+    ],
+    [
+     "Financials",
+     "Finerman: XLF · Brown: CME, ICE · Sethi: MS · Lebenthal: JPM · Terranova: TW",
+     "Terranova sold JPM · Nathan: COF"
+    ],
+    [
+     "Energy and industrials",
+     "Adami: COP, PSX · Lebenthal: LNG, LMT · Sethi: BA · Seymour: GDX",
+     "Adami: CAT"
+    ],
+    [
+     "Bitcoin",
+     "-",
+     "Cramer not recommending COIN"
+    ]
+   ],
+   "note": "The tracker had no rows for Dec 18 when read. Future-dated rows were ignored."
+  },
+  {
+   "title": "Narratives and who is pushing them",
+   "columns": [
+    "Narrative",
+    "Who",
+    "Lean"
+   ],
+   "rows": [
+    [
+     "It was a mechanical bounce: sell or rebalance into it",
+     "Roberts, Navigating The Market, Blacklion, Worth, Adami, FT Unhedged, MarketWatch",
+     "Bearish stocks"
+    ],
+    [
+     "Peak pessimism: the derating is done",
+     "Bloomberg strategists, Seymour, Grasso, Garcia, Soloway, Meet Kevin",
+     "Bullish stocks"
+    ],
+    [
+     "AI ran on borrowed money and it is cracking",
+     "Wolf Street, Emons, Howell, Jikh, Nathan, JPMorgan AM on Bloomberg",
+     "Bearish semis and credit"
+    ],
+    [
+     "The Fed is over-tightening",
+     "Roberts, Brooks, Gromen, Real Vision (Sullivan), Boockvar",
+     "Bullish duration"
+    ],
+    [
+     "Peak hawkishness, peak dollar",
+     "Seymour, Real Vision (Steno), Blacklion, Soloway",
+     "Bearish dollar"
+    ],
+    [
+     "Nvidia enters a new regulatory era",
+     "Fast Money, Bloomberg, WSJ, QTR, Roberts",
+     "Contested"
+    ],
+    [
+     "Own hard assets",
+     "QTR, Prinsights, Gromen, Jikh, Soloway",
+     "Bullish gold"
+    ],
+    [
+     "Cyber is the contra-AI trade",
+     "QTR, Emons, 42 Macro, Citi and BofA via TV and MarketWatch",
+     "Bullish cybersecurity"
+    ]
+   ]
+  },
+  {
+   "title": "Newsletters vs Wall Street",
+   "columns": [
+    "Topic",
+    "Newsletters",
+    "Wall Street"
+   ],
+   "rows": [
+    [
+     "S&P 500 path",
+     "Rally stalls at 7,380–7,450; double bottom near 6,880 must hold",
+     "2027 targets: Reuters median 8,350 (Dec 15) after cuts by Jefferies (8,200) and JPMorgan (7,700); Evercore 7,900, JPMorgan Private Bank 8,600 on Bloomberg; KKR about 8,200"
+    ],
+    [
+     "Fed",
+     "Policy mistake that markets will force to reverse (Roberts, Brooks); 42 Macro and Wolf Street say hikes are warranted",
+     "Two more hikes taken as priced; several Bloomberg guests expect a pivot by spring; KKR has no cuts until late 2028"
+    ],
+    [
+     "Earnings",
+     "2027 estimates too high: Roberts uses $390–420",
+     "Consensus near $428; KKR $406; JPMorgan cut to $415"
+    ],
+    [
+     "US dollar",
+     "Long into Q1, lower later (Brooks); Blacklion already calls the top",
+     "KKR: about 15% overvalued, gradual decline over years; Deutsche Bank: could fall with tech stocks"
+    ],
+    [
+     "Where to hide",
+     "Cash (42 Macro), gold (QTR, Prins), cyber",
+     "Quality, health care and cheap value stocks (KKR, GMO, Schroders)"
+    ],
+    [
+     "AI",
+     "Bubble then a long bear market (42 Macro); forced selling not done (Wolf Street)",
+     "Tech below the market multiple; hyperscalers preferred to semis after Micron; KKR would cut concentrated AI exposure but expects no bust"
+    ]
+   ]
+  },
+  {
+   "title": "42 Macro vs the herd",
+   "columns": [
+    "Asset",
+    "42 Macro",
+    "Herd",
+    "Verdict"
+   ],
+   "rows": [
+    [
+     "US equities",
+     "-2 (model all in cash)",
+     "Split, leans bearish",
+     "More bearish"
+    ],
+    [
+     "AI / semis",
+     "-2",
+     "Split, leans bearish",
+     "More bearish"
+    ],
+    [
+     "Defensives",
+     "+1 (staples and health care only)",
+     "Split",
+     "More positive, narrowing"
+    ],
+    [
+     "Treasuries",
+     "-1 (short end only)",
+     "Lean bullish",
+     "Sides with the inflation camp"
+    ],
+    [
+     "US dollar",
+     "+1 (flagged overbought)",
+     "Split",
+     "Stays with the old consensus"
+    ],
+    [
+     "Gold",
+     "-2 (none in the model)",
+     "Lean bullish",
+     "Disagrees"
+    ],
+    [
+     "Oil",
+     "0",
+     "Split, leans bearish",
+     "Close"
+    ],
+    [
+     "Bitcoin",
+     "-2 (none in the model)",
+     "Lean bearish",
+     "More bearish"
+    ],
+    [
+     "Cybersecurity",
+     "+1",
+     "Bullish",
+     "Agrees"
+    ],
+    [
+     "Next 1-2 months",
+     "Expects a turn to risk-on",
+     "Split on whether the low is in",
+     "Unchanged from last week; the rally did not move the model"
+    ]
+   ],
+   "note": "From the Dec 18 slide deck (paid, paraphrased). Positions and regime only: the spoken commentary was not available."
+  },
+  {
+   "title": "Surveys and positioning gauges",
+   "columns": [
+    "Survey",
+    "Reading",
+    "Signal",
+    "Source"
+   ],
+   "rows": [
+    [
+     "AAII sentiment (week to Dec 16)",
+     "Bull 39.2%, bear 40.2%",
+     "Bears back ahead by a point after two weeks of bulls leading",
+     "AAII"
+    ],
+    [
+     "NAAIM exposure (week of Dec 16)",
+     "47.1, from 57.3",
+     "Active managers cut into the low; lightly invested; provisional",
+     "NAAIM"
+    ],
+    [
+     "Consumer sentiment",
+     "Ten-month high",
+     "Main Street mood improved as energy prices fell",
+     "Fast Money and Yahoo Finance, Dec 18"
+    ],
+    [
+     "Spectra Markets 2027 survey (Dec 15–16)",
+     "68% see lower 10-year yields, 71% gold above $4,000, 53% dollar up then down",
+     "Macro traders are tactically long the dollar but bearish on it for 2027",
+     "am/FX, Dec 17"
+    ]
+   ]
+  },
+  {
+   "title": "Wall Street research this week (The Idea Farm digest, Dec 20)",
+   "columns": [
+    "House",
+    "Piece",
+    "What it argues",
+    "Calls and numbers",
+    "Horizon"
+   ],
+   "rows": [
+    [
+     "KKR (Henry McVey)",
+     "From Escalator to Staircase: Outlook for 2027",
+     "The economy stays strong but returns get harder: higher rates, slower earnings growth, a Fed offering less support. Modestly constructive; leadership rotates away from concentrated AI and technology",
+     "S&P 500 about 8,200 at end-2027 from an assumed 7,300 (bear 6,500, bull 9,200). EPS $406 in 2027 vs consensus $428. Fed funds to 4.625% by mid-2027, cuts from late 2028. 10-year 4.75%. WTI $75–85. Dollar about 15% overvalued, no sharp fall in 2027. Likes quality, health care, biotech, Japan, short-dated high-quality credit; wary of lower-rated credit. Cyber ranked the top risk",
+     "2027, with five-year return assumptions. Written after the December hike; equity inputs dated late November"
+    ],
+    [
+     "Deutsche Bank (Dynan, Saravelos)",
+     "The Dot-com Dollar, Dec 14",
+     "In 2000 the dollar held up for about 18 months after stocks peaked, then fell for years. Today's inflows are flightier and the yield support thinner, so the turn could be faster",
+     "Dollar supported for now by a hawkish Fed, high energy prices and inflows; falls with equities if confidence in AI earnings breaks. Core inflation near 3.3% limits a Fed pivot. No targets",
+     "Scenario, not a dated forecast. Written during the selloff"
+    ],
+    [
+     "GMO (Asset Allocation Team)",
+     "Global Deep Value: Why We Believe It Remains Poised to Win in 2027",
+     "Value is unusually cheap against growth and the cheapest fifth of global stocks cheaper still, with decent quality; plain value indexes can disappoint",
+     "Cheap half of global stocks at the 12th percentile of almost 40 years; needs more than 40% outperformance to reach its median discount. Calls concentrated US equity exposure stretched. No index target",
+     "Multi-year valuation case; data to October"
+    ],
+    [
+     "Schroders",
+     "Equity Lens, December",
+     "AI uncertainty is producing very large moves in the biggest stocks and wide damage beneath the index, but valuations have de-rated. Suggests value as a hedge against AI risk",
+     "47% of global stocks were 20% or more below their 12-month peak at the end of November; US forward P/E 18. Featured risk: AI job losses cutting retirement-plan flows into US equities. No targets",
+     "Month-end chartbook to Nov 30; predates December's moves"
+    ],
+    [
+     "Acadian (Owen Lamont)",
+     "My Grandfather's Economics",
+     "Overbuilding alone is not the danger; debt-financed overbuilding through opaque structures is. Does not expect a depression, but AI capex may bring disappointing stock returns",
+     "No targets",
+     "Evergreen essay"
+    ],
+    [
+     "Carlyle (Jason Thomas)",
+     "Toy Story: What Macro Models Are Missing, Dec 8",
+     "Companies have become far more willing to raise prices, so inflation stays sticky and model forecasts for 2027 are unreliable",
+     "Calls goods-producing sectors undervalued. No targets",
+     "Structural; predates the week"
+    ]
+   ],
+   "note": "Read from the papers themselves (KKR: summary, forecasts, allocation, credit, equity, rates and oil chapters; the regional economics chapters were skimmed). A digest of other houses' research, so it is shown beside the consensus and never scored. Left out as not about markets or recorded before the week: Robeco's global market portfolio update, Acadian on emerging small caps, the OpenRouter and Buffett pieces, and the podcasts, including a Dec 4 Gundlach interview."
+  },
+  {
+   "title": "Spectra Markets 2027 survey (Dec 15–16, 592 replies)",
+   "columns": [
+    "Question",
+    "Top answer",
+    "Share",
+    "Also"
+   ],
+   "rows": [
+    [
+     "Fed hikes in 2027",
+     "Two",
+     "42%",
+     "39% say one; 94% expect at least one"
+    ],
+    [
+     "Fed cuts in 2027",
+     "None",
+     "33%",
+     "30% say one; 67% expect at least one"
+    ],
+    [
+     "Dollar in 2027",
+     "Up in Q1, then down",
+     "53%",
+     "20% say down all year; 14% up all year"
+    ],
+    [
+     "Dollar position now",
+     "Close to flat",
+     "44%",
+     "40% long, 16% short"
+    ],
+    [
+     "Best currency of 2027",
+     "Yen",
+     "30%",
+     "Dollar 20%, Swiss franc 14%"
+    ],
+    [
+     "Worst currency of 2027",
+     "US dollar",
+     "21%",
+     "Euro 19%, Australian dollar 16%"
+    ],
+    [
+     "Brent at end-2027 ($83 now)",
+     "$70 to $85",
+     "50%",
+     "31% lower, 19% higher"
+    ],
+    [
+     "Gold at end-2027 ($3,700 now)",
+     "$4,000 to $4,500",
+     "45%",
+     "71% above $4,000; 10% below $3,500"
+    ],
+    [
+     "10-year yield at end-2027 (4.85% now)",
+     "4.4% to 4.6%",
+     "25%",
+     "68% below 4.8%; 20% above 5.0%"
+    ]
+   ],
+   "note": "Brent Donnelly's am/FX reader survey, run on X and in his newsletter and published Dec 17 (paid letter, paraphrased). First shown in the Dec 16 file; rechecked against the published charts this week and unchanged. He calls the bond view one of the strongest he has seen in these surveys and thinks it could be early. Shown beside the consensus, not counted in it."
+  },
+  {
+   "title": "Callout voices: every call and what fading it implies",
+   "columns": [
+    "Call",
+    "Who",
+    "Asset",
+    "When",
+    "Fading it implies"
+   ],
+   "rows": [
+    [
+     "QQQ December put spread (disclosed)",
+     "Dan Nathan",
+     "Nasdaq",
+     "As of Dec 15, unchanged",
+     "Long Nasdaq"
+    ],
+    [
+     "TLT December put spread (disclosed)",
+     "Dan Nathan",
+     "Treasuries",
+     "As of Dec 15, unchanged",
+     "Long duration"
+    ],
+    [
+     "USO call spread (disclosed, listed as a November expiry)",
+     "Dan Nathan",
+     "Oil",
+     "As of Dec 15, unchanged",
+     "Short oil"
+    ],
+    [
+     "Nvidia glut; 2027 earnings reckoning",
+     "Dan Nathan",
+     "AI / semis",
+     "Dec 16",
+     "Long AI / semis"
+    ],
+    [
+     "Capital One (final trade, negative on credit)",
+     "Dan Nathan",
+     "HY credit",
+     "Dec 16",
+     "Long credit"
+    ],
+    [
+     "Even safe stocks are breaking down",
+     "Dan Nathan",
+     "Defensives",
+     "Dec 15",
+     "Long staples"
+    ],
+    [
+     "Bitcoin does not care what the critics say",
+     "Anthony Pompliano",
+     "Bitcoin",
+     "Dec 16",
+     "Bearish bitcoin"
+    ],
+    [
+     "Stocks back to highs when Huang returns",
+     "Anthony Pompliano",
+     "US equities",
+     "Dec 18",
+     "Bearish stocks"
+    ],
+    [
+     "Santa rally to 7,500–7,600, then lower lows",
+     "Gareth Soloway",
+     "US equities",
+     "Dec 17",
+     "No rally; no new lows"
+    ],
+    [
+     "Long Nvidia above $125",
+     "Gareth Soloway",
+     "AI / semis",
+     "Dec 15–17",
+     "Bearish semis"
+    ],
+    [
+     "Long banks for a 10% swing",
+     "Gareth Soloway",
+     "Banks",
+     "Dec 15",
+     "Bearish banks"
+    ],
+    [
+     "Owns bitcoin, more buy orders below $40K",
+     "Gareth Soloway",
+     "Bitcoin",
+     "Dec 18",
+     "Bearish bitcoin"
+    ],
+    [
+     "Gold must hold $3,650; own buys shared",
+     "Gareth Soloway",
+     "Gold",
+     "Dec 19",
+     "Bearish gold"
+    ],
+    [
+     "Dollar rejected near 106",
+     "Gareth Soloway",
+     "US dollar",
+     "Dec 17",
+     "Bullish dollar"
+    ]
+   ]
+  },
+  {
+   "title": "Reddit: most-mentioned tickers (5 days to Dec 20)",
+   "columns": [
+    "Ticker",
+    "Name",
+    "Mentions",
+    "Share",
+    "Most in"
+   ],
+   "rows": [
+    [
+     "NVDA",
+     "NVIDIA",
+     "2,979",
+     "19.0%",
+     "r/wallstreetbets"
+    ],
+    [
+     "MU",
+     "Micron Technology",
+     "2,205",
+     "14.1%",
+     "r/wallstreetbets"
+    ],
+    [
+     "SPY",
+     "SPDR S&P 500 ETF Trust",
+     "1,694",
+     "10.8%",
+     "r/wallstreetbets"
+    ],
+    [
+     "QQQ",
+     "Invesco QQQ ETF",
+     "724",
+     "4.6%",
+     "r/wallstreetbets"
+    ],
+    [
+     "GOOGL",
+     "Alphabet (Google)",
+     "487",
+     "3.1%",
+     "r/wallstreetbets"
+    ],
+    [
+     "AMD",
+     "AMD",
+     "377",
+     "2.4%",
+     "r/wallstreetbets"
+    ],
+    [
+     "MSTR",
+     "MicroStrategy",
+     "198",
+     "1.3%",
+     "r/wallstreetbets"
+    ],
+    [
+     "SPCX",
+     "SpaceX",
+     "198",
+     "1.3%",
+     "r/wallstreetbets"
+    ],
+    [
+     "SNDK",
+     "Sandisk",
+     "190",
+     "1.2%",
+     "r/wallstreetbets"
+    ],
+    [
+     "TSLA",
+     "Tesla",
+     "181",
+     "1.2%",
+     "r/wallstreetbets"
+    ],
+    [
+     "SOXL",
+     "Direxion Daily Semiconductor Bull 3X",
+     "150",
+     "1.0%",
+     "r/wallstreetbets"
+    ],
+    [
+     "ORCL",
+     "Oracle",
+     "140",
+     "0.9%",
+     "r/wallstreetbets"
+    ],
+    [
+     "VOO",
+     "Vanguard S&P 500 ETF",
+     "138",
+     "0.9%",
+     "r/wallstreetbets"
+    ],
+    [
+     "AM",
+     "Antero Midstream",
+     "128",
+     "0.8%",
+     "r/wallstreetbets"
+    ],
+    [
+     "MSFT",
+     "Microsoft",
+     "123",
+     "0.8%",
+     "r/wallstreetbets"
+    ]
+   ],
+   "note": "Last week's file had one day of collection, so no week-over-week change is shown yet."
+  },
+  {
+   "title": "Reddit: WallStreetBets vs the investor subs (5 days to Dec 20)",
+   "columns": [
+    "#",
+    "WallStreetBets",
+    "Mentions",
+    "Other subs",
+    "Mentions"
+   ],
+   "rows": [
+    [
+     "1",
+     "NVDA",
+     "2,843",
+     "NVDA",
+     "136"
+    ],
+    [
+     "2",
+     "MU",
+     "2,158",
+     "SPY",
+     "107"
+    ],
+    [
+     "3",
+     "SPY",
+     "1,587",
+     "GOOGL",
+     "68"
+    ],
+    [
+     "4",
+     "QQQ",
+     "660",
+     "VOO",
+     "68"
+    ],
+    [
+     "5",
+     "GOOGL",
+     "419",
+     "QQQ",
+     "64"
+    ],
+    [
+     "6",
+     "AMD",
+     "336",
+     "MU",
+     "47"
+    ],
+    [
+     "7",
+     "MSTR",
+     "181",
+     "VTI",
+     "43"
+    ],
+    [
+     "8",
+     "SNDK",
+     "173",
+     "AMD",
+     "41"
+    ],
+    [
+     "9",
+     "SPCX",
+     "173",
+     "BYD",
+     "41"
+    ],
+    [
+     "10",
+     "TSLA",
+     "157",
+     "AGI",
+     "32"
+    ]
+   ]
+  },
+  {
+   "title": "Reddit: attention by asset (5 days to Dec 20)",
+   "columns": [
+    "Asset",
+    "Mentions",
+    "Share"
+   ],
+   "rows": [
+    [
+     "Single stocks",
+     "6,408",
+     "41%"
+    ],
+    [
+     "AI / semis",
+     "6,261",
+     "40%"
+    ],
+    [
+     "US equities",
+     "2,657",
+     "17%"
+    ],
+    [
+     "Bitcoin",
+     "198",
+     "1%"
+    ],
+    [
+     "Treasuries",
+     "86",
+     "1%"
+    ],
+    [
+     "Gold",
+     "44",
+     "0%"
+    ],
+    [
+     "Oil",
+     "32",
+     "0%"
+    ]
+   ]
+  },
+  {
+   "title": "Retail social lean (to Dec 20)",
+   "columns": [
+    "Read",
+    "Asset",
+    "Count",
+    "Collector's lean"
+   ],
+   "rows": [
+    [
+     "Reddit, bull vs bear ETF mentions",
+     "US equities",
+     "37 vs 5 over 5 days",
+     "Bullish"
+    ],
+    [
+     "Reddit, bull vs bear ETF mentions",
+     "AI / semis",
+     "150 vs 41 over 5 days",
+     "Leaning bullish"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "AI / semis",
+     "3,738 tagged over 6 days (83% bullish; NVDA 84%, SMH 57%, SOXL 87%)",
+     "Leaning bullish"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Bitcoin",
+     "2,620 tagged over 6 days (69% bullish)",
+     "Neutral"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Gold",
+     "124 tagged over 6 days (54% bullish)",
+     "Leaning bearish"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Oil",
+     "49 tagged over 4 days (53% bullish)",
+     "Too few to call"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "Treasuries",
+     "82 tagged over 5 days (89% bullish)",
+     "Too few to call"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "US dollar",
+     "4 tagged over 2 days (25% bullish)",
+     "Too few to call"
+    ],
+    [
+     "StockTwits, tagged posts",
+     "US equities",
+     "3,389 tagged over 6 days (58% bullish)",
+     "Neutral"
+    ]
+   ],
+   "note": "Scores applied: Reddit US equities +1 (the 37 to 5 split is lopsided but small), Reddit and StockTwits AI / semis +1, StockTwits US equities, bitcoin and gold 0. StockTwits runs about two-thirds bullish in a normal week, so 54% to 69% reads as neutral. Oil, Treasuries and the dollar had too few posts to score."
+  },
+  {
+   "title": "What moved since last week",
+   "columns": [
+    "Who",
+    "Asset",
+    "Dec 16",
+    "Dec 20",
+    "Why"
+   ],
+   "rows": [
+    [
+     "All sources",
+     "US equities",
+     "-1.0",
+     "-0.4",
+     "28 sources last week, 34 now"
+    ],
+    [
+     "All sources",
+     "AI / semis",
+     "-1.0",
+     "-0.5",
+     "20 sources last week, 22 now"
+    ],
+    [
+     "All sources",
+     "Defensives",
+     "+0.9",
+     "-0.2",
+     "7 sources last week, 5 now"
+    ],
+    [
+     "All sources",
+     "Treasuries",
+     "+0.1",
+     "+0.2",
+     "8 sources last week, 10 now"
+    ],
+    [
+     "All sources",
+     "US dollar",
+     "+0.8",
+     "+0.1",
+     "8 sources last week, 10 now"
+    ],
+    [
+     "All sources",
+     "Gold",
+     "+0.6",
+     "+0.6",
+     "13 sources last week, 12 now"
+    ],
+    [
+     "All sources",
+     "Oil",
+     "+0.2",
+     "-0.1",
+     "6 sources last week, 7 now"
+    ],
+    [
+     "All sources",
+     "Bitcoin",
+     "-0.1",
+     "-0.3",
+     "13 sources last week, 9 now"
+    ],
+    [
+     "All sources",
+     "Cybersecurity",
+     "+1.0",
+     "+1.0",
+     "4 sources last week, 5 now"
+    ],
+    [
+     "All sources",
+     "HY credit",
+     "-2.0",
+     "-1.2",
+     "2 sources last week, 6 now"
+    ],
+    [
+     "TV / Fast Money camp average",
+     "US equities",
+     "-0.8",
+     "+0.2",
+     "Camp average"
+    ],
+    [
+     "TV / Fast Money camp average",
+     "AI / semis",
+     "-0.8",
+     "+0.2",
+     "Camp average"
+    ],
+    [
+     "TV / Fast Money camp average",
+     "Defensives",
+     "+1.0",
+     "-1.0",
+     "Camp average"
+    ],
+    [
+     "YouTube camp average",
+     "US dollar",
+     "+1.0",
+     "-0.5",
+     "Camp average"
+    ],
+    [
+     "Newsletters camp average",
+     "HY credit",
+     "-2.0",
+     "-1.0",
+     "Camp average"
+    ],
+    [
+     "The Lead-Lag Report",
+     "HY credit",
+     "-2",
+     "-1",
+     "Same view, less specific this week"
+    ],
+    [
+     "FedWatch Advisors (Ben Emons)",
+     "US equities",
+     "-1",
+     "+0",
+     "Double bottom and washed-out breadth; calls the rebound promising but fragile"
+    ],
+    [
+     "42 Macro",
+     "Defensives",
+     "+2",
+     "+1",
+     "Dropped utilities, low beta and value; keeps staples and health care"
+    ],
+    [
+     "Navigating The Market",
+     "AI / semis",
+     "-2",
+     "-1",
+     "No longer calling for new lows; Nvidia a lasting drag instead"
+    ],
+    [
+     "BlacklionCTA",
+     "US equities",
+     "-2",
+     "-1",
+     "Concedes the squeeze can run into year-end; daily trend still down"
+    ],
+    [
+     "Bloomberg",
+     "US equities",
+     "+0",
+     "+1",
+     "Now scored from transcripts: most guests say the selloff is overdone"
+    ],
+    [
+     "Wall Street Journal",
+     "US equities",
+     "-1",
+     "+1",
+     "Headlines flipped to rally mode from Wednesday"
+    ],
+    [
+     "Wall Street Journal",
+     "AI / semis",
+     "-1",
+     "+0",
+     "Rally headlines offset AI debt and Oracle pieces"
+    ],
+    [
+     "Wall Street Journal",
+     "Oil",
+     "+0",
+     "+1",
+     "Headlines on Hormuz shipping attacks and a rebound"
+    ],
+    [
+     "The Motley Fool",
+     "US equities",
+     "+0",
+     "+1",
+     "Titles pitch stocks to buy before a 2027 boom"
+    ],
+    [
+     "Meet Kevin",
+     "US equities",
+     "-2",
+     "+1",
+     "Titles flipped on Thursday after the Lutnick hearing: stocks cheap"
+    ],
+    [
+     "Real Vision",
+     "US equities",
+     "-1",
+     "+0",
+     "Steno: the market is too pessimistic; Sullivan sees a buying window"
+    ],
+    [
+     "Michael Howell",
+     "Gold",
+     "+1",
+     "+0",
+     "Ties gold's peak to China's liquidity; long-run case kept"
+    ],
+    [
+     "Gareth Soloway",
+     "US equities",
+     "-1",
+     "+0",
+     "Long banks and Nvidia for a Santa rally, but expects lower lows in 2027"
+    ],
+    [
+     "Gareth Soloway",
+     "AI / semis",
+     "-1",
+     "+1",
+     "Long Nvidia after it reclaimed $125"
+    ],
+    [
+     "CNBC Fast Money",
+     "US equities",
+     "-1",
+     "+1",
+     "After a 6% three-day rebound most of the desk is adding; Worth and Adami fade it"
+    ],
+    [
+     "CNBC Fast Money",
+     "AI / semis",
+     "-1",
+     "+0",
+     "Seymour and Finerman buy; Worth and Adami fade Micron and Nvidia"
+    ],
+    [
+     "CNBC Fast Money",
+     "Defensives",
+     "+1",
+     "-1",
+     "Staples called overvalued with more downside"
+    ],
+    [
+     "CNBC Halftime Report",
+     "US equities",
+     "-1",
+     "+0",
+     "Debate moved from correction watch to peak pessimism"
+    ],
+    [
+     "CNBC Halftime Report",
+     "AI / semis",
+     "+0",
+     "+1",
+     "Tracked picks lean to buying Nvidia, Micron, Broadcom and Oracle"
+    ],
+    [
+     "CNBC Mad Money (Cramer)",
+     "AI / semis",
+     "-1",
+     "+0",
+     "Nvidia and Micron now holds rather than sells"
+    ],
+    [
+     "CNBC Squawk Box / on the Street",
+     "US equities",
+     "-1",
+     "+0",
+     "Clip titles ended the week on a broad rally"
+    ],
+    [
+     "CNBC Squawk Box / on the Street",
+     "AI / semis",
+     "-1",
+     "+0",
+     "Nvidia's 12% day against Micron's slide"
+    ]
+   ],
+   "note": "All-source averages first, then camp averages and sources that moved by a point or more. The Dec 16 file covered Dec 10–16, so the two weeks share Monday and Tuesday."
+  },
+  {
+   "title": "Catalysts and levels to watch",
+   "columns": [
+    "When",
+    "Event",
+    "Why it matters"
+   ],
+   "rows": [
+    [
+     "Dec 23",
+     "November PCE",
+     "Core seen near 3.3%; a firm print adds to hike pricing"
+    ],
+    [
+     "Dec 24–Jan 5",
+     "Santa Claus window",
+     "No Santa rally has tended to precede lower prices (Stock Trader's Almanac via Reuters)"
+    ],
+    [
+     "Dec 31",
+     "Private credit marks",
+     "JPMorgan AM's Aronov calls them the report card"
+    ],
+    [
+     "Level",
+     "S&P 7,380 to 7,450",
+     "200-day and the zone Roberts, Emons and Navigating The Market say the rally must clear"
+    ],
+    [
+     "Level",
+     "S&P 6,880 to 6,920",
+     "The double bottom; a close below voids it"
+    ],
+    [
+     "Level",
+     "10-year at 5%",
+     "Close to breaking higher (Navigating The Market, Wolf Street)"
+    ],
+    [
+     "Level",
+     "Dollar index 106 to 107.6",
+     "Soloway expects rejection near 106; Navigating The Market sees room to 107.6"
+    ],
+    [
+     "Level",
+     "Gold $3,650",
+     "Soloway's line for his tradable bottom"
+    ],
+    [
+     "Late January",
+     "FOMC",
+     "About 85% priced for a hike; Brooks expects January and March"
+    ]
+   ]
+  }
+ ],
+ "coverage": {
+  "columns": [
+   "Camp",
+   "Read",
+   "Stale or partial",
+   "Not covered"
+  ],
+  "rows": [
+   [
+    "Newsletters (15)",
+    "Real Investment Advice / Lance Roberts, Wolf Street, Robin J Brooks, QTR's Fringe Finance, FedWatch Advisors (Ben Emons), Santiago Capital, Spectra Markets (Brent Donnelly), Prinsights (Nomi Prins), The Kobeissi Letter, 42 Macro, Navigating The Market, BlacklionCTA",
+    "The Lead-Lag Report, AP Research, LiquidityWatch",
+    "-"
+   ],
+   [
+    "Mainstream (9)",
+    "Bloomberg, Yahoo Finance, Reuters markets",
+    "Barron's, Wall Street Journal, MarketWatch, The Motley Fool, FT Unhedged, Schwab On Investing",
+    "-"
+   ],
+   [
+    "YouTube (14)",
+    "Andrei Jikh, Patrick Boyle, Real Vision, Wall Street Week (Bloomberg), Michael Howell, Luke Gromen, RiskReversal Media (Dan Nathan), Anthony Pompliano, Gareth Soloway",
+    "Meet Kevin, Graham Stephan, George Gammon, Steven Van Metre, Lyn Alden",
+    "-"
+   ],
+   [
+    "TV and podcasts (6)",
+    "CNBC Fast Money",
+    "CNBC Halftime Report, CNBC Mad Money (Cramer), CNBC Squawk Box / on the Street",
+    "Fox Business Varney & Co, Forward Guidance (Blockworks)"
+   ],
+   [
+    "Retail social (2)",
+    "Reddit (WSB, r/stocks, r/investing), StockTwits",
+    "-",
+    "-"
+   ]
+  ],
+  "note": "37 of 46 voices scored this week (43 reached). Santiago, Kobeissi, Boyle, Gammon, Alden and Wall Street Week were reached but gave no call that could be scored; LiquidityWatch published nothing; Varney & Co and Forward Guidance were not found for the second week. Halftime and Mad Money rest on episode descriptions and tracked picks through Dec 17 (no recap site carried this week's shows). Barron's weekly summary was not found. The Idea Farm digest of Wall Street research was read from the papers and sits beside the score. Several partial reads rest on titles or headlines. Fast Money's Monday and Tuesday shows were read for last week's file and carried over."
+ },
+ "sources": [
+  {
+   "label": "AAII sentiment survey",
+   "url": "https://www.aaii.com/sentimentsurvey"
+  },
+  {
+   "label": "Fast Money episodes",
+   "url": "https://feeds.simplecast.com/szW8tJ16"
+  },
+  {
+   "label": "Fast Money transcripts",
+   "url": "https://www.audioscrape.com/podcast/cnbcs-fast-money"
+  },
+  {
+   "label": "Quiver CNBC pick tracker",
+   "url": "https://www.quiverquant.com/cnbctracker/"
+  },
+  {
+   "label": "Dan Nathan's CNBC disclosures",
+   "url": "https://www.cnbc.com/dan-nathan/"
+  },
+  {
+   "label": "Reuters Wall St Week Ahead, Dec 18 (via Kitco)",
+   "url": "https://www.kitco.com/news/off-the-wire/2026-12-18/wall-st-week-ahead-inflation-data-headlines-holiday-shortened-week"
+  },
+  {
+   "label": "Reuters on S&P 500 target cuts, Dec 15 (via Kitco)",
+   "url": "https://www.kitco.com/news/off-the-wire/2026-12-15/jpmorgan-jefferies-lower-sp-500-targets-market-rally-loses-steam"
+  },
+  {
+   "label": "Bloomberg Surveillance podcast",
+   "url": "https://www.bloomberg.com/podcasts/surveillance"
+  },
+  {
+   "label": "Pompliano on X",
+   "url": "https://x.com/APompliano"
+  },
+  {
+   "label": "The Kobeissi Letter on X",
+   "url": "https://x.com/KobeissiLetter"
+  },
+  {
+   "label": "The Lead-Lag Report",
+   "url": "https://www.leadlagreport.com/"
+  },
+  {
+   "label": "CNBC Television on YouTube",
+   "url": "https://www.youtube.com/@CNBCtelevision"
+  },
+  {
+   "label": "42 Macro Around the Horn deck, Dec 18 (paid, paraphrased)"
+  },
+  {
+   "label": "Spectra Markets am/FX, Dec 15 and 17 (paid, paraphrased)"
+  },
+  {
+   "label": "Capital Wars, Michael Howell (paid, paraphrased)",
+   "url": "https://capitalwars.substack.com/"
+  },
+  {
+   "label": "The Idea Farm weekly digest, Dec 20",
+   "url": "https://news.theideafarm.com/p/12-20"
+  },
+  {
+   "label": "ApeWisdom (Reddit ticker mentions)",
+   "url": "https://apewisdom.io/"
+  },
+  {
+   "label": "StockTwits",
+   "url": "https://stocktwits.com/"
+  }
+ ],
+ "beside": {
+  "intro": "The headline score covers media and commentators only. These reads are not in it; they sit beside it so the gap between the commentary, what surveys report and what strategists forecast is visible.",
+  "tiles": [
+   {
+    "name": "Investor surveys (AAII and NAAIM)",
+    "read": "Neutral: slightly cautious",
+    "note": "Individual investors slipped back to more bears than bulls, with bullishness still close to its long-run average, and active managers cut exposure again and are lightly invested. Cautious, not capitulating.",
+    "link": {
+     "label": "Current readings and history on the Sentiment Surveys monitor",
+     "url": "https://surveys.bluemagicai.com/"
+    }
+   },
+   {
+    "name": "Wall Street 2027 targets",
+    "read": "Bullish",
+    "note": "The Reuters-tracked median S&P target is 8,350, about 14% above the Dec 18 close of 7,301, even after Jefferies and JPMorgan cut theirs this week. JPMorgan's 7,700 is now the street low. A Bloomberg host's point: when every strategist forecasts a double-digit gain, there has been no capitulation."
+   },
+   {
+    "name": "Wall Street research (The Idea Farm digest, Dec 20)",
+    "read": "Neutral: modestly higher stocks in 2027, away from concentrated AI",
+    "note": "Six papers from this week's digest, read in full. Only KKR makes a dated call: S&P 500 near 8,200 at the end of 2027 (bear case 6,500, bull 9,200), 2027 earnings of $406 against a consensus of $428, two more Fed hikes in the first half and no cuts until late 2028, a 10-year near 4.75% and oil at $75 to $85. It would cut concentrated AI and large-cap exposure for quality, health care, biotech, Japan and short-dated high-quality credit. Deutsche Bank says the dollar is supported for now but could fall with tech stocks, faster than after 2000. GMO and Schroders both point to cheap value stocks as the hedge against AI. None of the six sees a crisis as the base case, and none has a view on gold or bitcoin. These are 2027 outlooks and background research, mostly written before this week's rebound.",
+    "link": {
+     "label": "This week's Idea Farm digest",
+     "url": "https://news.theideafarm.com/p/12-20"
+    }
+   },
+   {
+    "name": "Macro traders' 2027 survey (Spectra Markets, Dec 15–16)",
+    "read": "Long bonds and gold; dollar up, then down",
+    "note": "592 replies to Brent Donnelly's am/FX survey, run on X and in his newsletter and published Dec 17. 68% see the 10-year yield below 4.8% at the end of 2027, 71% see gold above $4,000 and 53% expect the dollar up in Q1, then down. 94% expect at least one more Fed hike in 2027 and 67% at least one cut. It is a view on next year, not on this week, and it did not ask about stocks. First shown in the Dec 16 file; unchanged."
+   }
+  ],
+  "note": "Contrarian read: the commentary split this week, but the split is between two kinds of commentator. Strategists and the big houses' 2027 outlooks never turned bearish, managers are still lightly invested, and retail traders on social sites are buying the names that fell most. The bearish case now lives mainly in newsletters and macro YouTube."
+ },
+ "source_links": {
+  "42 Macro": "https://42macro.com/",
+  "AP Research": "https://alphapicks.co.uk/",
+  "Andrei Jikh": "https://www.youtube.com/@AndreiJikh",
+  "Anthony Pompliano": "https://x.com/APompliano",
+  "Barron's": "https://www.barrons.com/",
+  "BlacklionCTA": "https://blacklioncta.substack.com/",
+  "Bloomberg": "https://www.youtube.com/@markets",
+  "CNBC Fast Money": "https://www.cnbc.com/fastmoney/",
+  "CNBC Halftime Report": "https://www.cnbc.com/halftime/",
+  "CNBC Mad Money (Cramer)": "https://www.cnbc.com/mad-money/",
+  "CNBC Squawk Box / on the Street": "https://www.cnbc.com/squawk-box-us/",
+  "FT Unhedged": "https://www.ft.com/unhedged-podcast",
+  "FedWatch Advisors (Ben Emons)": "https://benemons.substack.com/",
+  "Gareth Soloway": "https://www.youtube.com/channel/UCwTu6kD2igaLMpxswtcdxlg",
+  "Graham Stephan": "https://www.youtube.com/@GrahamStephan",
+  "Luke Gromen": "https://fftt-llc.com/",
+  "MarketWatch": "https://www.marketwatch.com/",
+  "Meet Kevin": "https://www.youtube.com/@MeetKevin",
+  "Michael Howell": "https://capitalwars.substack.com/",
+  "Navigating The Market": "https://navigatingthemarket.com/",
+  "Prinsights (Nomi Prins)": "https://prinsights.substack.com/",
+  "QTR's Fringe Finance": "https://qtrsfringefinance.com/",
+  "Real Investment Advice / Lance Roberts": "https://realinvestmentadvice.com/",
+  "Real Vision": "https://www.youtube.com/@RealVisionFinance",
+  "Reddit (WSB, r/stocks, r/investing)": "https://apewisdom.io/",
+  "Reuters markets": "https://www.reuters.com/markets/",
+  "RiskReversal Media (Dan Nathan)": "https://www.youtube.com/@RiskReversalMedia",
+  "Robin J Brooks": "https://robinjbrooks.substack.com/",
+  "Schwab On Investing": "https://www.schwab.com/learn/on-investing",
+  "Spectra Markets (Brent Donnelly)": "https://www.spectramarkets.com/",
+  "Steven Van Metre": "https://www.youtube.com/@stevenvanmetre5087",
+  "StockTwits": "https://stocktwits.com/",
+  "The Lead-Lag Report": "https://www.leadlagreport.com/",
+  "The Motley Fool": "https://www.youtube.com/@MotleyFool",
+  "Wall Street Journal": "https://www.wsj.com/finance",
+  "Wolf Street": "https://wolfstreet.com/",
+  "Yahoo Finance": "https://www.youtube.com/@YahooFinance"
+ },
+ "stories": [
+  {
+   "id": "ai-unwind",
+   "title": "AI unwind",
+   "emoji": "🤖",
+   "theme": "AI and tech",
+   "mood": "fear",
+   "voices": 22,
+   "of": 43,
+   "line": "Nvidia bounced 12% in a day, but Micron's outlook and AI debt keep the doubts alive"
+  },
+  {
+   "id": "hawkish-fed",
+   "title": "Hawkish Fed",
+   "emoji": "🦅",
+   "theme": "Fed and rates",
+   "mood": "fear",
+   "voices": 22,
+   "of": 43,
+   "line": "A January hike is taken as given; the first voices call this peak hawkishness"
+  },
+  {
+   "id": "relief-rally",
+   "title": "Relief rally or dead cat bounce",
+   "emoji": "🎅",
+   "theme": "Stocks and sectors",
+   "mood": "mixed",
+   "voices": 19,
+   "of": 43,
+   "line": "The S&P rose 6% in three days; newsletters call it mechanical, TV and Wall Street guests buy it"
+  },
+  {
+   "id": "stocks-selloff",
+   "title": "A flat year turning red",
+   "emoji": "📉",
+   "theme": "Stocks and sectors",
+   "mood": "fear",
+   "voices": 18,
+   "of": 43,
+   "line": "The Dow and Nasdaq erased their 2026 gains on Tuesday; bears expect lower lows after the bounce"
+  },
+  {
+   "id": "credit-stress",
+   "title": "Weakest credit cracks",
+   "emoji": "🧨",
+   "theme": "Credit",
+   "mood": "fear",
+   "voices": 15,
+   "of": 43,
+   "line": "AI debt, private credit marks and CCC spreads; equities correct first and credit follows"
+  },
+  {
+   "id": "nvidia-hearing",
+   "title": "Nvidia chip-smuggling hearing",
+   "emoji": "🏛️",
+   "theme": "Politics and policy",
+   "mood": "mixed",
+   "voices": 11,
+   "of": 43,
+   "line": "Lutnick's testimony sent Nvidia up 12%, but subpoenas and a new regulatory era hang over the sector"
+  },
+  {
+   "id": "strong-dollar",
+   "title": "Strong dollar",
+   "emoji": "💵",
+   "theme": "Dollar and FX",
+   "mood": "mixed",
+   "voices": 11,
+   "of": 43,
+   "line": "Up eight weeks; the first peak-dollar calls arrived while the newsletters stay long"
+  },
+  {
+   "id": "cyber-growth-sleeve",
+   "title": "Cyber as the growth sleeve",
+   "emoji": "🔐",
+   "theme": "AI and tech",
+   "mood": "greed",
+   "voices": 9,
+   "of": 43,
+   "line": "Called the contra-AI trade after a run of AI-driven breaches"
+  },
+  {
+   "id": "gold-for-later",
+   "title": "Own gold for later",
+   "emoji": "🥇",
+   "theme": "Gold and commodities",
+   "mood": "greed",
+   "voices": 8,
+   "of": 43,
+   "line": "Sold for liquidity now, owned for when the Fed turns; two bulls cooled to neutral"
+  },
+  {
+   "id": "bitcoin-washout",
+   "title": "Bitcoin washout",
+   "emoji": "🪙",
+   "theme": "Crypto",
+   "mood": "mixed",
+   "voices": 8,
+   "of": 43,
+   "line": "Near $46K and almost halved in two months: the bulls are buying, the macro voices are not"
+  }
+ ]
+}

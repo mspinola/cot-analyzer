@@ -56,12 +56,13 @@ def category_columns(report):
 
 
 def fixed_split(rows, report, tol=1e-3):
-    """A sentence in place of the grid, when every market has the same exact split.
+    """A caption above the grid, when every market has the same exact split.
 
     The Disaggregated report is cut from the Legacy one by definition: Commercial is
     Producer/Merchant plus Swap Dealers in every market, and the fit says so to the
-    contract. Twenty-three identical rows would be a table of one fact. None when
-    the split varies or is not exact, which is the Traders in Financial Futures case.
+    contract. The grid still draws (the sentence alone replaced it once and read as
+    a blank panel); this names the one fact its identical rows show. None when the
+    split varies or is not exact, which is the Traders in Financial Futures case.
     """
     cols = category_columns(report)
     if not rows:

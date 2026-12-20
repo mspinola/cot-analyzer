@@ -25,6 +25,7 @@ Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public re
     INDEX.md           the same as a checklist the job works down
     voices/<slug>.md   one file per voice with its items
     surveys.md         AAII and NAAIM, last six readings
+    prices.md          the week's closes from the marketdata store, for the numbers table
     retail_social.json the collector's weekly summary, when found
 
 Usage, from the repo root:
@@ -41,12 +42,15 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import email.utils
+import hashlib
 import html
 import json
 import os
 import re
 import subprocess
 import sys
+import textwrap
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -66,9 +70,14 @@ EXCERPT = 1500  # characters of each item's text kept
 #: Paid files on the Mac, relative to the paid-reports folder. A file counts when it was
 #: modified inside the gather window (the week plus LOCAL_SLACK days before it).
 LOCAL_SOURCES = {
-    "42macro_ath": "42Macro/transcripts/ath/*.pdf",   # weekly Around the Horn transcript
+    # 42 Macro's weekly Around the Horn. The slide deck is out by Saturday; the transcript of
+    # the same show is not published until Monday, so a Sunday run has only the deck.
+    "42macro_ath": ("42Macro/decks/ath/*.pdf", "42Macro/transcripts/ath/*.pdf"),
     "42macro_msr": "42Macro/transcripts/msr/*",       # Macro Scouting Report
     "howell": "Howell/*.pdf",                         # CrossBorder Global Liquidity Watch
+    # Brent Donnelly's am/FX (Spectra Markets). Matt saves the emailed PDFs straight into
+    # ~/Downloads as "AMFX <title> <DDMONYY>.pdf"; an amfx/ folder beside the others works too.
+    "amfx": ("amfx/*.pdf", "../AMFX*.pdf"),
 }
 LOCAL_SLACK = 3
 #: YouTube's channel feed returns only the newest 15 uploads; a busy channel's week can
@@ -77,6 +86,8 @@ YT_FEED_CAP = 15
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 MEDIA = "{http://search.yahoo.com/mrss/}"
+PODCAST = "{https://podcastindex.org/namespace/1.0}"
+TRANSCRIPT_CAP = 250_000  # characters of one episode transcript kept (an hour is ~60,000)
 YT = "{http://www.youtube.com/xml/schemas/2015}"
 
 
@@ -96,6 +107,31 @@ def window(week: dt.date) -> tuple[dt.datetime, dt.datetime]:
     start = dt.datetime.combine(week - dt.timedelta(days=7), dt.time(), dt.timezone.utc)
     end = dt.datetime.combine(week + dt.timedelta(days=1), dt.time(23, 59), dt.timezone.utc)
     return start, end
+
+
+def midweek_window(day: dt.date) -> tuple[dt.date, dt.datetime, dt.datetime]:
+    """(since, start, end) for a midweek check run on `day`: the Sunday it follows, then
+    that Sunday's end through the end of `day` (UTC, with the same day of grace at the
+    far end). It starts at 7 AM ET on Sunday, so nothing posted after the weekly 8 AM run is
+    lost."""
+    since = week_of(day)
+    start = dt.datetime.combine(since, dt.time(12), dt.timezone.utc)
+    end = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(23, 59), dt.timezone.utc)
+    return since, start, end
+
+
+def midweek_captures(root: Path, week: dt.date) -> list[Path]:
+    """Midweek gather folders that fall inside the week ending `week`: the headlines the
+    short feeds (Bloomberg, Yahoo, a busy YouTube channel) have dropped by Sunday."""
+    found = []
+    for p in sorted(root.glob("midweek-*")):
+        try:
+            day = dt.date.fromisoformat(p.name[len("midweek-"):])
+        except ValueError:
+            continue
+        if week - dt.timedelta(days=6) <= day <= week and (p / "INDEX.md").is_file():
+            found.append(p)
+    return found
 
 
 # --- fetching and parsing feeds -----------------------------------------------------
@@ -161,8 +197,186 @@ def parse_feed(data: bytes) -> list[dict]:
                               or e.findtext("description")
                               or e.findtext("{http://www.itunes.com/dtds/podcast-1.0.dtd}summary")),
             })
+            scripts = {t.get("type", ""): t.get("url") for t in e.findall(f"{PODCAST}transcript")
+                       if t.get("url")}
+            if scripts:
+                items[-1]["transcripts"] = scripts
+            sound = e.find("enclosure")
+            if sound is not None and sound.get("url") and "audio" in (sound.get("type") or "audio"):
+                items[-1]["audio"] = sound.get("url")
     items = [i for i in items if i["date"] is not None]
     return sorted(items, key=lambda i: i["date"], reverse=True)
+
+
+TRANSCRIPT_TYPES = ("text/plain", "text/vtt", "application/srt", "application/x-subrip")
+CUE_RE = re.compile(r"^\s*(\d+|WEBVTT.*|NOTE\b.*|[\d:.,]+\s*-->.*)\s*$")
+STAMP_RE = re.compile(r"^\s*[\[(]?\d{1,2}:\d{2}(:\d{2})?([.,]\d+)?[\])]?\s*[-:]?\s*")
+
+
+def transcript_text(data: bytes, limit: int = TRANSCRIPT_CAP) -> str:
+    """A podcast transcript (plain text, WebVTT or SubRip) as plain paragraphs: cue
+    numbers, timing lines and leading time stamps dropped, cut at `limit` characters."""
+    lines = []
+    for raw in data.decode("utf-8", "replace").splitlines():
+        if CUE_RE.match(raw):
+            continue
+        line = STAMP_RE.sub("", html.unescape(re.sub(r"<[^>]+>", "", raw))).strip()
+        if line and (not lines or line != lines[-1]):
+            lines.append(line)
+    text = "\n".join(lines)
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …[cut]"
+
+
+def fetch_transcript(item: dict) -> str | None:
+    """The episode's transcript from its feed's `podcast:transcript` links, plain text
+    preferred. None when the feed lists none; raises when the download fails."""
+    urls = item.get("transcripts") or {}
+    for kind in TRANSCRIPT_TYPES:
+        if urls.get(kind):
+            return transcript_text(fetch(urls[kind], timeout=30)) or None
+    return None
+
+
+VIDEO_RE = re.compile(r"youtube\.com/watch\?v=([\w-]{11})")
+# YouTube blocks an address that asks for captions too fast or too often (the Mac was
+# refused for hours after ~45 requests in a few minutes on Dec 20, 2026). So: few videos
+# per voice, a ceiling per run, a pause between requests, and a cache so that the
+# Wednesday and Sunday runs never ask for the same video twice.
+CAPTIONS_PER_VOICE = 3     # newest long-form videos per voice that get their captions read
+CAPTIONS_PER_RUN = 45      # requests to YouTube in one run, all voices together
+CAPTIONS_PAUSE = 4.0       # seconds between requests
+
+
+def captions(video_id: str) -> str | None:
+    """A YouTube video's English captions (the uploader's, else auto-generated) as plain
+    paragraphs. None when the video has none; raises ImportError when the optional
+    youtube-transcript-api package is missing, and the library's own errors otherwise."""
+    from youtube_transcript_api import NoTranscriptFound, TranscriptsDisabled, YouTubeTranscriptApi
+    try:
+        got = YouTubeTranscriptApi().fetch(video_id, languages=("en", "en-US", "en-GB"))
+    except (NoTranscriptFound, TranscriptsDisabled):
+        return None
+    words = " ".join(html.unescape(s.text).replace("\n", " ").strip() for s in got)
+    words = re.sub(r"\s+", " ", re.sub(r"\[[^\]]{1,20}\]", " ", words)).strip()  # [Music]
+    if len(words) > TRANSCRIPT_CAP:
+        words = words[:TRANSCRIPT_CAP].rsplit(" ", 1)[0] + " …[cut]"
+    return textwrap.fill(words, 100) or None
+
+
+def add_captions(results: list[dict], cache: Path, per_voice: int = CAPTIONS_PER_VOICE,
+                 per_run: int = CAPTIONS_PER_RUN, pause: float = CAPTIONS_PAUSE) -> dict:
+    """Read the captions of each voice's newest long-form YouTube items (its own uploads
+    and its guest spots). Shorts are skipped, and so are voices that already have podcast
+    transcripts. Every voice gets its newest video before any voice gets a second one, so
+    the per-run ceiling thins the read evenly. Captions are kept in `cache` by video id.
+    Stops asking YouTube for the whole run the first time it refuses this machine (cached
+    captions are still used). Returns the counts for the manifest."""
+    tally = {"read": 0, "cached": 0, "none": 0, "failed": 0, "skipped": 0, "stopped": None}
+    asked = 0
+    queues = [(r, [i for i in r["items"] if VIDEO_RE.search(i["link"])
+                   and not i.get("transcript")][:per_voice])
+              for r in results if r.get("captions", True)]
+    for turn in range(per_voice):
+        for r, todo in queues:
+            if turn >= len(todo):
+                continue
+            i = todo[turn]
+            vid = VIDEO_RE.search(i["link"]).group(1)
+            kept = cache / f"{vid}.txt"
+            if kept.is_file():
+                text = kept.read_text(encoding="utf-8")
+                if text.strip():
+                    i["transcript"] = text
+                    tally["cached"] += 1
+                else:
+                    tally["none"] += 1
+                continue
+            if tally["stopped"] or asked >= per_run:
+                tally["skipped"] += 1
+                continue
+            if asked:
+                time.sleep(pause)
+            asked += 1
+            try:
+                text = captions(vid)
+            except ImportError:
+                tally["stopped"] = ("youtube-transcript-api is not installed "
+                                    "(uv pip install youtube-transcript-api)")
+                continue
+            except Exception as e:  # noqa: BLE001 - the title and description are still there
+                name = type(e).__name__
+                if name in ("IpBlocked", "RequestBlocked", "PoTokenRequired"):
+                    tally["stopped"] = f"YouTube refused caption requests ({name}) at {r['name']}"
+                else:
+                    tally["failed"] += 1
+                    r["errors"].append(f"captions of {i['title']!r}: {name}")
+                continue
+            cache.mkdir(parents=True, exist_ok=True)
+            kept.write_text(text or "", encoding="utf-8")   # empty = the video has none
+            if text:
+                i["transcript"] = text
+                tally["read"] += 1
+            else:
+                tally["none"] += 1
+    return tally
+
+
+AUDIO_PER_FEED = 5         # newest episodes per `audio` feed that get transcribed
+WHISPER_MODEL = os.environ.get("CONSENSUS_WHISPER_MODEL", "mlx-community/whisper-large-v3-turbo")
+
+
+def transcribe(path: Path) -> str:
+    """Speech to text for one audio file, on this machine (mlx-whisper, Apple silicon;
+    needs ffmpeg). Raises ImportError when the optional package is missing."""
+    import mlx_whisper
+    return mlx_whisper.transcribe(str(path), path_or_hf_repo=WHISPER_MODEL)["text"]
+
+
+def audio_transcript(url: str, cache: Path) -> str:
+    """The transcript of one podcast episode's audio. Kept in `cache` by the audio URL, so
+    an episode is downloaded and transcribed once however many runs see it."""
+    key = hashlib.sha1(url.split("?")[0].encode()).hexdigest()[:16]
+    done = cache / f"{key}.txt"
+    if done.is_file():
+        return done.read_text(encoding="utf-8")
+    cache.mkdir(parents=True, exist_ok=True)
+    sound = cache / f"{key}.audio"
+    try:
+        sound.write_bytes(fetch(url, timeout=180))
+        words = re.sub(r"\s+", " ", transcribe(sound)).strip()
+    finally:
+        sound.unlink(missing_ok=True)
+    if len(words) > TRANSCRIPT_CAP:
+        words = words[:TRANSCRIPT_CAP].rsplit(" ", 1)[0] + " …[cut]"
+    text = textwrap.fill(words, 100)
+    done.write_text(text, encoding="utf-8")
+    return text
+
+
+def add_audio(results: list[dict], cache: Path) -> dict:
+    """Transcribe the episodes that `gather_voice` marked (`listen`), one at a time: the
+    model uses the whole GPU. Stops for the run when the package or ffmpeg is missing."""
+    tally = {"read": 0, "cached": 0, "failed": 0, "seconds": 0, "stopped": None}
+    began = time.monotonic()
+    for r in results:
+        for i in r["items"]:
+            if not i.pop("listen", False) or i.get("transcript") or tally["stopped"]:
+                continue
+            key = hashlib.sha1(i["audio"].split("?")[0].encode()).hexdigest()[:16]
+            was_cached = (cache / f"{key}.txt").is_file()
+            try:
+                i["transcript"] = audio_transcript(i["audio"], cache) or None
+            except ImportError:
+                tally["stopped"] = "mlx-whisper is not installed (pip install mlx-whisper; brew install ffmpeg)"
+            except FileNotFoundError as e:   # ffmpeg missing
+                tally["stopped"] = f"audio could not be decoded ({e}); is ffmpeg installed?"
+            except Exception as e:  # noqa: BLE001 - the description is still there
+                tally["failed"] += 1
+                r["errors"].append(f"audio of {i['title']!r}: {type(e).__name__}: {e}")
+            else:
+                tally["cached" if was_cached else "read"] += 1
+    tally["seconds"] = round(time.monotonic() - began)
+    return tally
 
 
 def in_window(items: list[dict], start: dt.datetime, end: dt.datetime) -> list[dict]:
@@ -189,15 +403,66 @@ def youtube_feed_url(handle: str, cache: dict) -> str:
     return f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"
 
 
+# --- guest appearances ------------------------------------------------------------------
+
+def host_uploads(hosts: list[dict], start, end, yt_cache: dict) -> tuple[list[dict], list[str]]:
+    """(items, errors): this window's uploads from the shows that interview the voices
+    who mostly appear as guests (`[guests] hosts` in the source list, each a
+    `{name, youtube}` pair). Each feed is fetched once, however many voices are matched
+    against it; each item carries the `host` show's name."""
+    def one(h):
+        try:
+            url = youtube_feed_url(h["youtube"], yt_cache)
+            feed = parse_feed(fetch(url))
+            got = in_window(feed, start, end)
+            for i in got:
+                i["feed"], i["host"] = url, h["name"]
+            cut = len(feed) >= YT_FEED_CAP and len(got) == len(feed)
+            return got, (f"guest host {h['name']}: feed is full and starts mid-week, "
+                         "earlier uploads not checked") if cut else None
+        except Exception as e:  # noqa: BLE001 - a dead host is a coverage note, not a crash
+            return [], f"guest host {h.get('name', h)}: {type(e).__name__}: {e}"
+    items, errors = [], []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for got, err in pool.map(one, hosts):
+            items += got
+            if err:
+                errors.append(err)
+    return items, errors
+
+
+def guest_spots(names: list[str], uploads: list[dict], have: set[str]) -> list[dict]:
+    """The host uploads whose TITLE names the guest (whole words, any case), minus links
+    the voice already has from its own feeds, YouTube Shorts and a show's repeat upload
+    of the same title. A description is not matched: shows list past guests there. Each hit's title is prefixed with the show it was on."""
+    pats = [re.compile(rf"(?<!\w){re.escape(n)}(?!\w)", re.I) for n in names if n.strip()]
+    out, told = [], set()
+    for i in uploads:
+        if i["link"] in have or not any(p.search(i["title"]) for p in pats):
+            continue
+        # a Short is a clip of an interview already listed, and shows re-upload episodes
+        same = (i["host"], re.sub(r"\W+", " ", i["title"]).strip().lower())
+        if "/shorts/" in i["link"] or same in told:
+            continue
+        told.add(same)
+        have.add(i["link"])
+        out.append(dict(i, title=f"[guest on {i['host']}] {i['title']}"))
+    return out
+
+
 # --- one voice ------------------------------------------------------------------------
 
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
+def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
+                 uploads: list[dict] | None = None) -> dict:
+    """One voice's inputs for the window. `uploads` are the guest-host shows' items
+    (`host_uploads`); a voice with a `guest` list gets the ones that name it."""
     out = {"name": v["name"], "group": v["group"], "callout": bool(v.get("callout")),
-           "items": [], "local_files": [], "errors": [], "todo": []}
+           "items": [], "local_files": [], "errors": [], "todo": [],
+           "captions": v.get("captions", not v.get("podcasts"))}
     urls = list(v.get("feeds", []))
     for h in v.get("youtube", []):
         try:
@@ -218,6 +483,38 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
             out["items"] += got
         except Exception as e:  # noqa: BLE001
             out["errors"].append(f"{url}: {type(e).__name__}: {e}")
+    for url in v.get("podcasts", []):
+        # a podcast feed is read like any feed, plus each episode's own transcript
+        try:
+            got = in_window(parse_feed(fetch(url)), start, end)
+        except Exception as e:  # noqa: BLE001
+            out["errors"].append(f"{url}: {type(e).__name__}: {e}")
+            continue
+        seen = {i["link"] for i in out["items"]}
+        got = [i for i in got if i["link"] not in seen]   # shows cross-post episodes
+        for i in got:
+            i["feed"] = url
+            try:
+                i["transcript"] = fetch_transcript(i)
+            except Exception as e:  # noqa: BLE001 - the description is still there
+                out["errors"].append(f"transcript of {i['title']!r}: {type(e).__name__}: {e}")
+        out["items"] += got
+    for url in v.get("audio", []):
+        # a podcast with no transcript of its own: read like a feed, and the newest
+        # episodes are marked to be transcribed from their audio (add_audio)
+        try:
+            got = in_window(parse_feed(fetch(url)), start, end)
+        except Exception as e:  # noqa: BLE001
+            out["errors"].append(f"{url}: {type(e).__name__}: {e}")
+            continue
+        seen = {i["link"] for i in out["items"]}
+        got = [i for i in got if i["link"] not in seen]
+        for n, i in enumerate(got):
+            i["feed"] = url
+            i["listen"] = n < v.get("audio_max", AUDIO_PER_FEED) and bool(i.get("audio"))
+        out["items"] += got
+    if v.get("guest") and uploads:
+        out["items"] += guest_spots(v["guest"], uploads, {i["link"] for i in out["items"]})
     for key in v.get("local", []):
         if key == "retail_social":
             continue
@@ -226,7 +523,7 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict) -> dict:
             out["errors"].append(f"unknown local source {key!r}")
             continue
         lo = start - dt.timedelta(days=LOCAL_SLACK)
-        for p in sorted(paid_dir.glob(pattern)):
+        for p in local_files(paid_dir, pattern):
             m = dt.datetime.fromtimestamp(p.stat().st_mtime, dt.timezone.utc)
             if lo <= m <= end:
                 out["local_files"].append(str(p))
@@ -261,8 +558,113 @@ def voice_markdown(r: dict) -> str:
         lines.append(f"- error: {e}")
     lines.append("")
     for i in r["items"]:
-        lines += [f"## {i['date']:%a %b %d %H:%M} UTC · {i['title']}", i["link"], "", i["text"], ""]
+        lines += [f"## {i['date']:%a %b %d %H:%M} UTC · {i['title']}", i["link"], ""]
+        if i.get("transcript_file"):
+            lines += [f"TRANSCRIPT (read it): {i['transcript_file']}", ""]
+        lines += [i["text"], ""]
     return "\n".join(lines)
+
+
+def save_transcripts(r: dict, out: Path) -> int:
+    """Write each episode transcript of a voice beside its file, as
+    voices/<voice>/<date>-<title>.txt, and point the item at it. Returns how many."""
+    n = 0
+    for i in r["items"]:
+        text = i.pop("transcript", None)
+        if not text:
+            continue
+        folder = out / "voices" / slug(r["name"])
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{i['date']:%Y-%m-%d-%H%M}-{slug(i['title'])[:60]}.txt"
+        path.write_text(f"{i['title']}\n{i['link']}\n\n{text}\n", encoding="utf-8")
+        i["transcript_file"] = str(path)
+        n += 1
+    return n
+
+
+def local_files(paid_dir: Path, patterns) -> list[Path]:
+    """Files matching one pattern or several, relative to the paid folder. A leading "../"
+    climbs out of it, for reports that are saved beside the folder, not in it."""
+    found = []
+    for pat in ([patterns] if isinstance(patterns, str) else patterns):
+        base = paid_dir
+        while pat.startswith("../"):
+            base, pat = base.parent, pat[3:]
+        if base.is_dir():
+            found += base.glob(pat)
+    return sorted(set(found))
+
+
+#: What the numbers table reads from the marketdata store: (symbol, what it is, tier).
+#: Futures are the UNADJUSTED front contract (a back-adjusted close is not a price anyone
+#: saw); the table names the delivery month. Not in the store, so read elsewhere: single
+#: stocks (NVDA), the cash S&P 500 and Nasdaq levels, the 10-year yield and the spot
+#: dollar index (DX is the ICE future, which trades at a discount or premium to it).
+PRICE_SYMBOLS = (
+    ("SPY", "S&P 500 ETF", "raw"), ("QQQ", "Nasdaq 100 ETF", "raw"),
+    ("ES", "S&P 500 future", "unadj"), ("NQ", "Nasdaq 100 future", "unadj"),
+    ("VIX", "VIX index", "raw"), ("MOVE", "MOVE bond volatility index", "raw"),
+    ("ZN", "10-year Treasury note future (price, not yield)", "unadj"),
+    ("TLT", "Long Treasury ETF", "raw"), ("HYG", "High-yield credit ETF", "raw"),
+    ("DX", "US dollar index future (not the spot index)", "unadj"),
+    ("CL", "WTI crude future", "unadj"), ("GC", "Gold future", "unadj"),
+    ("BTC", "CME bitcoin future (not spot)", "unadj"), ("IBIT", "Bitcoin ETF", "raw"),
+)
+
+
+def prices(store: Path, week: dt.date) -> str:
+    """Closes for the numbers table, from the marketdata store: the last close on or
+    before the week's Sunday, the close a week earlier, and the week's range. Read from
+    disk so the table is not a day behind (Matt, Dec 20: web search found Thursday's
+    prices for a week that ended on Friday)."""
+    head = [f"# Closes for the week ending {week} (from the marketdata store)", ""]
+    os.environ.setdefault("MARKETDATA_STORE", str(store))
+    try:
+        import marketdata as md
+        if getattr(md, "__file__", None) is None:   # a bare namespace package, not the library
+            raise ImportError("marketdata is not installed in this environment")
+    except Exception as e:  # noqa: BLE001 - no store is a note for the scorer, not a crash
+        return "\n".join(head + [f"marketdata is not importable ({e}): read every close "
+                                  "from the TradingView connector instead.", ""])
+    start = (week - dt.timedelta(days=21)).isoformat()
+    rows, missing = [], []
+    for sym, what, tier in PRICE_SYMBOLS:
+        try:
+            df = md.get_bars(sym, tier, start=start, end=week.isoformat())
+            df = df[df["Close"].notna()]
+            wk = df[df.index.date > week - dt.timedelta(days=7)]
+            before = df[df.index.date <= week - dt.timedelta(days=7)]
+            if wk.empty:
+                missing.append(f"{sym}: no bar inside the week (newest {df.index[-1].date() if len(df) else 'none'})")
+                continue
+            last, day = wk.iloc[-1], wk.index[-1].date()
+            prev_day = df["Close"].iloc[-2] if len(df) > 1 else None
+            prev_wk = before["Close"].iloc[-1] if len(before) else None
+            pct = lambda a, b: f"{100 * (a / b - 1):+.1f}%" if b else "-"   # noqa: E731
+            month = last.get("Delivery Month")
+            rolled = (month == month and len(before)
+                      and before.iloc[-1].get("Delivery Month") != month)
+            lo, hi = wk["Close"].idxmin(), wk["Close"].idxmax()
+            rows.append(f"| {sym} | {what}{f' ({int(month)})' if month == month and month else ''} | "
+                        f"{day:%a %b %d} | {last['Close']:,.2f} | {pct(last['Close'], prev_day)} | "
+                        f"{'rolled' if rolled else pct(last['Close'], prev_wk)} | {wk['Close'].min():,.2f} ({lo:%b %d}) | "
+                        f"{wk['Close'].max():,.2f} ({hi:%b %d}) |")
+        except Exception as e:  # noqa: BLE001
+            missing.append(f"{sym}: {type(e).__name__}: {str(e)[:120]}")
+    out = head + ["| Symbol | What | Last close | Close | Day | Week | Low close | High close |",
+                  "|---|---|---|---|---|---|---|---|", *rows, ""]
+    if missing:
+        out += ["Not read:", *[f"- {m}" for m in missing], ""]
+    out += ["Week = change from the last close of the week before. 'rolled' means the front "
+            "future changed delivery month since then, so the two closes are different "
+            "contracts: take the week's change from the ETF row or the cash index.",
+            "A last close earlier than Friday means the store has not caught up (the Windows "
+            "producer delivers futures after 20:55 ET and equities after 17:30 ET): say so, "
+            "do not print it as the week's close.",
+            "Not in the store (read from the TradingView connector, daily bars, and date each "
+            "one): NVDA and any other single stock, the cash S&P 500 and Nasdaq Composite, the "
+            "10-year yield and 2s10s, the spot dollar index (TVC:DXY), spot bitcoin.", ""]
+    return "\n".join(out)
 
 
 # --- surveys, retail, last week ---------------------------------------------------------
@@ -295,10 +697,14 @@ def surveys(store: Path) -> str:
 RETAIL_DIR = Path("social") / "retail_social"  # inside the marketdata store
 
 
-def retail_summary(vps: str | None, week: dt.date,
-                   store: Path | None = None) -> tuple[dict | None, str]:
-    """The week's retail summary: the marketdata store's copy first, then the VPS."""
-    if store is not None:
+def retail_summary(vps: str | None, week: dt.date, store: Path | None = None,
+                   live: bool = False) -> tuple[dict | None, str]:
+    """The retail social summary for the week ending `week`: the marketdata store's copy
+    first (written on the Windows producer and synced to the Mac), then the VPS. `live`
+    asks the VPS collector to summarize the days up to `week` now (read-only: it prints
+    to stdout) instead of reading Sunday's saved file, for a midweek check; the store
+    holds only finished weeks, so a live read does not look there."""
+    if store is not None and not live:
         local = store / RETAIL_DIR / "weekly" / f"{week.isoformat()}.json"
         if local.is_file():
             try:
@@ -309,9 +715,12 @@ def retail_summary(vps: str | None, week: dt.date,
             return None, f"no {local} and CONSENSUS_VPS not set: retail summary skipped"
     if not vps:
         return None, "CONSENSUS_VPS not set: retail summary skipped"
+    remote = (f"/usr/bin/python3 /root/trading_workspace/cot-analyzer/scripts/retail_social.py "
+              f"summarize --week {week.isoformat()}" if live
+              else f"cat /root/retail_social/{week.isoformat()}.json")
     try:
         r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", vps,
-                            f"cat /root/retail_social/{week.isoformat()}.json"],
+                            remote],
                            capture_output=True, text=True, timeout=60)
     except Exception as e:  # noqa: BLE001
         return None, f"ssh failed: {e}"
@@ -340,17 +749,35 @@ def main(argv=None) -> int:
     ap.add_argument("--paid-dir", default=os.environ.get("CONSENSUS_PAID_DIR", "~/Downloads/trading-stuff"))
     ap.add_argument("--store", default=os.environ.get("MARKETDATA_STORE", "~/code/marketdata_store"))
     ap.add_argument("--only", help="comma-separated voice names (for a quick test)")
+    ap.add_argument("--no-audio", action="store_true",
+                    help="skip transcribing podcast audio (descriptions only)")
+    ap.add_argument("--no-captions", action="store_true",
+                    help="skip reading YouTube captions (titles and descriptions only)")
+    ap.add_argument("--midweek", nargs="?", const="today", metavar="DATE",
+                    help="gather for a midweek check instead: the days since the last "
+                         "Sunday up to DATE (default today), into <out root>/midweek-DATE")
     args = ap.parse_args(argv)
 
-    week = dt.date.fromisoformat(args.week) if args.week else week_of(dt.date.today())
-    if week.weekday() != 6:
-        print(f"note: {week} is not a Sunday; using it anyway", file=sys.stderr)
-    start, end = window(week)
-    out = Path(args.out or Path(os.environ.get("CONSENSUS_GATHER_OUT", "~/.cache/consensus-weekly")).expanduser()
-               / week.isoformat()).expanduser()
+    root = Path(os.environ.get("CONSENSUS_GATHER_OUT", "~/.cache/consensus-weekly")).expanduser()
+    midweek = None
+    if args.midweek:
+        midweek = dt.date.today() if args.midweek == "today" else dt.date.fromisoformat(args.midweek)
+        week, start, end = midweek_window(midweek)   # `week` is the Sunday it follows
+        if midweek == week:
+            print("consensus_gather: today is Sunday; a midweek check runs Monday to "
+                  "Saturday", file=sys.stderr)
+            return 1
+        out = Path(args.out or root / f"midweek-{midweek.isoformat()}").expanduser()
+    else:
+        week = dt.date.fromisoformat(args.week) if args.week else week_of(dt.date.today())
+        if week.weekday() != 6:
+            print(f"note: {week} is not a Sunday; using it anyway", file=sys.stderr)
+        start, end = window(week)
+        out = Path(args.out or root / week.isoformat()).expanduser()
     (out / "voices").mkdir(parents=True, exist_ok=True)
 
-    voices = tomllib.loads(SOURCES.read_text(encoding="utf-8"))["voice"]
+    config = tomllib.loads(SOURCES.read_text(encoding="utf-8"))
+    voices = config["voice"]
     if args.only:
         keep = {n.strip() for n in args.only.split(",")}
         voices = [v for v in voices if v["name"] in keep]
@@ -358,22 +785,50 @@ def main(argv=None) -> int:
     yt_cache = json.loads(cache_path.read_text()) if cache_path.is_file() else {}
     paid_dir = Path(args.paid_dir).expanduser()
 
+    hosts = config.get("guests", {}).get("hosts", [])
+    uploads, host_errors = host_uploads(hosts, start, end, yt_cache) \
+        if any(v.get("guest") for v in voices) else ([], [])
     with ThreadPoolExecutor(max_workers=6) as pool:
-        results = list(pool.map(lambda v: gather_voice(v, start, end, paid_dir, yt_cache), voices))
+        results = list(pool.map(
+            lambda v: gather_voice(v, start, end, paid_dir, yt_cache, uploads), voices))
     cache_path.write_text(json.dumps(yt_cache, indent=1))
 
+    caps = ({"read": 0, "cached": 0, "none": 0, "failed": 0, "skipped": 0,
+             "stopped": "--no-captions"} if args.no_captions
+            else add_captions(results, root / "captions"))
+    heard = ({"read": 0, "cached": 0, "failed": 0, "seconds": 0, "stopped": "--no-audio"}
+             if args.no_audio else add_audio(results, root / "audio"))
+    transcripts = 0
     for r in results:
+        for i in r["items"]:
+            i.pop("listen", None)
+        transcripts += save_transcripts(r, out)
         r["file"] = f"voices/{slug(r['name'])}.md"
         (out / r["file"]).write_text(voice_markdown(r), encoding="utf-8")
 
     (out / "surveys.md").write_text(surveys(Path(args.store).expanduser()), encoding="utf-8")
-    retail, retail_status = retail_summary(args.vps, week, Path(args.store).expanduser())
+    (out / "prices.md").write_text(prices(Path(args.store).expanduser(), midweek or week), encoding="utf-8")
+    retail, retail_status = (retail_summary(args.vps, midweek, live=True) if midweek
+                             else retail_summary(args.vps, week, Path(args.store).expanduser()))
     if retail is not None:
         (out / "retail_social.json").write_text(json.dumps(retail, indent=1), encoding="utf-8")
-    prev = previous_week(week)
+    if midweek:
+        # the Sunday this check follows is the file to compare against
+        prev = REPO / "consensus" / f"{week.isoformat()}.json"
+        prev = prev if prev.is_file() else None
+    else:
+        prev = previous_week(week)
+    captures = [] if midweek else midweek_captures(root, week)
 
     manifest = {
         "week": week.isoformat(), "window": [start.isoformat(), end.isoformat()],
+        "midweek": midweek.isoformat() if midweek else None,
+        "midweek_captures": [str(c) for c in captures],
+        "podcast_transcripts": (transcripts - caps["read"] - caps["cached"]
+                                - heard["read"] - heard["cached"]),
+        "audio_transcripts": heard,
+        "youtube_captions": caps,
+        "guest_hosts": {"watched": len(hosts), "uploads": len(uploads), "errors": host_errors},
         "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "previous_week": str(prev) if prev else None,
         "retail_social": retail_status,
@@ -382,9 +837,27 @@ def main(argv=None) -> int:
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
-    idx = [f"# Consensus inputs for week ending {week} ({start:%b %d}–{end:%b %d})", "",
-           f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
-           "Surveys: surveys.md", ""]
+    if midweek:
+        idx = [f"# Midweek check inputs for {midweek} ({start:%b %d}–{end:%b %d})", "",
+               f"Sunday's snapshot to compare against: {prev or 'NOT FOUND: stop and report'}",
+               f"Retail social, the week so far: {retail_status}", ""]
+    else:
+        idx = [f"# Consensus inputs for week ending {week} ({start:%b %d}–{end:%b %d})", "",
+               f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
+               "Surveys: surveys.md",
+               "Closes for the numbers table: prices.md", ""]
+        for c in captures:
+            idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
+    idx.insert(-1, f"YouTube captions: {caps['read']} videos read, {caps['cached']} already "
+                   f"done, {caps['none']} had none, {caps['failed']} failed, {caps['skipped']} "
+                   "left unread (ceiling or refusal)" + (f"; STOPPED: {caps['stopped']}" if caps["stopped"] else ""))
+    idx.insert(-1, f"Podcast audio: {heard['read']} episodes transcribed in {heard['seconds']} s, "
+                   f"{heard['cached']} already done, {heard['failed']} failed"
+                   + (f"; STOPPED: {heard['stopped']}" if heard["stopped"] else ""))
+    if hosts:
+        idx.insert(-1, f"Guest spots: {len(uploads)} uploads from {len(hosts)} host shows "
+                       f"matched against guest names ({len(host_errors)} hosts failed or cut short)")
+        idx[-1:-1] = [f"- {e}" for e in host_errors]
     for g in dict.fromkeys(r["group"] for r in results):
         idx.append(f"## {g}")
         for r in (r for r in results if r["group"] == g):
@@ -398,7 +871,8 @@ def main(argv=None) -> int:
     (out / "INDEX.md").write_text("\n".join(idx), encoding="utf-8")
 
     n_ok = sum(r["status"] == "fetched" for r in results)
-    print(f"consensus_gather: week {week}, {n_ok}/{len(results)} voices fetched, "
+    print(f"consensus_gather: {'midweek ' + str(midweek) + ', since' if midweek else 'week'} {week}, "
+          f"{n_ok}/{len(results)} voices fetched, "
           f"retail: {retail_status}\n{out}")
     return 0
 

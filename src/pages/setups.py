@@ -24,7 +24,7 @@ import components.plot_helpers as helpers
 import components.signal_cards as signal_cards
 import viz_config
 import viz_constants as vc
-from components import class_filter, controls
+from components import class_filter, controls, setup_changes
 from release_week import pretty_day
 
 skeleton_loader = html.Div([
@@ -108,6 +108,8 @@ active_setups_panel = html.Div(
             className=("d-flex flex-wrap align-items-center justify-content-between "
                        "mb-2 gap-2"),
         ),
+        # Above the cards: what dropped out is the one thing the cards cannot show.
+        html.Div(id="home_setup_changes"),
         html.Div(id="home_active_setups"),
     ],
     className="w-100 px-3 pt-3 pb-2 mb-3 rounded",
@@ -452,6 +454,7 @@ def warm_caches():
                                              model_key)]):
             for ac in assets:
                 _cached_build_asset_class_cards(db_time, ac, *combo)
+            setup_changes.readings(db_time, combo[0], models.resolve(combo[3]).key)
 
         utils.cot_logger.info("Home page individual asset classes pre-generated.")
     except Exception as e:
@@ -485,6 +488,7 @@ def toggle_all_accordions(expand_clicks, collapse_clicks, classes):
 @dash.callback(
     Output('home_setups_header', 'children'),
     Output('home_active_setups', 'children'),
+    Output('home_setup_changes', 'children'),
     Output({"type": "accordion-item", "index": ALL}, 'title'),
     Input('global_lookback_store', 'data'),
     Input('session_palette_theme_asset_store', 'data'),
@@ -514,12 +518,16 @@ def update_home_board(lookback, palette_name, filter_types, model_key, show_near
     setups = signal_cards.build_active_setups_strip(
         shown, palette, model=model, filter_types=filter_types, show_near=show_near,
     )
+    changes = setup_changes.build(
+        shown, setup_changes.readings(get_indexer().last_known_db_time, lookback,
+                                      model.key),
+        palette, model, show_near=show_near) if shown else None
     # Accordion headers off the same sweep, so a class tally can never disagree with the
     # setups strip above it. Built in the order Dash handed back the ids rather than in
     # get_asset_classes() order, which is what keeps each title on its own item.
     titles = [signal_cards.build_accordion_title(i["index"], rows) for i in item_ids]
 
-    return setups.header, setups.body, titles
+    return setups.header, setups.body, changes, titles
 
 
 def rows_in_classes(rows, classes):

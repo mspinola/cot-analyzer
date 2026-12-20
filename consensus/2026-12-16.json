@@ -25,7 +25,7 @@
     [
      "2",
      "🤖 AI unwind",
-     "NVDA is about 50% below its Oct 6 high amid leadership turmoil; Oracle is watched as the AI credit gauge",
+     "NVDA about 50% below its Oct 6 high; Oracle watched as the AI credit gauge",
      "Newsletters, YouTube, CNBC",
      "🔴 Selling rallies; only Motley Fool leans bullish"
     ],
@@ -34,7 +34,7 @@
      "📉 A flat year turning red",
      "S&P 6,893 on Dec 15, below its Nov 20 low; Dow and Nasdaq negative for 2026",
      "Retail investors, mainstream outlets",
-     "🟡 Nervous: AAII bulls still lead bears, but a separate survey has optimism at a 12-month low"
+     "🟡 Nervous: AAII bulls still lead, but another survey has optimism at a 12-month low"
     ]
    ]
   }
@@ -80,13 +80,13 @@
      "Six voices, half of them neutral"
     ],
     [
-     "🔴 US stocks",
+     "🔴 US equities",
      "Underweight, with hedges",
      "High",
      "Nobody scored this week is outright bullish"
     ],
     [
-     "🔴 AI and semis",
+     "🔴 AI / semis",
      "Underweight",
      "High",
      "Nvidia, Oracle credit and circular financing worries"
@@ -104,7 +104,7 @@
    "What would flip them bullish: the 2-year yield dropping below the fed funds rate (Verrone's test for a pivot), or a clear Nvidia bottom.",
    "Most crowded leg: the dollar. Seymour already calls this its last thrust, and Adami would buy the yen."
   ],
-  "note": "Claude's synthesis of the scoreboard, not any one source's view."
+  "note": "Claude's synthesis of the scores, not any one source's view."
  },
  "agreement_note": "Read with care: newsletters supply 44 of the 109 rows and YouTube 32, against 16 from mainstream outlets and 17 from TV. Mainstream scores come mostly from headlines. Dan Nathan is scored once, under RiskReversal; the Fast Money score reflects the other panelists.",
  "stances": [
@@ -805,7 +805,7 @@
     "January hike odds 80–85%; Real Vision's Steno and Danny Moses are early on a turn"
    ],
    [
-    "US stocks",
+    "US equities",
     "🔴 Bearish",
     "High",
     "🟡 Neutral",
@@ -865,7 +865,7 @@
     "Bulls: QTR, Prins, Howell, Alden, Cramer. Bears: 42 Macro, WSJ headlines"
    ],
    [
-    "Oil / energy",
+    "Oil",
     "🟡 Mostly neutral",
     "Low",
     "🟡 Neutral",
@@ -942,7 +942,7 @@
    "name": "Newsletters",
    "lean": "bearish",
    "bullets": [
-    "Average stance: US stocks −1.3, AI and semis −1.3, defensives +1.3, dollar +1.0, gold +0.5.",
+    "Average stance: US equities −1.3, AI / semis −1.3, defensives +1.3, dollar +1.0, gold +0.5.",
     "42 Macro (Dec 12): model portfolio all in cash, but it expects a turn to risk-on within one to two months.",
     "Lance Roberts: cut risk gradually; a year-end bounce is possible because stocks are oversold.",
     "42 Macro, Blacklion and QTR are the most bearish on stocks; QTR and Prins are the gold bulls.",
@@ -1061,7 +1061,7 @@
   }
  ],
  "fades": {
-  "intro": "The whole page is the consensus to fade. These three get singled out as the contrarians' favorite fades: the purest read of the crowd. Their calls are counted above like any other source and called out again here.",
+  "intro": "The whole page is the consensus to fade. These three get singled out as the contrarians' favorite fades: the purest read of the crowd. Their calls are counted in the scores like any other source and called out here.",
   "table": {
    "columns": [
     "Source",
@@ -1149,16 +1149,6 @@
     "Bitcoin",
     "~$43–45K",
     "61% of supply at a loss"
-   ],
-   [
-    "AAII bull–bear spread",
-    "+5.7",
-    "Week to Dec 9"
-   ],
-   [
-    "NAAIM exposure",
-    "57.3",
-    "Week of Dec 9, provisional; 48.6 a week earlier"
    ]
   ]
  },
@@ -1676,7 +1666,7 @@
     ],
     [
      "2",
-     "AI and semis unwind",
+     "AI / semis unwind",
      "Not finished; Nvidia has to prove itself",
      "NVDA ~50% off its high",
      "High",
@@ -1859,6 +1849,12 @@
      "Optimism at a 12-month low",
      "Retail mood is souring",
      "CNBC, Dec 15"
+    ],
+    [
+     "Spectra Markets 2027 survey (Dec 15–16)",
+     "68% see lower 10-year yields, 71% gold above $4,000, 53% dollar up then down",
+     "Macro traders are tactically long the dollar but bearish on it for 2027",
+     "am/FX, Dec 17"
     ]
    ]
   },
@@ -1903,6 +1899,72 @@
    ]
   },
   {
+   "title": "Spectra Markets 2027 survey (Dec 15–16, 592 replies)",
+   "columns": [
+    "Question",
+    "Top answer",
+    "Share",
+    "Also"
+   ],
+   "rows": [
+    [
+     "Fed hikes in 2027",
+     "Two",
+     "42%",
+     "39% say one; 94% expect at least one"
+    ],
+    [
+     "Fed cuts in 2027",
+     "None",
+     "33%",
+     "30% say one; 67% expect at least one"
+    ],
+    [
+     "Dollar in 2027",
+     "Up in Q1, then down",
+     "53%",
+     "20% say down all year; 14% up all year"
+    ],
+    [
+     "Dollar position now",
+     "Close to flat",
+     "44%",
+     "40% long, 16% short"
+    ],
+    [
+     "Best currency of 2027",
+     "Yen",
+     "30%",
+     "Dollar 20%, Swiss franc 14%"
+    ],
+    [
+     "Worst currency of 2027",
+     "US dollar",
+     "21%",
+     "Euro 19%, Australian dollar 16%"
+    ],
+    [
+     "Brent at end-2027 ($83 now)",
+     "$70 to $85",
+     "50%",
+     "31% lower, 19% higher"
+    ],
+    [
+     "Gold at end-2027 ($3,700 now)",
+     "$4,000 to $4,500",
+     "45%",
+     "71% above $4,000; 10% below $3,500"
+    ],
+    [
+     "10-year yield at end-2027 (4.85% now)",
+     "4.4% to 4.6%",
+     "25%",
+     "68% below 4.8%; 20% above 5.0%"
+    ]
+   ],
+   "note": "Brent Donnelly's am/FX reader survey, run on X and in his newsletter and published Dec 17 (paid letter, paraphrased). He calls the bond view one of the strongest he has seen in these surveys, and notes that the yen also topped the survey going into three of the last four years and was the worst major currency each time. Shown beside the consensus, not counted in it."
+  },
+  {
    "title": "Callout voices: every call and what fading it implies",
    "columns": [
     "Call",
@@ -1945,7 +2007,7 @@
      "Dan Nathan",
      "AI / semis",
      "Dec 14-15",
-     "Long AI and semis"
+     "Long AI / semis"
     ],
     [
      "Negative on XLP (final trade)",
@@ -2421,6 +2483,9 @@
    "label": "42 Macro Around the Horn, Dec 12 (paid, paraphrased)"
   },
   {
+   "label": "Spectra Markets am/FX survey, Dec 17 (paid, paraphrased)"
+  },
+  {
    "label": "ApeWisdom (Reddit ticker mentions)",
    "url": "https://apewisdom.io/"
   },
@@ -2433,22 +2498,26 @@
   "intro": "The headline score covers media and commentators only. These reads are not in it; they sit beside it so the gap between the commentary, what surveys report and what strategists forecast is visible.",
   "tiles": [
    {
-    "name": "Retail surveys (AAII, week to Dec 9)",
-    "read": "Neutral, about average",
-    "note": "Bulls 41.5%, bears 35.8%, spread +5.7 against a long-run average near +6.5. Individual investors have not turned bearish, though a separate Investopedia survey has optimism at a 12-month low."
-   },
-   {
-    "name": "Active managers (NAAIM, week of Dec 9)",
-    "read": "Lightly invested",
-    "note": "Exposure 57.3, up from 48.6 the week before (provisional). Managers are well short of fully invested, though they added last week."
+    "name": "Investor surveys (AAII and NAAIM)",
+    "read": "Neutral: about average",
+    "note": "Individual investors are close to their long-run average mood, and active managers are lightly invested but added last week. Neither has turned bearish the way the commentary has.",
+    "link": {
+     "label": "Current readings and history on the Sentiment Surveys monitor",
+     "url": "https://surveys.bluemagicai.com/"
+    }
    },
    {
     "name": "Wall Street 2027 targets",
     "read": "Bullish",
     "note": "The Reuters-tracked average S&P target is about 8,590, roughly 25% above the Dec 15 close of 6,893. Strategists are far more bullish than the commentary."
+   },
+   {
+    "name": "Macro traders' 2027 survey (Spectra Markets, Dec 15–16)",
+    "read": "Long bonds and gold; dollar up, then down",
+    "note": "592 replies to Brent Donnelly's am/FX survey, run on X and in his newsletter. 68% see the 10-year yield below 4.8% at the end of 2027 (4.85% now), 71% see gold above $4,000 ($3,700 now) and 53% expect the dollar up in Q1, then down. 94% expect at least one more Fed hike in 2027 and 67% at least one cut. It is a view on next year, not on this week, and it did not ask about stocks."
    }
   ],
-  "note": "Contrarian read: commentary is bearish while survey sentiment is only average and Wall Street is bullish, so the bearishness is loud in commentary, only partly visible in managers' exposure, and absent from the retail survey and from strategists' targets."
+  "note": "Contrarian read: commentary is bearish while survey sentiment is only average and Wall Street is bullish, so the bearishness is loud in commentary, only partly visible in managers' exposure, and absent from the retail survey and from strategists' targets. Macro traders agree with the commentary on the Fed and the dollar for now, but lean the other way for 2027: lower yields and a weaker dollar later."
  },
  "source_links": {
   "42 Macro": "https://42macro.com/",
