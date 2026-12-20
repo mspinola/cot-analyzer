@@ -90,7 +90,11 @@ flowchart LR
   Wednesday). They stay in `~/.cache`; the page carries only the scored read.
   YouTube voices get the same treatment from captions: the gatherer reads the captions of
   each voice's newest long videos (`youtube-transcript-api`, the `consensus` extra in
-  `pyproject.toml`), one request at a time, and stops for the run if YouTube refuses.
+  `pyproject.toml`), paced (45 requests a run, four seconds apart, each video once) because YouTube blocks
+  an address that asks faster, and stops for the run if YouTube refuses. Podcasts with no
+  transcript at all (CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise;
+  `audio` in the source list) are transcribed on the Mac from their audio with
+  `mlx-whisper`, once per episode, cached in `~/.cache/consensus-weekly/audio`.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the
