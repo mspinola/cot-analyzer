@@ -701,9 +701,32 @@ def retail_summary(vps: str | None, week: dt.date, store: Path | None = None,
                    live: bool = False) -> tuple[dict | None, str]:
     """The retail social summary for the week ending `week`: the marketdata store's copy
     first (written on the Windows producer and synced to the Mac), then the VPS. `live`
-    asks the VPS collector to summarize the days up to `week` now (read-only: it prints
-    to stdout) instead of reading Sunday's saved file, for a midweek check; the store
-    holds only finished weeks, so a live read does not look there."""
+    is the midweek check's read of the days up to `week`: the store holds a summary only
+    for finished weeks, so it is worked out here from the store's synced copy of the raw
+    tables (ape.csv, stocktwits.csv); the old VPS collector is asked only when that copy
+    is missing (read-only: it prints to stdout)."""
+    if store is not None and live:
+        # the week so far, worked out here from the store's synced copy of the raw tables
+        folder = store / RETAIL_DIR
+        try:
+            sys.path.insert(0, str(REPO / "src"))
+            import retail_social as rs
+            con = rs.from_export(folder)
+        except Exception as e:  # noqa: BLE001 - a bad copy falls through to the VPS
+            con, why = None, f"{folder} unreadable ({e})"
+        else:
+            why = f"no ape.csv and stocktwits.csv in {folder}"
+        if con is not None:
+            got = rs.newest(con)
+            late = [f"{k} {v or 'none'}" for k, v in (("Reddit", got["ape"]),
+                                                      ("StockTwits", got["st"]))
+                    if not v or v < (week - dt.timedelta(days=1)).isoformat()]
+            note = (f"; STALE, newest {', '.join(late)}: the store's nightly export has not "
+                    "caught up, say so in the check" if late else
+                    f"; newest Reddit day {got['ape']}, StockTwits {got['st']}")
+            return rs.summarize(con, week), f"ok (summarized from {folder}{note})"
+        if not vps:
+            return None, f"{why} and CONSENSUS_VPS not set: retail summary skipped"
     if store is not None and not live:
         local = store / RETAIL_DIR / "weekly" / f"{week.isoformat()}.json"
         if local.is_file():
@@ -808,8 +831,8 @@ def main(argv=None) -> int:
 
     (out / "surveys.md").write_text(surveys(Path(args.store).expanduser()), encoding="utf-8")
     (out / "prices.md").write_text(prices(Path(args.store).expanduser(), midweek or week), encoding="utf-8")
-    retail, retail_status = (retail_summary(args.vps, midweek, live=True) if midweek
-                             else retail_summary(args.vps, week, Path(args.store).expanduser()))
+    store = Path(args.store).expanduser()
+    retail, retail_status = retail_summary(args.vps, midweek or week, store, live=bool(midweek))
     if retail is not None:
         (out / "retail_social.json").write_text(json.dumps(retail, indent=1), encoding="utf-8")
     if midweek:

@@ -6,6 +6,9 @@
 ::                                  store and mirror the store to the Mac
 ::   retail-social.cmd summary      Sunday 07:00 ET: the week's summary into the store,
 ::                                  export, mirror to the Mac before the 09:00 weekly job
+::   retail-social.cmd export       Wednesday 20:30 ET: export and mirror only, so the
+::                                  21:00 midweek check on the Mac summarizes the week so
+::                                  far from tables that include Wednesday's StockTwits
 ::
 :: The working DB lives under the store's _raw\, which no sync carries. What the Mac and
 :: the backup need is written to %MARKETDATA_STORE%\social\retail_social\ as whole CSV
@@ -27,7 +30,9 @@ if not exist "%MARKETDATA_STORE%\_raw\retail_social" mkdir "%MARKETDATA_STORE%\_
 if /I "%~1"=="stocktwits" goto stocktwits
 if /I "%~1"=="ape" goto ape
 if /I "%~1"=="summary" goto summary
-echo usage: retail-social.cmd stocktwits^|ape^|summary
+set "RC=0"
+if /I "%~1"=="export" goto export
+echo usage: retail-social.cmd stocktwits^|ape^|summary^|export
 exit /b 2
 
 :stocktwits
