@@ -226,12 +226,12 @@ def trigger_manual_poll(n_clicks):
         utils.cot_logger.error(f"Manual data poll failed: {e}")
         return f"Manual poll failed: {e}"
 
-    # Run predictions in case they were missing or not generated
-    try:
-        from pardo.deploy.predict import predict_all
-        predict_all(force=False)
-    except Exception as e:
-        utils.cot_logger.error(f"Failed to run predictions after manual poll: {e}")
+    # This used to import `pardo.deploy.predict` and run predictions here. That package
+    # was renamed to npf, so the import failed on every click and only ever logged an
+    # error. It is removed rather than repointed: npf is the private strategy repo and
+    # is not a dependency of this app, so the import could not succeed on a deployment
+    # either. Predictions are produced on the npf side (`python -m npf.deploy.predict`);
+    # this app only reads the table they land in (pages/system/raw_data.py).
 
     current_time = datetime.now().strftime("%H:%M:%S")
     return f"Manual poll executed at {current_time}. Check server logs for results."
