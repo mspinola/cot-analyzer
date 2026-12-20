@@ -17,7 +17,7 @@ What it collects, per voice in config/consensus_sources.toml:
   to the Mac), or over ssh from the VPS while the old collector is still the one running
 
 plus the AAII and NAAIM readings from the marketdata store and the previous week's
-snapshot. Voices with `browser` or `search` entries are listed as to-dos for the job.
+snapshot. Voices with `browser`, `mail` or `search` entries are listed as to-dos for the job.
 
 Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public repo):
 
@@ -557,6 +557,7 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
             if lo <= m <= end:
                 out["local_files"].append(str(p))
     out["todo"] += [f"open {u}" for u in v.get("browser", [])] + \
+                   [f"mail: {q}" for q in v.get("mail", [])] + \
                    ([f"search: {v['search']}"] if v.get("search") else [])
     if v.get("note"):
         out["note"] = v["note"]

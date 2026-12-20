@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~46 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 8 AM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~47 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 8 AM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -142,6 +142,20 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   ones in the table's note). A paper that will not load is listed as not read, never
   filled in from the blurb. No email this week (or Gmail not connected): say so in the
   coverage note and leave the tile out.
+- **Mail to-dos** (`mail: <search>` in a voice's file; Matt, Dec 20): letters that only
+  arrive by email. Run the search with the Gmail connector and read the newest thread as
+  plain text (read only: never label, archive or reply). The one so far is **George
+  Tkaczuk's Weekend Report** (free; a growth-stock, IBD-style read of market condition).
+  The email is a short note with a "click here to read letter" link to the PDF: fetch
+  that PDF and read the opening "Market Condition" section and the index notes; the
+  appendices repeat every week and are skipped. Score **US equities** (rally attempt and
+  adding exposure is +1, confirmed uptrend and fully invested +2, cash or correction −1
+  or −2) and **AI / semis** only when he speaks to that group's leadership. Do not
+  list his stock picks. **Timing**: the letter lands Sunday late morning or early
+  afternoon, after this job runs, so the newest issue on hand is last Sunday's. Score
+  that one, and say its date in the coverage note ("George Tkaczuk: Dec 13 issue").
+  If this Sunday's is already there, use it. Nothing in nine days, or Gmail not
+  connected: he goes to "Not covered". Wednesday's midweek check reads the fresh issue.
 - **Search to-dos**: one web search each (Barron's weekly summary via intellicurious.com;
   Reuters Wall St Week Ahead).
 - cnbc.com article pages, bloomberg.com, barrons.com and marketwatch.com do not load
@@ -247,7 +261,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 
 - `period` (Monday to Sunday, "Dec 14–20, 2026"; the gatherer also pulls the Sunday
   before as a grace day: use those items only if last week's file missed them; the first
-  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("46-voice source list"), `week`, `schema: 1`.
+  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("47-voice source list"), `week`, `schema: 1`.
 - `bottom_line`: one paragraph opening "The crowd is …", the split and the one thing
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
@@ -335,7 +349,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
   retail summary's tables, and "What moved since last week": sources and camp averages
   that changed by a point or more), `coverage` (read / stale / not covered per camp, and a
-  note with "N of 46 voices"), `sources` (public URLs only).
+  note with "N of 47 voices"), `sources` (public URLs only).
 
 ## 6. Check
 

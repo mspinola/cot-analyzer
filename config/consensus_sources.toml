@@ -22,6 +22,8 @@
 #   captions YouTube items (own uploads and guest spots) get their captions read for the
 #            newest three long videos, saved like podcast transcripts. On unless the voice
 #            has `podcasts`; `captions = false` turns it off for a voice
+#   mail     Gmail searches the weekly job runs with the Gmail connector, for letters that
+#            only arrive by email (read only: never label, archive or reply)
 #   search   what to search the web for when there is no feed (guest spots, headlines)
 #   guest    names to look for in the TITLES of this week's uploads from the interview
 #            shows under [guests] below. For voices who mostly appear on other people's
@@ -69,7 +71,7 @@ hosts = [
   {name = "George Gammon", youtube = "UCpvyOqtEc86X8w8_Se0t4-w"},
 ]
 
-# --- Newsletters (15) -------------------------------------------------------------
+# --- Newsletters (16) -------------------------------------------------------------
 
 [[voice]]
 name = "Real Investment Advice / Lance Roberts"
@@ -166,6 +168,13 @@ name = "LiquidityWatch"
 url = "https://liquiditywatch.substack.com/"
 group = "Newsletters"
 feeds = ["https://liquiditywatch.substack.com/feed"]
+
+[[voice]]
+name = "George Tkaczuk"
+url = "https://rcmfs.com/"
+group = "Newsletters"
+mail = ['from:rcmfs.com subject:"Weekend Report" newer_than:9d']
+note = "Free Weekend Report (RCM Wealth Advisors; growth-stock, IBD-style market read). Emailed Sunday late morning or early afternoon, AFTER the 8 AM run: Sunday scores the newest issue on hand (last Sunday's) and says its date; Wednesday's check reads the fresh one. The email links the PDF letter. US equities and AI / semis only; do not list his stock picks"
 
 # --- Mainstream media (9) ----------------------------------------------------------
 # Matt has no Barron's, WSJ or Bloomberg subscription: free proxies only. Score each

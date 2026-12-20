@@ -161,6 +161,14 @@ def test_a_voice_with_only_browser_reads_is_a_manual_todo(tmp_path):
     assert r["status"] == "manual" and r["todo"] == ["open https://x.com/KobeissiLetter"]
 
 
+def test_a_letter_that_only_comes_by_email_is_a_mail_todo(tmp_path):
+    start, end = gather.window(dt.date(2026, 12, 27))
+    r = gather.gather_voice({"name": "George Tkaczuk", "group": "Newsletters",
+                             "mail": ["from:rcmfs.com newer_than:9d"]},
+                            start, end, tmp_path, {})
+    assert r["status"] == "manual" and r["todo"] == ["mail: from:rcmfs.com newer_than:9d"]
+
+
 def test_local_files_count_only_when_new_this_week(tmp_path):
     import os
     ath = tmp_path / "42Macro" / "transcripts" / "ath"

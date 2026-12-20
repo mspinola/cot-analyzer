@@ -51,8 +51,12 @@ This is a 15-minute job, not the Sunday read. In this order, and stop when time 
    open only a post that clearly states a market call.
 3. **Paid files saved since Sunday** (42 Macro, am/FX), if any are listed.
 4. **Retail social**: `retail_social.json` against Sunday's retail rows.
+5. **Mail to-dos** (`mail: <search>`; George Tkaczuk's Weekend Report): Sunday's issue
+   arrives after the weekly job, so Sunday's page scored the one before it. Read the
+   fresh issue with the Gmail connector (read only) and count it as a voice that has
+   spoken since Sunday; if his market read changed from the scored one, say so.
 
-Skip the browser to-dos other than Fast Money, the surveys (AAII lands Thursday morning
+Skip the browser to-dos other than Fast Money and the mail to-dos above, the surveys (AAII lands Thursday morning
 and NAAIM around noon Thursday, so neither is new on a Wednesday) and anything that needs
 a long read. Count the voices you actually read: that is `read`; `of` is the list's size.
 
