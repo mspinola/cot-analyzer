@@ -185,3 +185,15 @@ def test_the_beacon_logs_only_allowlisted_pages():
 def test_the_beacon_is_never_cached():
     """A cached pixel is a document load that never reached the log."""
     assert cache_policy(BEACON_PATH, False, 'image/gif') == 'no-store'
+
+
+def test_the_consensus_signup_page_is_served_and_matches_the_sites_link():
+    import routing
+    """The static consensus site links this path; the guard must admit it and the
+    page's link must point at it, or every 'Get it by email' click 404s."""
+    import consensus_page
+    assert known(routing.CONSENSUS_SUBSCRIBE_PATH)
+    assert consensus_page.SUBSCRIBE_URL.endswith(routing.CONSENSUS_SUBSCRIBE_PATH)
+    page = routing.consensus_subscribe_page("#000", "#ccc", "#fff", "Done <ok>")
+    assert 'action="/subscribe/consensus"' in page and 'name="website"' in page
+    assert "Done &lt;ok&gt;" in page

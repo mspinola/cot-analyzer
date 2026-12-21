@@ -372,12 +372,17 @@ def internals_redirect():
 @app.server.route('/confirm')
 def confirm_subscription():
     import subscribers
-    email = subscribers.confirm(request.args.get('token'))
+    list_name = request.args.get('list') or subscribers.LIST_COT
+    if list_name not in subscribers.LISTS:
+        return _link_page("Link not recognized",
+                          "This confirmation link is not valid.", status=404)
+    email = subscribers.confirm(request.args.get('token'), list_name=list_name)
     if email:
         return _link_page(
             "Subscription confirmed",
-            f"{email} will receive the weekly Crowdedness Board when each new "
-            f"CFTC report lands. Every email carries an unsubscribe link.")
+            f"{email} will receive {subscribers.LIST_TITLES[list_name]} "
+            f"{subscribers.LIST_WHEN[list_name]}. Every email carries an "
+            f"unsubscribe link.")
     return _link_page("Link not recognized",
                       "This confirmation link is not valid.", status=404)
 
@@ -385,12 +390,55 @@ def confirm_subscription():
 @app.server.route('/unsubscribe')
 def unsubscribe_subscription():
     import subscribers
-    email = subscribers.unsubscribe(request.args.get('token'))
+    list_name = request.args.get('list') or subscribers.LIST_COT
+    if list_name not in subscribers.LISTS:
+        return _link_page("Link not recognized",
+                          "This unsubscribe link is not valid.", status=404)
+    email = subscribers.unsubscribe(request.args.get('token'), list_name=list_name)
     if email:
         return _link_page("Unsubscribed",
-                          f"{email} will receive no further weekly emails.")
+                          f"{email} will receive no further emails of "
+                          f"{subscribers.LIST_TITLES[list_name]}.")
     return _link_page("Link not recognized",
                       "This unsubscribe link is not valid.", status=404)
+
+
+# The consensus email's signup page (subscribers.LIST_CONSENSUS). The consensus site
+# is static, so its "Get it by email" link lands here. The same promises as the COT
+# form (components.subscribe): double opt-in, the per-address rate limit, and the
+# same answer whether or not the address is already subscribed, so the form can
+# neither bombard nor probe an address.
+@app.server.route(routing.CONSENSUS_SUBSCRIBE_PATH, methods=['GET', 'POST'])
+def consensus_subscribe():
+    import subscribers
+
+    def page(message="", status=200):
+        body = routing.consensus_subscribe_page(
+            vc.BACKGROUND_COLOR, vc.TEXT_COLOR, vc.BRIGHTER_TEXT_COLOR, message)
+        return body, status, {'Content-Type': 'text/html; charset=utf-8'}
+
+    if request.method == 'GET':
+        return page()
+    sent = ("Check that inbox: if the address is not already subscribed, a "
+            "confirmation link is on its way.")
+    if request.form.get('website'):
+        return page(sent)  # the honeypot: a bot filled the hidden box
+    ip = visitors.client_ip(request.headers.get("X-Forwarded-For"), request.remote_addr)
+    if not subscribers.allow_attempt(ip):
+        return page("Too many attempts from your address; try again in an hour.", 429)
+    raw = request.form.get('email')
+    status, token = subscribers.subscribe(raw, list_name=subscribers.LIST_CONSENSUS)
+    if status == "invalid":
+        return page("That does not look like an email address.", 400)
+    if status == "pending":
+        try:
+            subscribers.send_confirmation(subscribers.normalize_email(raw), token,
+                                          list_name=subscribers.LIST_CONSENSUS)
+        except Exception as e:
+            utils.cot_logger.error(f"consensus subscribe: confirmation failed: {e}")
+            return page("Sorry, the confirmation email could not be sent. Please try "
+                        "again later.", 503)
+    return page(sent)
 
 
 # The private timeline dashboard: two routes, gated on the admin login. See

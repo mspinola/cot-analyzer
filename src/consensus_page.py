@@ -43,6 +43,9 @@ from components import sentiment_static as ss
 DEFAULT_DIR = Path(__file__).resolve().parent.parent / "consensus"
 WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SCHEMA = 1
+#: The consensus email's signup page (routing.CONSENSUS_SUBSCRIBE_PATH on the app); the
+#: header of every week links it.
+SUBSCRIBE_URL = "https://bluemagicai.com/subscribe/consensus"
 #: This site's name in the monitors row (`sentiment_static.SITES`).
 SITE_NAME = "Consensus"
 
@@ -583,6 +586,7 @@ def _header(doc):
     asof = f"Week of <b>{_e(period)}</b>"
     if doc.get("built_from"):
         asof += f"<br>Built from the {_e(doc['built_from'])}"
+    asof += f'<br><a class="mail" href="{SUBSCRIBE_URL}">Get it by email each Sunday</a>'
     return ('<header class="top"><div>'
             '<div class="eyebrow">Newsletters · mainstream media · YouTube · TV · retail surveys'
             ' · weekly</div>'
@@ -739,6 +743,14 @@ def write_site(out_dir):
         path.write_text(render(load(week), all_weeks, midweek_for(week)),
                         encoding="utf-8", newline="")
         written[path.name] = path
+    # The newest week under its own dated name too, the same page as index.html: the
+    # weekly email (consensus_email) links each week by that name, so a link in an old
+    # email still opens the week it describes after a newer week takes index.html.
+    if all_weeks:
+        path = out_dir / f"week-{all_weeks[0]}.html"
+        path.write_text(written["index.html"].read_text(encoding="utf-8"),
+                        encoding="utf-8", newline="")
+        written[path.name] = path
     # The year pages, after the weeks: the stories that lasted (consensus_timeline).
     if all_weeks:
         tl = consensus_timeline.build([load(w) for w in all_weeks])
@@ -789,6 +801,8 @@ div.weeks select {{ background: var(--surface); color: var(--ink); border: 1px s
 div.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
 div.weeks noscript p {{ margin: 0; }}
 div.weeks a {{ color: var(--ink-2); }}
+.asof a.mail {{ color: var(--ticker); text-decoration: none; }}
+.asof a.mail:hover {{ text-decoration: underline; }}
 button.pdf {{ margin-left: auto; background: var(--surface); color: var(--ink-2);
   border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font: inherit;
   cursor: pointer; }}
@@ -878,7 +892,8 @@ footer a {{ color: var(--ink-2); }}
   body {{ padding: 0; }}
   main {{ max-width: none; }}
   * {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-  .navs, nav.jump, div.weeks, button.pdf, details > summary::marker {{ display: none; }}
+  .navs, nav.jump, div.weeks, button.pdf, .asof a.mail,
+  details > summary::marker {{ display: none; }}
   .camp, .tile, tr, .div .dr {{ break-inside: avoid; }}
   h2, h3 {{ break-after: avoid; }}
   .tw {{ overflow: visible; }}
