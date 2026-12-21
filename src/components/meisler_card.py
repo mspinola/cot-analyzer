@@ -20,9 +20,9 @@ entry and stands in for it wherever the store has none, as in tests.
 
 **Keeping it current.** The poll is posted around 7 AM New York time on Saturday and closes
 a day later. Once it says "Final results", run `scripts/add_meisler_poll.py` (on the
-Windows box, `add-meisler-poll.cmd` from `server-side/windows/`, which asks for the numbers
-and mirrors the store). The nightly surveys publish draws it, and the weekly consensus job
-reads the newest rows for its investor surveys tile.
+Windows box, `meisler-week UP VOTES LINK` from the scheduler folder, a copy of
+`server-side/windows/meisler-week.cmd`, which also mirrors the store and republishes the
+page). The weekly consensus job reads the newest rows for its investor surveys tile.
 
 Three blocks: the net spread (Up minus Down) of the last `RECENT_WEEKS` polls, the whole
 history with its rank, and the newest poll as X shows it.

@@ -752,7 +752,7 @@ def meisler_poll(store: Path, weeks: int = 6) -> str:
     rank = int((net > net.iloc[-1]).sum()) + 1  # as the card counts it: ties share the better rank
     stale = "" if newest.date() >= week_saturday() else (
         f"  STALE: no poll typed in for {week_saturday()} yet "
-        "(add it with server-side/windows/add-meisler-poll.cmd on the Windows box)")
+        "(Matt adds it with meisler-week.cmd on the Windows box)")
     return "\n".join([
         "", "# Helene Meisler's Saturday poll (next 100 S&P points: Up or Down; x.com/Chartfest1)",
         f"Newest {newest:%Y-%m-%d}: net {net.iloc[-1]:+.1f}, #{rank} most bullish of {len(df)} "

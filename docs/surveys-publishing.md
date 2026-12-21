@@ -60,10 +60,11 @@ Pushes use root's existing GitHub key (the one its other clones use). Then run
   where). The release comes on a Monday early in the next month.
 - Helene Meisler's Saturday poll (x.com/Chartfest1, "the next 100 points for the S&P?"):
   one row a week, typed in on the Windows producer once the poll says "Final results",
-  with `server-side/windows/add-meisler-poll.cmd` (it asks for Up, votes and the link, runs
-  `scripts/add_meisler_poll.py`, then mirrors the store to the Mac and the VPS). The row
-  lands in the marketdata store at `social/meisler_poll/polls.csv`, so no pull is needed:
-  the next nightly publish draws it. The first entry seeds that file from
+  with `meisler-week UP VOTES LINK` in the scheduler folder (a copy of
+  `server-side/windows/meisler-week.cmd`, built like `aaii-week.cmd`: it runs
+  `scripts/add_meisler_poll.py`, then sync-store, push-to-server and the VPS publish). The
+  row lands in the marketdata store at `social/meisler_poll/polls.csv`, so no pull is
+  needed for new weeks. The first entry seeds that file from
   `src/components/meisler_poll.csv`, the history read on 2026-12-21. The polls are
   public posts; the page shows the shares, vote counts and links.
 - Code: pulled with the app's deploy. A plotly upgrade needs nothing, because the page
