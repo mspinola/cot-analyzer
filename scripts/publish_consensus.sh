@@ -71,3 +71,15 @@ done
 # publish_pages.py is stdlib only; any python3 runs it.
 "$_PY" "$PUBLISHER" --dashboard "$_tmp/index.html" --key consensus \
     --cname consensus.bluemagicai.com --pages-dir "$PAGES_DIR" ${_extras[@]+"${_extras[@]}"} ${_args[@]+"${_args[@]}"}
+
+# The weekly email, once the week is live: send_consensus_email.py mails a week only once,
+# only when CONSENSUS_EMAIL=1 (in .env on the VPS), and never on a dry run or a --local
+# preview. Same CONSENSUS_DIR, so it mails the week that was just published. A failed send
+# does not fail the publish; the next hourly run retries it.
+_dry=0
+for _a in ${_args[@]+"${_args[@]}"}; do [ "$_a" = "--dry-run" ] && _dry=1; done
+if [ "$_dry" -eq 0 ] && [ "$_local" -eq 0 ]; then
+    PYTHONPATH="$REPO/src" "$_PY" "$REPO/scripts/send_consensus_email.py" \
+        --env-file "$( [ -f "$REPO/.env" ] && echo "$REPO/.env" || echo "$_CHECKOUT/.env" )" \
+        || echo "publish_consensus.sh: consensus email failed; the next run retries" >&2
+fi

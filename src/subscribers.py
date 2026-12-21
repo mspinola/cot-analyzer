@@ -63,6 +63,35 @@ RATE_WINDOW_SECONDS = 3600
 _attempts = {}
 _attempts_lock = threading.Lock()
 
+#: The mailing lists, by name, and the table each lives in. "cot" is the weekly
+#: Crowdedness Board this module was written for; "consensus" (since 2026-12-21) is
+#: the weekly consensus snapshot (consensus_email). One table per list rather than a
+#: list column: the cot table's primary key is the address, every existing row and
+#: token must keep working untouched, and an address on both lists is two
+#: independent subscriptions with two tokens, so unsubscribing from one never
+#: touches the other. Table names come only from this dict, never from a request.
+LIST_COT = "cot"
+LIST_CONSENSUS = "consensus"
+LISTS = {LIST_COT: "subscribers", LIST_CONSENSUS: "consensus_subscribers"}
+
+#: What each list's confirmation email and confirm page call the email.
+LIST_TITLES = {
+    LIST_COT: "the weekly COT Crowdedness Board from COT Analyzer",
+    LIST_CONSENSUS: "the weekly Consensus snapshot from consensus.bluemagicai.com",
+}
+LIST_WHEN = {
+    LIST_COT: "each week when the new CFTC report lands",
+    LIST_CONSENSUS: "each Sunday when the new consensus snapshot is published",
+}
+
+
+def table_for(list_name):
+    """The table for a list name; ValueError for anything not in LISTS."""
+    try:
+        return LISTS[list_name or LIST_COT]
+    except KeyError:
+        raise ValueError(f"unknown mailing list {list_name!r}") from None
+
 
 def db_path(env=None):
     env = os.environ if env is None else env
@@ -83,15 +112,16 @@ def _connect(env=None):
     path = db_path(env)
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS subscribers (
-            email TEXT PRIMARY KEY,
-            token TEXT NOT NULL UNIQUE,
-            subscribed_at TEXT NOT NULL,
-            confirmed_at TEXT,
-            unsubscribed_at TEXT
-        )
-    """)
+    for table in LISTS.values():
+        conn.execute(f"""
+            CREATE TABLE IF NOT EXISTS {table} (
+                email TEXT PRIMARY KEY,
+                token TEXT NOT NULL UNIQUE,
+                subscribed_at TEXT NOT NULL,
+                confirmed_at TEXT,
+                unsubscribed_at TEXT
+            )
+        """)
     return conn
 
 
@@ -130,7 +160,7 @@ def allow_attempt(ip, now=None):
         return True
 
 
-def subscribe(raw_email, env=None):
+def subscribe(raw_email, env=None, list_name=LIST_COT):
     """Record intent to subscribe. Returns ('invalid'|'confirmed'|'pending', token).
 
     'confirmed' sends nothing: the form must not be usable to bombard an address
@@ -139,6 +169,7 @@ def subscribe(raw_email, env=None):
     an unsubscribe followed months later by a form submission is not proof the
     same person is behind both). The token is stable across all of it.
     """
+    table = table_for(list_name)
     email = normalize_email(raw_email)
     if email is None:
         return "invalid", None
@@ -146,12 +177,12 @@ def subscribe(raw_email, env=None):
     conn = _connect(env)
     try:
         row = conn.execute(
-            "SELECT token, confirmed_at, unsubscribed_at FROM subscribers "
+            f"SELECT token, confirmed_at, unsubscribed_at FROM {table} "
             "WHERE email = ?", (email,)).fetchone()
         if row is None:
             token = secrets.token_urlsafe(24)
             conn.execute(
-                "INSERT INTO subscribers (email, token, subscribed_at) "
+                f"INSERT INTO {table} (email, token, subscribed_at) "
                 "VALUES (?, ?, ?)", (email, token, _now()))
             conn.commit()
             return "pending", token
@@ -160,7 +191,7 @@ def subscribe(raw_email, env=None):
         if confirmed_at and not unsubscribed_at:
             return "confirmed", token
         conn.execute(
-            "UPDATE subscribers SET subscribed_at = ?, confirmed_at = NULL, "
+            f"UPDATE {table} SET subscribed_at = ?, confirmed_at = NULL, "
             "unsubscribed_at = NULL WHERE email = ?", (_now(), email))
         conn.commit()
         return "pending", token
@@ -168,22 +199,23 @@ def subscribe(raw_email, env=None):
         conn.close()
 
 
-def confirm(token, env=None):
+def confirm(token, env=None, list_name=LIST_COT):
     """Mark the token's address confirmed. Returns the email, or None.
 
     Idempotent, and it clears any unsubscribe: the link only exists in mail the
     address received, so a click is the owner speaking, whatever the row said.
     """
+    table = table_for(list_name)
     if not token:
         return None
     conn = _connect(env)
     try:
-        row = conn.execute("SELECT email FROM subscribers WHERE token = ?",
+        row = conn.execute(f"SELECT email FROM {table} WHERE token = ?",
                            (token,)).fetchone()
         if row is None:
             return None
         conn.execute(
-            "UPDATE subscribers SET confirmed_at = COALESCE(confirmed_at, ?), "
+            f"UPDATE {table} SET confirmed_at = COALESCE(confirmed_at, ?), "
             "unsubscribed_at = NULL WHERE token = ?", (_now(), token))
         conn.commit()
         return row[0]
@@ -191,7 +223,7 @@ def confirm(token, env=None):
         conn.close()
 
 
-def unsubscribe(token, env=None):
+def unsubscribe(token, env=None, list_name=LIST_COT):
     """Mark the token's address unsubscribed. Returns the email, or None.
 
     The row is kept, not deleted: the token must keep answering (so a second
@@ -199,16 +231,17 @@ def unsubscribe(token, env=None):
     a later re-subscribe goes back through confirmation because confirmed_at is
     what the fan-out reads, not the row's existence.
     """
+    table = table_for(list_name)
     if not token:
         return None
     conn = _connect(env)
     try:
-        row = conn.execute("SELECT email FROM subscribers WHERE token = ?",
+        row = conn.execute(f"SELECT email FROM {table} WHERE token = ?",
                            (token,)).fetchone()
         if row is None:
             return None
         conn.execute(
-            "UPDATE subscribers SET unsubscribed_at = COALESCE(unsubscribed_at, ?) "
+            f"UPDATE {table} SET unsubscribed_at = COALESCE(unsubscribed_at, ?) "
             "WHERE token = ?", (_now(), token))
         conn.commit()
         return row[0]
@@ -216,12 +249,13 @@ def unsubscribe(token, env=None):
         conn.close()
 
 
-def confirmed_subscribers(env=None):
+def confirmed_subscribers(env=None, list_name=LIST_COT):
     """[(email, token)] the weekly fan-out sends to, oldest subscription first."""
+    table = table_for(list_name)
     conn = _connect(env)
     try:
         return conn.execute(
-            "SELECT email, token FROM subscribers "
+            f"SELECT email, token FROM {table} "
             "WHERE confirmed_at IS NOT NULL AND unsubscribed_at IS NULL "
             "ORDER BY subscribed_at").fetchall()
     finally:
@@ -243,7 +277,7 @@ def status_of(confirmed_at, unsubscribed_at):
     return STATUS_ACTIVE if confirmed_at else STATUS_UNCONFIRMED
 
 
-def subscriber_rows(env=None):
+def subscriber_rows(env=None, list_name=LIST_COT):
     """Every address ever entered, for the admin page, newest first.
 
     [(email, status, subscribed_at, confirmed_at, unsubscribed_at)]. The token is
@@ -252,11 +286,12 @@ def subscriber_rows(env=None):
     credential, and a column that never leaves the database cannot be rendered,
     logged or exported by a later change to the page.
     """
+    table = table_for(list_name)
     conn = _connect(env)
     try:
         rows = conn.execute(
             "SELECT email, subscribed_at, confirmed_at, unsubscribed_at "
-            "FROM subscribers ORDER BY subscribed_at DESC").fetchall()
+            f"FROM {table} ORDER BY subscribed_at DESC").fetchall()
     finally:
         conn.close()
     return [(email, status_of(confirmed, unsub), subscribed, confirmed, unsub)
@@ -277,25 +312,37 @@ def _smtp(env=None, smtp_factory=None):
     return factory()
 
 
-def unsubscribe_url(token, env=None):
-    return f"{base_url(env)}/unsubscribe?token={token}"
+def _list_query(list_name):
+    """The list's query parameter for email links. Empty for the cot list, so the links
+    in every email already sent (which carry no list) keep meaning what they meant."""
+    return "" if (list_name or LIST_COT) == LIST_COT else f"list={list_name}&"
 
 
-def send_confirmation(email, token, env=None, smtp_factory=None):
+def unsubscribe_url(token, env=None, list_name=LIST_COT):
+    return f"{base_url(env)}/unsubscribe?{_list_query(list_name)}token={token}"
+
+
+def confirm_url(token, env=None, list_name=LIST_COT):
+    return f"{base_url(env)}/confirm?{_list_query(list_name)}token={token}"
+
+
+def send_confirmation(email, token, env=None, smtp_factory=None, list_name=LIST_COT):
     """Mail the double-opt-in link. Raises WeeklyEmailNotConfigured when the
     EMAIL_* variables are absent, so the form can say so instead of pretending."""
     from cotmetrics.weekly_email import email_config
     sender, _receiver, password = email_config(env)
-    link = f"{base_url(env)}/confirm?token={token}"
+    table_for(list_name)
+    link = confirm_url(token, env, list_name)
 
     msg = MIMEText(
-        f"<p>Someone (hopefully you) asked to receive the weekly COT "
-        f"Crowdedness Board from COT Analyzer at this address.</p>"
+        f"<p>Someone (hopefully you) asked to receive {LIST_TITLES[list_name]} "
+        f"at this address.</p>"
         f"<p><a href=\"{link}\">Confirm your subscription</a> to start getting "
-        f"it each week when the new CFTC report lands.</p>"
+        f"it {LIST_WHEN[list_name]}.</p>"
         f"<p style=\"color:#888;font-size:12px\">If this wasn't you, ignore this "
         f"email and nothing more will be sent.</p>", "html")
-    msg["Subject"] = "Confirm your COT Analyzer weekly email"
+    msg["Subject"] = ("Confirm your COT Analyzer weekly email" if list_name == LIST_COT
+                      else "Confirm your weekly Consensus snapshot email")
     msg["From"] = sender
     msg["To"] = email
 
@@ -305,7 +352,8 @@ def send_confirmation(email, token, env=None, smtp_factory=None):
         server.sendmail(sender, email, msg.as_string())
     finally:
         server.quit()
-    utils.cot_logger.info(f"subscribers: confirmation link sent to {email}.")
+    utils.cot_logger.info(
+        f"subscribers: {list_name} confirmation link sent to {email}.")
 
 
 def send_weekly_to_subscribers(env=None, smtp_factory=None, edition=None):
@@ -367,3 +415,47 @@ def send_weekly_everywhere(env=None):
     except Exception as e:
         utils.cot_logger.error(
             f"subscribers: weekly fan-out failed after the operator send: {e}")
+
+
+def send_consensus_everywhere(edition=None, env=None, smtp_factory=None):
+    """The weekly consensus email: the operator copy, then every confirmed subscriber
+    of the consensus list, each with their own unsubscribe link. Returns how many
+    subscribers were sent (the operator copy not counted).
+
+    The same contract as send_weekly_everywhere: only the operator copy's failure
+    propagates (the caller records the week as sent when this returns, so an
+    exception after some subscribers were mailed would re-mail them all next run);
+    one failed subscriber is logged and skipped. `edition` defaults to the newest
+    week (consensus_email.edition).
+    """
+    from cotmetrics.weekly_email import email_config
+
+    import consensus_email
+    sender, receiver, password = email_config(env)
+    edition = edition or consensus_email.edition()
+    subs = confirmed_subscribers(env, LIST_CONSENSUS)
+
+    server = _smtp(env, smtp_factory)
+    try:
+        server.login(sender, password)
+        operator = consensus_email.build_message(edition, sender, receiver)
+        server.sendmail(sender, receiver, operator.as_string())
+        sent = 0
+        for email, token in subs:
+            if email == normalize_email(receiver):
+                continue  # the operator already has this week's copy
+            try:
+                msg = consensus_email.build_message(
+                    edition, sender, email,
+                    unsubscribe_url=unsubscribe_url(token, env, LIST_CONSENSUS))
+                server.sendmail(sender, email, msg.as_string())
+                sent += 1
+            except Exception as e:
+                utils.cot_logger.error(
+                    f"subscribers: consensus send to {email} failed, skipping: {e}")
+    finally:
+        server.quit()
+    utils.cot_logger.info(
+        f"subscribers: consensus {edition.week} sent to the operator and "
+        f"{sent}/{len(subs)} subscribers.")
+    return sent

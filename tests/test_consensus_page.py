@@ -161,7 +161,11 @@ def test_the_page_wears_the_monitors_header_with_itself_current():
 def test_the_site_is_index_for_the_newest_week_and_a_file_per_older_one(store, tmp_path):
     assert cp.weeks() == ["2026-12-16", "2026-12-09"]
     files = cp.write_site(tmp_path / "out")
-    assert list(files) == ["index.html", "week-2026-12-09.html", "timeline.html"]
+    assert list(files) == ["index.html", "week-2026-12-09.html", "week-2026-12-16.html",
+                          "timeline.html"]
+    # The newest week is also under its dated name, for links in the weekly email.
+    assert (files["week-2026-12-16.html"].read_text(encoding="utf-8")
+            == files["index.html"].read_text(encoding="utf-8"))
     assert 'href="timeline.html">The year in stories' in files["index.html"].read_text(
         encoding="utf-8")
     assert '<a href="./">' in files["timeline.html"].read_text(encoding="utf-8")

@@ -221,6 +221,17 @@ the mailing list: back it up with the same care as the visitor DB, because an OS
 reinstall that loses it silently unsubscribes everyone. The weekly fan-out only
 runs where `COT_WEEKLY_EMAIL` is set, same as the operator copy.
 
+**The weekly consensus email (since 2026-12-21)** uses the same three credentials and
+the same `subscribers.db`, as a second list. It is sent by the hourly consensus publish
+cron, not the store poller, and is off unless set:
+
+```bash
+CONSENSUS_EMAIL=1           # mail each new consensus week once (docs/consensus-publishing.md)
+```
+
+The first run after setting it seeds `consensus_email.json` beside `subscribers.db` and
+sends nothing; the next new week is the first one mailed.
+
 **Optional:**
 
 ```bash

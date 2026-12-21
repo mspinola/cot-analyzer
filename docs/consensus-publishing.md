@@ -221,6 +221,45 @@ flowchart LR
 committed week one to six days earlier, every `asset` must have been scored that week, and
 each `was` must match the call the page computed for Sunday.
 
+## The weekly email
+
+Each new week is also mailed, once, to the consensus mailing list: the short version of
+the page (bottom line, the call on each asset, what is driving the story, the herd as one
+trader, catalysts) with a button to that week's own page. The rest stays on the site.
+
+```mermaid
+flowchart LR
+  P[publish_consensus.sh<br/>hourly cron] -->|publish succeeded| S[send_consensus_email.py]
+  S -->|newer week than the ledger?| E[consensus_email.edition]
+  E --> O[operator copy<br/>RECEIVER_EMAIL_USER]
+  E --> L[confirmed consensus subscribers<br/>each with own unsubscribe link]
+  F[bluemagicai.com/subscribe/consensus] -->|double opt-in| L
+```
+
+- **The email** is `src/consensus_email.py`, rendered from the same week file and helpers
+  as the page. Inline styles, solid colours, no images, dark like the page. Each email
+  links `week-<date>.html`, which the site now also writes for the newest week (a copy of
+  `index.html`), so an old email keeps opening its own week.
+- **The send** is `scripts/send_consensus_email.py`, run by `publish_consensus.sh` after
+  each successful publish (never on `--dry-run` or `--local`). Off unless
+  `CONSENSUS_EMAIL=1` in `.env`. It mails a week once, records it in
+  `consensus_email.json` beside the subscriber DB, and the first run after enabling seeds
+  that ledger WITHOUT sending, so the next new week is the first one mailed. A failed send
+  is retried by the next hourly run. It reads only the mail variables from `.env`.
+- **The list** is the `consensus_subscribers` table in the same `subscribers.db` as the
+  COT email's list, independent of it (an address on both has two subscriptions and two
+  tokens). Signup is `https://bluemagicai.com/subscribe/consensus` (linked from every
+  week's header and the email footer): confirm-by-email first, an unsubscribe link and a
+  List-Unsubscribe header in every email. Links carry `list=consensus`; links without a
+  list mean the COT list, so every email already sent keeps working.
+
+By hand, from the repo root:
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/send_consensus_email.py --preview /tmp/email.html
+PYTHONPATH=src .venv/bin/python scripts/send_consensus_email.py --send-now   # operator only
+```
+
 ## The file
 
 One object; `schema` is 1. Only `schema`, `week` and `bottom_line` are required; every

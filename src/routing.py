@@ -43,6 +43,11 @@ INTERNALS_URL = 'https://internals.bluemagicai.com/'
 #: on this app 301s there, so the short address works.
 CONSENSUS_URL = 'https://consensus.bluemagicai.com/'
 
+#: The consensus email's signup page (subscribers.LIST_CONSENSUS). It lives on this app
+#: because the consensus site is static Pages and cannot take a form post; every
+#: consensus page links here.
+CONSENSUS_SUBSCRIBE_PATH = '/subscribe/consensus'
+
 #: Real paths belonging to no page: the browser's automatic favicon request, Dash's
 #: own copy of it, the email-link and crawler endpoints (plain Flask routes in
 #: app_cot, which `app.routes` does not list because it only knows Dash's own),
@@ -53,7 +58,7 @@ CONSENSUS_URL = 'https://consensus.bluemagicai.com/'
 #: has to be admitted HERE or this guard 404s it before the route ever runs,
 #: which turns a working redirect into a dead bookmark.
 EXTRA_PATHS = frozenset({'/favicon.ico', '/_favicon.ico',
-                         '/confirm', '/unsubscribe', '/graphs', '/crowd', '/internals', '/consensus',
+                         '/confirm', '/unsubscribe', CONSENSUS_SUBSCRIBE_PATH, '/graphs', '/crowd', '/internals', '/consensus',
                          '/robots.txt', '/sitemap.xml',
                          '/manifest.webmanifest', '/sw.js',
                          BEACON_PATH})
@@ -268,6 +273,56 @@ def message_page(title: str, body: str,
   <p>{body}</p>
   <a href="/">Back to COT Analyzer</a>
 </div></body></html>"""
+
+
+def consensus_subscribe_page(background: str, text: str, bright: str,
+                             message: str = "") -> str:
+    """The consensus email's signup form: one address box, one button.
+
+    A plain HTML form posting to itself, not a Dash page, for the same reason as
+    `message_page`: a visitor arriving from the static consensus site wants one box,
+    not the app shell. `message` is the result line after a submit, already plain
+    text (escaped here). The hidden `website` box is a honeypot: people never see it,
+    form-filling bots fill it, and a filled one is answered as a success and ignored.
+    """
+    import html as _html
+    note = (f'<p class="msg" role="status">{_html.escape(message)}</p>' if message else "")
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Consensus snapshot by email</title>
+<style>
+  body {{ background:{background}; color:{text};
+         font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+         display:flex; align-items:center; justify-content:center;
+         min-height:100vh; margin:0; padding:0 16px; }}
+  main {{ max-width:440px; }}
+  h1 {{ color:{bright}; font-size:1.4rem; margin:0 0 .5rem; }}
+  p  {{ margin:0 0 1rem; font-size:.92rem; line-height:1.5; }}
+  form {{ display:flex; gap:8px; margin:0 0 1rem; }}
+  input[type=email] {{ flex:1; min-width:0; padding:9px 10px; font:inherit; border-radius:6px;
+         border:1px solid #444; background:#151a1e; color:{bright}; }}
+  button {{ padding:9px 16px; font:inherit; font-weight:600; border:0; border-radius:6px;
+         background:#268bd2; color:#fff; cursor:pointer; }}
+  .hp {{ position:absolute; left:-9999px; }}
+  .msg {{ color:{bright}; }}
+  a  {{ color:{bright}; }}
+</style></head>
+<body><main>
+  <h1>Get the Consensus snapshot by email</h1>
+  <p>One email each Sunday when the new snapshot is published: the bottom line, the
+  call on each asset, what is driving the story and a link to the full page. A
+  confirmation link comes first, and every email carries an unsubscribe link.</p>
+  {note}
+  <form method="post" action="{CONSENSUS_SUBSCRIBE_PATH}">
+    <label class="hp">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <input type="email" name="email" required placeholder="you@example.com"
+           aria-label="Email address" autocomplete="email">
+    <button type="submit">Subscribe</button>
+  </form>
+  <p><a href="{CONSENSUS_URL}">Back to the Consensus snapshot</a></p>
+</main></body></html>"""
 
 
 def cache_policy(path, fingerprinted, content_type):
