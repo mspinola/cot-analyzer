@@ -90,6 +90,17 @@ recent range, so no long-history percentile appears there. Positioning needs the
 not; when either part cannot be served it is left off and named in the log
 (`no surveys, left out`), and the publish goes ahead.
 
+**Sector correlation (since 2026-12-21)** is a fourth context card beside FOMO and the two
+volatility cards: the average correlation of daily total returns across every pair of the
+S&P 500 sector funds (`mi.SECTOR_SYMBOLS`), over 20 sessions and over 60, two years of
+both, with the two-year median as a level and the 20-session reading's percentile on its
+own history. A description of the tape (one macro bet, or a market of sectors), not
+tested as a signal, so the badge is neutral and it is never counted. It reads the
+`total` tier so a shared ex-dividend day is not read as a shared fall. A fund the store
+does not hold is left out and named on the card: on the first build XLRE and XLC were
+not in marketdata's registry, so the card ran on nine funds. Reproduce the number with
+`mi.sector_correlation_read` over the store's closes.
+
 The Detail section opens with a year of the counts behind the net-highs headwind
 (since 2026-11-18): new highs above the line and new lows below it as daily bars, and
 their net with the 5-day average the headwind reads, shaded below zero. Both exchanges

@@ -390,6 +390,38 @@ class BondVolatility:
     date: str
 
 
+#: Sector correlation: the eleven S&P 500 sector funds. How closely they move together
+#: is a description of the tape (one macro bet, or a market of sectors), never a
+#: headwind. Total-return closes, so a shared ex-dividend day is not read as a shared
+#: fall. A fund the store does not hold yet is left out and named on the card.
+SECTOR_SYMBOLS = (("XLK", "Technology"), ("XLF", "Financials"), ("XLV", "Health care"),
+                  ("XLY", "Consumer discretionary"), ("XLP", "Consumer staples"),
+                  ("XLE", "Energy"), ("XLI", "Industrials"), ("XLB", "Materials"),
+                  ("XLU", "Utilities"), ("XLRE", "Real estate"),
+                  ("XLC", "Communication services"))
+SECTOR_TIER = "total"
+SECTOR_FAST_SESSIONS = 20
+SECTOR_SLOW_SESSIONS = 60
+SECTOR_PATH_SESSIONS = 504
+#: Fewer funds than this is not a read of "the sectors".
+SECTOR_MIN_FUNDS = 6
+
+
+@dataclass(frozen=True)
+class SectorCorrelation:
+    """Context: the average pairwise correlation of the sector funds' daily returns.
+    Never counted."""
+    value: float            # the 20-session average, newest session
+    change: float           # against COMPARE_SESSIONS ago
+    slow: Optional[float]   # the 60-session average, newest session
+    median: float           # of the 20-session line over the path (two years)
+    rank: tuple             # (percentile 1-100, word, first year) of its own history
+    funds: tuple            # the symbols read
+    missing: tuple          # SECTOR_SYMBOLS the store could not serve
+    path: tuple             # (date strings, 20-session values, 60-session values)
+    date: str
+
+
 @dataclass(frozen=True)
 class BreadthHistory:
     """A year of the counts behind the two net-highs headwinds, both exchanges summed."""
@@ -483,6 +515,8 @@ class Snapshot:
     date: Optional[str]    # the newest session across the reads
     #: The market anomalies the store could serve, in ANOMALY_PAIRS order.
     anomalies: tuple = ()
+    #: How closely the sector funds move together; context, never counted.
+    sectors: Optional[SectorCorrelation] = None
     #: Each exchange's LowsShare, in NET_HIGHS_SYMBOLS order; context, never counted.
     lows_shares: tuple = ()
     #: The reads whose newest session is a provisional bar, by key: "fomo",
@@ -1071,6 +1105,41 @@ def bond_volatility_read(series):
         date=_stamp_of(series.index))
 
 
+def _average_correlation(returns, sessions):
+    """The mean, over every pair of columns, of the pair's rolling correlation. A pair
+    counts on the sessions it has a full window; a session with no pair is dropped."""
+    cols = list(returns.columns)
+    pairs = [returns[a].rolling(sessions).corr(returns[b])
+             for i, a in enumerate(cols) for b in cols[i + 1:]]
+    return pd.concat(pairs, axis=1).mean(axis=1, skipna=True).dropna()
+
+
+def sector_correlation_read(closes):
+    """`closes` maps a SECTOR_SYMBOLS symbol to its close series (None when the store
+    has none). None with fewer than SECTOR_MIN_FUNDS funds or too little history."""
+    held = {s: c for s, c in closes.items() if c is not None and len(c) > SECTOR_SLOW_SESSIONS}
+    if len(held) < SECTOR_MIN_FUNDS:
+        return None
+    returns = pd.concat(held, axis=1).sort_index().pct_change(fill_method=None)
+    fast = _average_correlation(returns, SECTOR_FAST_SESSIONS)
+    if len(fast) <= COMPARE_SESSIONS:
+        return None
+    slow = _average_correlation(returns, SECTOR_SLOW_SESSIONS)
+    tail = fast.tail(SECTOR_PATH_SESSIONS)
+    slow_tail = slow.reindex(tail.index)
+    return SectorCorrelation(
+        value=float(fast.iloc[-1]),
+        change=float(fast.iloc[-1] - fast.iloc[-1 - COMPARE_SESSIONS]),
+        slow=float(slow.iloc[-1]) if len(slow) and slow.index[-1] == fast.index[-1] else None,
+        median=float(tail.median()),
+        rank=_rank(fast, float(fast.iloc[-1])),
+        funds=tuple(s for s, _ in SECTOR_SYMBOLS if s in held),
+        missing=tuple(s for s, _ in SECTOR_SYMBOLS if s not in held),
+        path=(_dates(tail.index), tuple(float(v) for v in tail),
+              tuple(None if v != v else float(v) for v in slow_tail)),
+        date=_stamp_of(fast.index))
+
+
 def volatility_read(vix, term, nasdaq=None, bonds=None):
     """The VIX against VIX3M on their shared sessions, or None without both. `bonds`
     is the MOVE index's closes, read on its own beside them."""
@@ -1406,6 +1475,9 @@ def build_snapshot(get_bars=None):
                                  quiet(VOLATILITY_NASDAQ_SYMBOL),
                                  quiet(VOLATILITY_BOND_SYMBOL))
 
+    sectors = sector_correlation_read(
+        {s: _quiet_closes(get_bars, s, SECTOR_TIER) for s, _ in SECTOR_SYMBOLS})
+
     anomalies = []
     for key, title, (sym_a, tier_a, label_a), (sym_b, tier_b, label_b) in ANOMALY_PAIRS:
         # Context only: a leg the store cannot serve is no card, not a symbol awaited.
@@ -1460,6 +1532,7 @@ def build_snapshot(get_bars=None):
         provisional=tuple(provisional),
         lows_shares=tuple(lows_shares),
         anomalies=tuple(anomalies),
+        sectors=sectors,
     )
 
 
