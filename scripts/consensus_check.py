@@ -331,7 +331,7 @@ def check(path: Path, voices: dict | None = None,
             if len(survey) > 1 or any(re.search(r"\d", str(t.get("note", "")))
                                       for t in tiles if t["name"] in survey):
                 warnings.append("AAII and NAAIM go in ONE tile, in words, with a link to the "
-                                "surveys monitor: the numbers live on surveys.bluemagicai.com")
+                                "surveys monitor: the numbers live on sentiment.bluemagicai.com")
     elif stances:
         warnings.append("no `beside` tiles (retail surveys, Wall Street targets)")
     links = doc.get("source_links")

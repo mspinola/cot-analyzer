@@ -23,7 +23,7 @@ REM      Saturday already in the file with other numbers. A refusal writes nothi
 REM      nothing below runs.
 REM   2. sync-store.cmd then push-to-server.cmd, as run-equities.cmd calls them:
 REM      both run whatever the other returns, the worst code is kept.
-REM   3. The VPS publish of surveys.bluemagicai.com, so the page has the poll now
+REM   3. The VPS publish of sentiment.bluemagicai.com, so the page has the poll now
 REM      rather than at the 19:15 cron. Under the cron's own flock: if a publish is
 REM      already running, this one skips and that one carries the week. Skipped
 REM      when the push failed, since the VPS would publish the old store.
@@ -75,5 +75,5 @@ if not "%PUB_RC%"=="0" (
   echo meisler-week: publish returned %PUB_RC% -- the 19:15 cron will try again
   exit /b %PUB_RC%
 )
-echo meisler-week: done. surveys.bluemagicai.com updates once GitHub Pages rebuilds ^(a minute or two^).
+echo meisler-week: done. sentiment.bluemagicai.com updates once GitHub Pages rebuilds ^(a minute or two^).
 exit /b %SYNC_RC%

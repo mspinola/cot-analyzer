@@ -1,4 +1,4 @@
-# Root's crontab line for surveys.bluemagicai.com (docs/surveys-publishing.md).
+# Root's crontab line for sentiment.bluemagicai.com (docs/surveys-publishing.md).
 #
 # 19:15 New York time, daily: after the Windows box's 17:30 equities task has written
 # SPY and NAAIM and pushed both stores here, and after Friday's 15:30 COT release. The

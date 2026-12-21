@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild the static sentiment page and publish it to surveys.bluemagicai.com.
+# Rebuild the static sentiment page and publish it to sentiment.bluemagicai.com.
 #
 # Two steps, each owned elsewhere:
 #   1. scripts/export_sentiment_page.py renders the page from the local stores
@@ -88,5 +88,8 @@ trap 'rm -rf "$_tmp"' EXIT
 echo "publish_surveys.sh: $(date '+%Y-%m-%d %H:%M %Z') rendering"
 PYTHONPATH="$REPO/src" "$_PY" scripts/export_sentiment_page.py "$_tmp/surveys.html"
 # publish_pages.py is stdlib only; any python3 runs it.
+# --cname: the page moved to sentiment.bluemagicai.com on 2026-12-21; the old
+# surveys. address is a redirect page of its own (server-side/surveys-redirect/).
 "$_PY" "$PUBLISHER" --dashboard "$_tmp/surveys.html" --key surveys \
+    --cname sentiment.bluemagicai.com \
     --pages-dir "$PAGES_DIR" "$@"

@@ -1,6 +1,6 @@
 """NAAIM's recent weeks, as the survey reports them: the active managers' average equity
 exposure, from 200% short to 200% long. A card on the sentiment page (local
-`/sentiment`) and its published copy (surveys.bluemagicai.com), beside the AAII votes
+`/sentiment`) and its published copy (sentiment.bluemagicai.com), beside the AAII votes
 and allocation cards and laid out as they are (`aaii_votes`: four blocks in a wrapping
 grid, two across from a medium width). Added 2026-11-12 at the user's request ("the aaii
 votes and aaii asset allocation cards provide nice visuals on the recent past of these

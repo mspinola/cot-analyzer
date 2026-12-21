@@ -1,4 +1,4 @@
-"""The sentiment page as one self-contained HTML file, published at surveys.bluemagicai.com.
+"""The sentiment page as one self-contained HTML file, published at sentiment.bluemagicai.com.
 
 The app's `/sentiment` page stays local-only (`local_pages`): the published copy is this
 file, rendered from the same read and the same two figures, and pushed to its own GitHub
@@ -173,7 +173,7 @@ TREND = (("DBMF", "https://dbmf.bluemagicai.com/"),
 SITES = (("ALLW", "https://allw.bluemagicai.com/"),
          ("ORR", "https://orr.bluemagicai.com/"),
          ("Roundhill", "https://roundhill.bluemagicai.com/"),
-         ("Sentiment", "https://surveys.bluemagicai.com/"),
+         ("Sentiment", "https://sentiment.bluemagicai.com/"),
          ("Market", "https://internals.bluemagicai.com/"),
          ("ETF", "https://etf.bluemagicai.com/"),
          ("Consensus", "https://consensus.bluemagicai.com/"))

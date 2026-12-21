@@ -1,6 +1,6 @@
 """AAII's vote split, as the survey reports it: the share of members bullish, neutral
 and bearish on stocks over the next six months, week by week. A card on the sentiment
-page (local `/sentiment`) and its published copy (surveys.bluemagicai.com).
+page (local `/sentiment`) and its published copy (sentiment.bluemagicai.com).
 
 The index chart above it turns AAII into one number (bulls minus bears, placed on a
 trailing range). This card keeps the three shares apart, because a bearish week with

@@ -1,4 +1,4 @@
-"""The published copy of the sentiment page (surveys.bluemagicai.com).
+"""The published copy of the sentiment page (sentiment.bluemagicai.com).
 
 What is pinned: every lookback the toggle offers is embedded and parses back, the
 local-only line is gone from the published notes and still on the app's, an empty read
@@ -186,7 +186,7 @@ def test_the_monitor_row_matches_the_fund_pages_and_marks_this_page():
                      ("https://allw.bluemagicai.com/", "ALLW"),
                      ("https://orr.bluemagicai.com/", "ORR"),
                      ("https://roundhill.bluemagicai.com/", "Roundhill"),
-                     ("https://surveys.bluemagicai.com/", "Sentiment"),
+                     ("https://sentiment.bluemagicai.com/", "Sentiment"),
                      ("https://internals.bluemagicai.com/", "Market"),
                      ("https://etf.bluemagicai.com/", "ETF"),
                      ("https://consensus.bluemagicai.com/", "Consensus"),

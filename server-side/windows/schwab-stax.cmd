@@ -12,7 +12,7 @@ REM      releases from the JSON feed behind pressroom.aboutschwab.com and update
 REM      social\schwab_stax\stax.csv in the store (seeding it with the history on the
 REM      first run). A release it cannot parse writes nothing and returns 1.
 REM   2. sync-store.cmd then push-to-server.cmd, so the Mac and the VPS have it; the
-REM      VPS's 19:15 surveys publish puts it on surveys.bluemagicai.com.
+REM      VPS's 19:15 surveys publish puts it on sentiment.bluemagicai.com.
 REM
 REM Exit codes are captured on the line after each command, never with
 REM `|| exit /b %%ERRORLEVEL%%`, which cmd expands before the command runs.

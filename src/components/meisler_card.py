@@ -1,5 +1,5 @@
 """Helene Meisler's Saturday poll: a card on the sentiment page (local `/sentiment`) and its
-published copy (surveys.bluemagicai.com), under the Schwab card. Added 2026-12-21 at the
+published copy (sentiment.bluemagicai.com), under the Schwab card. Added 2026-12-21 at the
 user's request.
 
 **What it is.** Every Saturday morning Helene Meisler (@Chartfest1 on X), a sentiment

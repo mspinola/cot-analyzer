@@ -1,7 +1,7 @@
 """What AAII members say against what they hold: the weekly bullish vote, averaged per
 month, beside the monthly stocks share of the Asset Allocation Survey, each ranked
 against its own prior three years. A card on the sentiment page (local `/sentiment`)
-and its published copy (surveys.bluemagicai.com), closing the page under the
+and its published copy (sentiment.bluemagicai.com), closing the page under the
 allocation history.
 
 **Why it exists.** The votes card shows opinion and the allocation card shows money, and

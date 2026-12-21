@@ -1,5 +1,5 @@
 """BofA's Global Fund Manager Survey, as the press reports it: a card on the sentiment page
-(local `/sentiment`) and its published copy (surveys.bluemagicai.com), under the AAII
+(local `/sentiment`) and its published copy (sentiment.bluemagicai.com), under the AAII
 allocation card. Added 2026-12-16 at the user's request; collected, with history back to
 December 2019 and the growth, inflation and tail-risk blocks, 2026-12-21.
 

@@ -1,4 +1,4 @@
-"""Write the sentiment page as one static HTML file, for surveys.bluemagicai.com.
+"""Write the sentiment page as one static HTML file, for sentiment.bluemagicai.com.
 
 Reads the same stores the app does (marketdata for NAAIM, AAII and SPY, the cotmetrics
 indexer for S&P 500 commercials), at every lookback the page toggles, and writes

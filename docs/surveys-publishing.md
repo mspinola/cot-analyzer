@@ -1,7 +1,7 @@
-# Publishing surveys.bluemagicai.com
+# Publishing sentiment.bluemagicai.com
 
 The app's `/sentiment` page is local-only (`src/local_pages.py`). Its public copy is one
-static HTML file at https://surveys.bluemagicai.com, rendered by
+static HTML file at https://sentiment.bluemagicai.com, rendered by
 `src/components/sentiment_static.py` and pushed to the public repo
 [mspinola/surveys-dashboard](https://github.com/mspinola/surveys-dashboard) by
 dbmf-tracker's `deploy/publish_pages.py --key surveys`, the same publisher as the DBMF,
@@ -100,3 +100,18 @@ NAAIM, AAII, BofA and Schwab show one survey as before, and All is the long page
 view rides in the address (`#naaim`, `#aaii`, `#bofa`, `#schwab`, `#all`), and no hash is
 the summary. What the summary keeps is marked `data-summary` in
 `components/sentiment_static.py`. The file is no smaller: every chart is still in it.
+
+## The address: sentiment.bluemagicai.com (from 2026-12-21)
+
+The page was renamed Investor Sentiment and moved from surveys.bluemagicai.com to
+sentiment.bluemagicai.com (Matt added the CNAME record). GitHub Pages serves one custom
+domain per repo, so:
+
+- `surveys-dashboard` (the page's Pages repo; its name and the `surveys` beacon key are
+  unchanged) now serves sentiment.bluemagicai.com: `publish_surveys.sh` passes
+  `--cname sentiment.bluemagicai.com`, so the first publish after the pull moves it.
+- The old address is a second, public Pages repo, `surveys-redirect`, holding
+  `server-side/surveys-redirect/` (index.html and 404.html send every path to the same
+  path on the new address; CNAME surveys.bluemagicai.com). Push it after the first
+  publish has moved the domain off `surveys-dashboard`, since GitHub lets one repo hold
+  a domain at a time.

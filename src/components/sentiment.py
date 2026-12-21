@@ -1,5 +1,5 @@
 """Stated sentiment against price: NAAIM and AAII, weekly. LOCAL ONLY in the app;
-published as a static copy at surveys.bluemagicai.com (`sentiment_static`).
+published as a static copy at sentiment.bluemagicai.com (`sentiment_static`).
 
 Two views of one weekly frame, and a caption:
 

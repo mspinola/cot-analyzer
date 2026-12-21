@@ -1,5 +1,5 @@
 """The Schwab Trading Activity Index (STAX): a card on the sentiment page (local
-`/sentiment`) and its published copy (surveys.bluemagicai.com), under the BofA card.
+`/sentiment`) and its published copy (sentiment.bluemagicai.com), under the BofA card.
 Added 2026-12-16 at the user's request; the bought and sold history 2026-12-21.
 
 **Why it is here.** It is behaviour, not opinion: Schwab scores the positions and trades
