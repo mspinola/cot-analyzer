@@ -44,7 +44,7 @@ def test_the_list_blocks_put_the_newest_release_on_top():
         texts = [a.text for a in fig.layout.annotations]
         assert texts[1] == f"{stax.last:%b %y}"
         assert texts[2].startswith("<b>") and all(n in texts[2] for n in new[column].split())
-        assert texts[-1].startswith(f"Most months since ")
+        assert texts[-1].startswith("Most months since ")
         assert sum(t[:3] in ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
                              "Oct", "Nov", "Dec") and len(t) == 6 for t in texts) == sc.LIST_MONTHS
 
