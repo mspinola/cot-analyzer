@@ -363,7 +363,7 @@ def stax_tile(stax):
     score = stax.frame["score"].dropna()
     context = (_moved(float(score.iloc[-1] - score.iloc[-2]), "", score.index[-2])
                if len(score) > 1 else "first month on file")
-    return {"key": SCHWAB, "label": "Schwab STAX", "value": f"{score.iloc[-1]:.2f}",
+    return {"key": SCHWAB, "label": "Schwab STAX (stock exposure)", "value": f"{score.iloc[-1]:.2f}",
             "context": context, "foot": f"{score.index[-1]:%b %Y}"}
 
 
