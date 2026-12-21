@@ -36,6 +36,7 @@ def main(argv=None) -> int:
         aaii_say_do,
         aaii_votes,
         bofa_card,
+        meisler_card,
         naaim_card,
         plot_colors,
         sentiment,
@@ -68,11 +69,15 @@ def main(argv=None) -> int:
     stax = stax_card.read()
     if stax is None:
         print("export-sentiment: no Schwab STAX file, card left out", file=sys.stderr)
+    meisler = meisler_card.read()
+    if meisler is None:
+        print("export-sentiment: no Meisler poll file, card left out", file=sys.stderr)
     palette = viz_config.get_palette()
     try:
         sentiment_static.write(args.out, reads, plot_colors.grid_colors(palette), palette,
                                votes=votes, allocation=allocation, naaim=naaim,
-                               say_do=say_do, bofa=bofa, stax=stax)
+                               say_do=say_do, bofa=bofa, stax=stax,
+                               meisler=meisler)
     except ValueError as e:
         print(f"export-sentiment: not written: {e}", file=sys.stderr)
         return 1
@@ -84,6 +89,7 @@ def main(argv=None) -> int:
           + (f", aaii allocation {allocation.last:%Y-%m}" if allocation is not None else "")
           + (f", bofa {bofa.last:%Y-%m}" if bofa is not None else "")
           + (f", stax {stax.last:%Y-%m}" if stax is not None else "")
+          + (f", meisler {meisler.last:%Y-%m-%d}" if meisler is not None else "")
           + ")")
     return 0
 

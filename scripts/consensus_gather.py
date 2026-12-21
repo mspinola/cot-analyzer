@@ -16,7 +16,7 @@ What it collects, per voice in config/consensus_sources.toml:
   social/retail_social/weekly/ (the Windows producer writes it; the store sync brings it
   to the Mac), or over ssh from the VPS while the old collector is still the one running
 
-plus the AAII and NAAIM readings from the marketdata store and the previous week's
+plus the AAII and NAAIM readings and Helene Meisler's Saturday poll from the marketdata store and the previous week's
 snapshot. Voices with `browser`, `mail` or `search` entries are listed as to-dos for the job.
 
 Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public repo):
@@ -24,7 +24,7 @@ Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public re
     manifest.json      every voice: status, item count, files, to-dos
     INDEX.md           the same as a checklist the job works down
     voices/<slug>.md   one file per voice with its items
-    surveys.md         AAII and NAAIM, last six readings
+    surveys.md         AAII and NAAIM, last six readings, and Meisler's Saturday poll
     prices.md          the week's closes from the marketdata store, for the numbers table
     retail_social.json the collector's weekly summary, when found
 
@@ -727,7 +727,43 @@ def surveys(store: Path) -> str:
                     out.append(f"{p.name}: unreadable ({e})")
                     continue
                 out += [f"## {name}{suffix}", "```", df.to_string(), "```", ""]
-    return "\n".join(out) + "\n"
+    return "\n".join(out) + "\n" + meisler_poll(store)
+
+
+#: Helene Meisler's Saturday poll: the store's live file, else the repo's seed (the same
+#: choice components/meisler_card.py makes).
+MEISLER_STORE_FILE = Path("social") / "meisler_poll" / "polls.csv"
+MEISLER_SEED = REPO / "src" / "components" / "meisler_poll.csv"
+
+
+def meisler_poll(store: Path, weeks: int = 6) -> str:
+    """The newest `weeks` Saturday polls (public, typed in by hand on the Windows box)."""
+    import pandas as pd
+    path = store / MEISLER_STORE_FILE
+    path = path if path.is_file() else MEISLER_SEED
+    try:
+        df = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
+    except Exception as e:  # noqa: BLE001
+        return f"\n# Helene Meisler's Saturday poll\n{path}: unreadable ({e})\n"
+    if df.empty:
+        return ""
+    df["net"] = df["up"] - df["down"]
+    newest, net = df.index[-1], df["net"]
+    rank = int((net > net.iloc[-1]).sum()) + 1  # as the card counts it: ties share the better rank
+    stale = "" if newest.date() >= week_saturday() else (
+        f"  STALE: no poll typed in for {week_saturday()} yet "
+        "(Matt adds it with meisler-week.cmd on the Windows box)")
+    return "\n".join([
+        "", "# Helene Meisler's Saturday poll (next 100 S&P points: Up or Down; x.com/Chartfest1)",
+        f"Newest {newest:%Y-%m-%d}: net {net.iloc[-1]:+.1f}, #{rank} most bullish of {len(df)} "
+        f"polls since {df.index[0]:%b %Y}. Past +/-30 is rare (her own threshold).{stale}",
+        "```", df[["up", "down", "net", "votes"]].tail(weeks).to_string(), "```", ""])
+
+
+def week_saturday(today: dt.date | None = None) -> dt.date:
+    """The latest Saturday on or before `today`."""
+    today = today or dt.date.today()
+    return today - dt.timedelta(days=(today.weekday() - 5) % 7)
 
 
 RETAIL_DIR = Path("social") / "retail_social"  # inside the marketdata store

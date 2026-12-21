@@ -6,6 +6,7 @@ refuses to render rather than publishing an empty page, the JSON cannot close it
 script element early, `generated_at` carries the spelling publish_pages masks, and the
 CDN build is the plotly.js the installed plotly.py bundles. Store-free, as test_sentiment.
 """
+import html
 import json
 import re
 
@@ -457,6 +458,25 @@ def test_the_stax_card_is_drawn_dated_and_credited():
     assert sc.SOURCE in page.split("<footer>")[1].split("</footer>")[0]
     without = st.render(_reads(), COLORS, PALETTE)
     assert sc.TITLE not in without and sc.SOURCE not in without
+
+
+def test_the_meisler_card_is_drawn_dated_credited_and_filtered():
+    from components import meisler_card as mc
+    poll = mc.read()
+    page = st.render(_reads(), COLORS, PALETTE, meisler=poll)
+    assert set(_payload(page)[st.MEISLER_KEY]) == set(st.MEISLER_BLOCKS)
+    assert f'data-card="{st.MEISLER_ID}" data-survey="{st.MEISLER}"' in page
+    assert f"Meisler <b>{st._date(poll.last)}</b>" in page
+    assert html.escape(mc.SOURCE) in page.split("<footer>")[1].split("</footer>")[0]
+    assert 'data-show="meisler"' in page
+    buttons = re.findall(r'data-show="(\w+)"', page)
+    assert buttons == ["summary", "naaim", "aaii", "meisler", "all"]
+    # Its summary tile: the newest net spread, dated by the Saturday.
+    assert f"{poll.frame['net'].iloc[-1]:+.1f}" in page and "Meisler poll, net Up" in page
+    tile = st.meisler_tile(poll)
+    assert f"from {poll.frame.index[-2]:%b} {poll.frame.index[-2].day}" in tile["context"]
+    without = st.render(_reads(), COLORS, PALETTE)
+    assert mc.TITLE not in without and 'data-show="meisler"' not in without
 
 
 def test_bofa_and_schwab_have_a_button_only_with_their_card():

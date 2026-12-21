@@ -93,6 +93,7 @@ from components import (
     aaii_say_do,
     aaii_votes,
     bofa_card,
+    meisler_card,
     naaim_card,
     percentiles_card,
     sentiment,
@@ -247,11 +248,14 @@ BOFA_BLOCKS = ("cash", "stocks", "crowded")
 STAX_ID = "stax"
 STAX_KEY = "stax"
 STAX_BLOCKS = ("score", "change", "names")
+MEISLER_ID = "meisler"
+MEISLER_KEY = "meisler"
+MEISLER_BLOCKS = ("recent", "history", "latest")
 PERCENTILES_ID = "percentiles"
 PERCENTILES_KEY = "percentiles"
 
 GRID_CARDS = ((PERCENTILES_ID, PERCENTILES_KEY), (NAAIM_ID, NAAIM_KEY), (VOTES_ID, VOTES_KEY), (ALLOCATION_ID, ALLOCATION_KEY),
-              (BOFA_ID, BOFA_KEY), (STAX_ID, STAX_KEY))
+              (BOFA_ID, BOFA_KEY), (STAX_ID, STAX_KEY), (MEISLER_ID, MEISLER_KEY))
 #: The AAII allocation against SPY: one figure, not indexed, so embedded once like the
 #: grid cards, but drawn and re-fitted on zoom like the price chart.
 ALLOCATION_PRICE_ID = "allocation-price"
@@ -276,9 +280,9 @@ SAY_DO_KEY = "say_do"
 #: BofA and Schwab have a filter each since 2026-12-16 (#bofa, #schwab), and only when
 #: their card is on the page. BOTH means NAAIM and AAII, so what carries it (the two
 #: weekly charts, their lookback buttons, the notes) hides under these two: neither
-#: survey is drawn there.
+#: survey is drawn there. Meisler's poll joined them on 2026-12-21 (#meisler).
 BOTH, NAAIM, AAII = "both", "naaim", "aaii"
-BOFA, SCHWAB = "bofa", "schwab"
+BOFA, SCHWAB, MEISLER = "bofa", "schwab", "meisler"
 FILTER_ID = "survey-filter"
 #:
 #: The page opens on a summary since 2026-12-21 ("the surveys page is getting busy"):
@@ -289,9 +293,10 @@ FILTER_ID = "survey-filter"
 #: page. No hash is the summary, so an old link without one lands there.
 SUMMARY, ALL = "summary", "all"
 SURVEY_FILTERS = ((SUMMARY, "Summary"), (NAAIM, "NAAIM"), (AAII, "AAII"), (BOFA, "BofA"),
-                  (SCHWAB, "Schwab"), (ALL, "All"))
+                  (SCHWAB, "Schwab"), (MEISLER, "Meisler"), (ALL, "All"))
 #: The readings tiles' and the percentiles card's blocks, by key.
-TILE_SURVEY = {"naaim": NAAIM, "aaii": AAII, STOCKS_KEY: AAII, BOFA: BOFA, SCHWAB: SCHWAB}
+TILE_SURVEY = {"naaim": NAAIM, "aaii": AAII, STOCKS_KEY: AAII, BOFA: BOFA, SCHWAB: SCHWAB,
+               MEISLER: MEISLER}
 BLOCK_SURVEY = {"naaim": NAAIM, "votes": AAII, "bulls_bears": AAII}
 #: Folded cards are remembered in this viewer's browser only (localStorage), a
 #: per-reader convenience; the page renders every card open without it.
@@ -360,6 +365,21 @@ def stax_tile(stax):
                if len(score) > 1 else "first month on file")
     return {"key": SCHWAB, "label": "Schwab STAX", "value": f"{score.iloc[-1]:.2f}",
             "context": context, "foot": f"{score.index[-1]:%b %Y}"}
+
+
+def meisler_tile(poll):
+    """The newest Saturday poll's net spread (Up minus Down) against the week before. No
+    percentile badge: the card's history block ranks it among every poll instead."""
+    net = poll.frame["net"]
+    if len(net) > 1:
+        # Weekly, so the week before is named by its day, not only its month.
+        prev = net.index[-2]
+        context = (_moved(float(net.iloc[-1] - net.iloc[-2]), " points", prev)
+                   .replace(f"from {prev:%b}", f"from {prev:%b} {prev.day}"))
+    else:
+        context = "first poll on file"
+    return {"key": MEISLER, "label": "Meisler poll, net Up", "value": f"{net.iloc[-1]:+.1f}",
+            "context": context, "foot": _date(poll.last)}
 
 
 def _tiles(tiles):
@@ -478,7 +498,7 @@ def _date(d):
     return f"{d:%b} {d.day}, {d:%Y}"
 
 
-def _header(read, allocation=None, bofa=None, stax=None):
+def _header(read, allocation=None, bofa=None, stax=None, meisler=None):
     """The fund pages' header block: eyebrow, accent ticker in the title, and the as-of
     on the right. The as-of names the newest week each survey has (and the allocation
     survey's newest month, when its cards are on the page), and only that:
@@ -494,6 +514,8 @@ def _header(read, allocation=None, bofa=None, stax=None):
         parts.append(f"BofA <b>{bofa.last:%b %Y}</b>")
     if stax is not None:
         parts.append(f"Schwab <b>{stax.last:%b %Y}</b>")
+    if meisler is not None:
+        parts.append(f"Meisler <b>{_date(meisler.last)}</b>")
     asof = ("Through " + " · ".join(parts) + "<br>"
             if parts else "")
     asof += ('<a href="https://naaim.org/" rel="noopener">naaim.org</a> · '
@@ -599,11 +621,12 @@ h1 .tk {{ font-family: var(--mono); font-weight: 600; color: var(--ticker); }}
 
 
 def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=None,
-           allocation=None, naaim=None, say_do=None, bofa=None, stax=None):
+           allocation=None, naaim=None, say_do=None, bofa=None, stax=None, meisler=None):
     """The page for `reads`, a {lookback years: SentimentRead} with the default included,
     `naaim` (`naaim_card.read()`), `votes` (`aaii_votes.read()`), `allocation`
     (`aaii_allocation.read()`), `say_do` (`aaii_say_do.read()`), `bofa`
-    (`bofa_card.read()`) and `stax` (`stax_card.read()`), each of whose cards is left out when it is None.
+    (`bofa_card.read()`), `stax` (`stax_card.read()`) and `meisler` (`meisler_card.read()`),
+    each of whose cards is left out when it is None.
 
     Raises ValueError when the default lookback is missing or any read is empty, so a
     failed store read stops the publish rather than putting an empty page up.
@@ -640,6 +663,9 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
     if stax is not None:
         payload[STAX_KEY] = {block: json.loads(fig.to_json()) for block, fig
                              in zip(STAX_BLOCKS, stax_card.figures(stax))}
+    if meisler is not None:
+        payload[MEISLER_KEY] = {block: json.loads(fig.to_json()) for block, fig
+                                in zip(MEISLER_BLOCKS, meisler_card.figures(meisler))}
     if say_do is not None:
         payload[SAY_DO_KEY] = json.loads(aaii_say_do.figure(
             say_do, reads[sentiment.DEFAULT_LOOKBACK].frame.get("spy"), colors).to_json())
@@ -681,12 +707,16 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
         sources = sources.replace(", SPY total", f", {bofa_card.SOURCE}, SPY total")
     if stax is not None:
         sources = sources.replace(", SPY total", f", {stax_card.SOURCE}, SPY total")
+    if meisler is not None:
+        sources = sources.replace(", SPY total", f", {meisler_card.SOURCE}, SPY total")
     # A survey's button is on the page only when its card is.
     if bofa is not None:
         tiles.append(bofa_tile(bofa))
     if stax is not None:
         tiles.append(stax_tile(stax))
-    absent = {v for v, card in ((BOFA, bofa), (SCHWAB, stax)) if card is None}
+    if meisler is not None:
+        tiles.append(meisler_tile(meisler))
+    absent = {v for v, card in ((BOFA, bofa), (SCHWAB, stax), (MEISLER, meisler)) if card is None}
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -719,8 +749,8 @@ footer .prov {{ margin: 0 0 6px; }}
 <body>
 <main>
 {_nav()}
-{_header(reads[sentiment.DEFAULT_LOOKBACK], allocation, bofa, stax)}
-{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}<div class="lookback" data-survey="{BOTH}" data-summary role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>
+{_header(reads[sentiment.DEFAULT_LOOKBACK], allocation, bofa, stax, meisler)}
+{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}{_meisler_card() if meisler is not None else ""}<div class="lookback" data-survey="{BOTH}" data-summary role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>
 {_card_open(sentiment.PRICE_TITLE, PRICE_ID, BOTH, summary=True)}{_sub(sentiment.PRICE_SUBTITLE, sentiment.PRICE_HOW_TO_READ)}{switches}<div id="{PRICE_ID}"><div class="plot"></div></div></section>
 {_card_open(sentiment.COLUMNS_TITLE, COLUMNS_ID, BOTH)}<div id="{COLUMNS_ID}"><div class="plot"></div></div></section>
 {_allocation_price_card() if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}<div class="notes" id="notes" data-survey="{BOTH}">{notes}</div>
@@ -1076,6 +1106,11 @@ def _bofa_card():
 def _stax_card():
     return _grid_card(stax_card.TITLE, stax_card.SUBTITLE, STAX_ID, STAX_BLOCKS,
                       stax_card.HOW_TO_READ, survey=SCHWAB)
+
+
+def _meisler_card():
+    return _grid_card(meisler_card.TITLE, meisler_card.SUBTITLE, MEISLER_ID, MEISLER_BLOCKS,
+                      meisler_card.HOW_TO_READ, survey=MEISLER)
 
 
 def _allocation_price_card():
