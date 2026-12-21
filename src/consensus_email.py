@@ -224,7 +224,7 @@ def edition(week=None):
                      f'color:{INK};">{_e(doc["bottom_line"])}</p>', accent=ACCENT)
     body_html = (header + bottom + "".join(h for h, _ in sections) + button)
 
-    text = [f"Consensus: what the herd thinks", f"{label} · {period}", "",
+    text = ["Consensus: what the herd thinks", f"{label} · {period}", "",
             "BOTTOM LINE", doc["bottom_line"], ""]
     for _, lines in sections:
         if lines:

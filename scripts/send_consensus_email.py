@@ -143,8 +143,9 @@ def main(argv=None):
         print(f"send_consensus_email: wrote {ed.subject!r} to {args.preview}")
         return 0
     if args.send_now:
-        import subscribers
         from cotmetrics.weekly_email import email_config
+
+        import subscribers
         sender, receiver, password = email_config(env)
         ed = consensus_email.edition()
         server = subscribers._smtp(env)
