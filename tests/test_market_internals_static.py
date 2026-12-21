@@ -450,7 +450,7 @@ def test_each_survey_block_is_its_reading_over_the_surveys_pages_own_percentiles
     assert by_key["aaii"]["rows"][0][1] == votes.spread_latest_pct["spread"][0]
     assert by_key["stocks"]["rows"][0][1] == allocation.latest_pct["stocks"][0]
     assert by_key["naaim"]["value"] == f"{naaim.recent.iloc[0]:.1f}"
-    assert f'href="{st.SURVEYS_URL}"' in page and st.SURVEYS_URL.startswith("https://surveys.")
+    assert f'href="{st.SURVEYS_URL}"' in page and st.SURVEYS_URL.startswith("https://sentiment.")
 
 
 def test_positioning_is_its_own_section_with_the_boards_row_per_market():

@@ -13,7 +13,7 @@ so the page does not need a local run to be read.
 
 The operator has since cleared publishing them (2026-11-09), and they are published,
 but not from here: `components.sentiment_static` renders the page as one static file
-that goes to surveys.bluemagicai.com through the dbmf-tracker publisher
+that goes to sentiment.bluemagicai.com through the dbmf-tracker publisher
 (docs/surveys-publishing.md, a cron job on the VPS). The gate stays because the deployed app is still not
 where that happens, and verify-deploy still pins the 404.
 

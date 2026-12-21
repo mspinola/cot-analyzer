@@ -619,7 +619,7 @@ entry pages and nothing else, the same blind spot the server-side pageview rows 
 With the variable unset the served page is byte-identical to stock, which is why dev
 machines need no opt-out.
 
-## 10. Publish surveys.bluemagicai.com (cron)
+## 10. Publish sentiment.bluemagicai.com (cron)
 
 The static copy of the local-only sentiment page is rendered and published from this
 box: root's crontab runs `scripts/publish_surveys.sh` daily at 19:15, which needs the

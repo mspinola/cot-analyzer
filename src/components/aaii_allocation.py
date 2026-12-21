@@ -1,6 +1,6 @@
 """AAII's Asset Allocation Survey: members' average split between stocks, bonds and cash,
 monthly from November 1987. A card on the sentiment page (local `/sentiment`) and its
-published copy (surveys.bluemagicai.com), beside the AAII votes card.
+published copy (sentiment.bluemagicai.com), beside the AAII votes card.
 
 The votes card says what members expect; this one says what they hold. Same layout,
 one figure per block in the same wrapping grid (`aaii_votes`, breakpoints

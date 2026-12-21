@@ -146,8 +146,8 @@ def test_text_from_the_file_is_escaped():
 
 def test_a_camp_can_link_out():
     out = cp.render(_doc(camps=[{"name": "Retail", "bullets": ["x"],
-                                 "link": {"label": "Surveys", "url": "https://surveys.bluemagicai.com/"}}]))
-    assert 'href="https://surveys.bluemagicai.com/"' in out
+                                 "link": {"label": "Surveys", "url": "https://sentiment.bluemagicai.com/"}}]))
+    assert 'href="https://sentiment.bluemagicai.com/"' in out
 
 
 def test_the_page_wears_the_monitors_header_with_itself_current():
@@ -350,8 +350,8 @@ def test_a_midweek_file_is_found_by_its_sunday_and_is_never_a_week(tmp_path, mon
 def test_a_beside_tile_can_link_out():
     out = cp.render(_doc(stances=ROWS, beside={"tiles": [
         {"name": "Investor surveys", "read": "Neutral", "note": "About average.",
-         "link": {"label": "Surveys monitor", "url": "https://surveys.bluemagicai.com/"}}]}))
-    assert '<p class="more"><a href="https://surveys.bluemagicai.com/">Surveys monitor &rarr;</a></p>' in out
+         "link": {"label": "Surveys monitor", "url": "https://sentiment.bluemagicai.com/"}}]}))
+    assert '<p class="more"><a href="https://sentiment.bluemagicai.com/">Surveys monitor &rarr;</a></p>' in out
 
 
 def test_herd_conviction_is_filled_from_the_scores_by_the_agreement_cutoffs():

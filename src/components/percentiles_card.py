@@ -1,6 +1,6 @@
 """The percentiles card: each survey's newest reading as a percentile over three
 histories, side by side at the top of the sentiment page (local `/sentiment`) and its
-published copy (surveys.bluemagicai.com), right under the tiles.
+published copy (sentiment.bluemagicai.com), right under the tiles.
 
 Added 2026-11-12 at the user's request ("the bottom right percentile views are the
 highlight of the datasets"): until then each survey's card carried its percentile block

@@ -290,7 +290,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   answer Meisler's "next 100 S&P points" poll lean and whether the spread is past her
   +/-30 "wide" mark (she reads a wide one against the crowd; `surveys.md` has the newest
   polls and says STALE when this Saturday's has not been typed in yet), with `"link": {"label": "Current readings and history on the
-  Sentiment Surveys monitor", "url": "https://surveys.bluemagicai.com/"}`; Matt, Dec 17:
+  Sentiment Surveys monitor", "url": "https://sentiment.bluemagicai.com/"}`; Matt, Dec 17:
   the numbers already live on the surveys page, so no AAII, NAAIM or Meisler figures in
   the tile and no rows for them in `numbers`; Meisler's poll joined Dec 21) and **Wall Street targets** (the average
   strategist S&P target against the index, from a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
@@ -331,7 +331,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   call ("🔴 Bearish", "🟡 Neutral", "Split", "No read"); a single-voice cell names the
   voice in brackets ("🔴 Bearish (Nathan only)"). The page draws the dots itself.
 - `camps`: one box per camp; Fast Money gets a trader table; the retail box uses the
-  summary's bullets and links surveys.bluemagicai.com.
+  summary's bullets and links sentiment.bluemagicai.com.
 - `fades`: intro, table (source, their lean this week, fade says), bullets; say which fade
   is new information and which just agrees with the herd.
 - `source_links`: `{source: url}` for every scored source, copied from each voice's `url`

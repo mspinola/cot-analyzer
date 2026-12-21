@@ -759,7 +759,7 @@ _MONITOR_GROUPS = (
     ("Market", (
         ("Market Internals", routing.INTERNALS_URL),
         ("ETF Positioning", "https://etf.bluemagicai.com/"),
-        ("Investor Sentiment", "https://surveys.bluemagicai.com/"),
+        ("Investor Sentiment", "https://sentiment.bluemagicai.com/"),
     )),
     # What the crowd thinks, as against what it holds: newsletters, media, YouTube,
     # TV and retail surveys, scored weekly (consensus_page). Its own group so later
