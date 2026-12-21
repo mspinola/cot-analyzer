@@ -1,6 +1,6 @@
 ---
 name: consensus-weekly
-description: Build this week's consensus snapshot (consensus/<week>.json) from the ~47 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 2 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
+description: Build this week's consensus snapshot (consensus/<week>.json) from the ~48 voices in config/consensus_sources.toml and open a pull request with it. Run on Matt's Mac, Sundays at 2 PM ET (after the 7 AM ET retail summary); the weekly scheduled task calls this.
 ---
 
 # Weekly consensus snapshot
@@ -261,7 +261,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 
 - `period` (Monday to Sunday, "Dec 14–20, 2026"; the gatherer also pulls the Sunday
   before as a grace day: use those items only if last week's file missed them; the first
-  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("47-voice source list"), `week`, `schema: 1`.
+  Sunday week, Dec 20, overlaps the Dec 16 Wednesday week, so say what is new since it), `built_from` ("48-voice source list"), `week`, `schema: 1`.
 - `bottom_line`: one paragraph opening "The crowd is …", the split and the one thing
   everyone agrees on.
 - `drivers`: a ranked table (#, Driver, What happened, Who it moves, How the crowd is
@@ -352,7 +352,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   final trades, CNBC picks from Quiver, callout calls, 42 Macro vs the herd, surveys, the
   retail summary's tables, and "What moved since last week": sources and camp averages
   that changed by a point or more), `coverage` (read / stale / not covered per camp, and a
-  note with "N of 47 voices"), `sources` (public URLs only).
+  note with "N of 48 voices"), `sources` (public URLs only).
 
 ## 6. Check
 
