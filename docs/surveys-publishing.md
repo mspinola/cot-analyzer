@@ -51,10 +51,18 @@ Pushes use root's existing GitHub key (the one its other clones use). Then run
 
 ## Keeping it current, and when it fails
 
-- BofA's fund manager survey: one row a month, by hand, in `src/components/bofa_fms.csv`
-  (the card's docstring says from where). It is published on a Tuesday near the middle of
-  the month. Commit the row and pull on the VPS; no restart is needed for this page. The
-  operator cleared publishing these headline numbers on 2026-12-16.
+- BofA's fund manager survey: collected, not typed. The Windows producer's task `bofa fms`
+  (Tuesdays and Wednesdays 18:00, `server-side/windows/bofa-fms.cmd`, with
+  `register-bofa-fms.cmd` to set it up) runs `scripts/collect_bofa_fms.py`, which reads
+  MaceNews's write-up of each survey through the site's WordPress API (cash, net equity
+  allocation, growth and inflation expectations, most crowded trade, top tail risk) into the
+  store at `social/bofa_fms/fms.csv`, then sync-store and push-to-server; the 19:15 publish
+  picks it up. The survey is published on a Tuesday near the middle of the month. The first
+  run seeds the store file from `src/components/bofa_fms.csv`, every survey since December
+  2019 as read on 2026-12-21. If an article cannot be read (no cash or equities found) the
+  script writes nothing and exits 1 (the log is `_raw\bofa_fms\bofa_fms.log` in the store);
+  a number it reads wrong is fixed in the script's `CORRECTIONS` (an edit to the store file
+  alone is read over while the article is under 70 days old). The operator cleared publishing these headline numbers on 2026-12-16.
 - Schwab's Trading Activity Index: collected, not typed. The Windows producer's task
   `schwab stax` (Mondays and Tuesdays 18:00, `server-side/windows/schwab-stax.cmd`, with
   `register-schwab-stax.cmd` to set it up) runs `scripts/collect_schwab_stax.py`, which

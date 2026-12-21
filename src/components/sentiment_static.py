@@ -244,7 +244,7 @@ NAAIM_KEY = "naaim"
 NAAIM_BLOCKS = ("recent", "change", "history")
 BOFA_ID = "bofa"
 BOFA_KEY = "bofa"
-BOFA_BLOCKS = ("cash", "stocks", "crowded")
+BOFA_BLOCKS = ("cash", "stocks", "crowded", "growth", "inflation", "tail")
 STAX_ID = "stax"
 STAX_KEY = "stax"
 STAX_BLOCKS = ("score", "change", "bought", "sold")
@@ -349,7 +349,7 @@ def _moved(change, unit, since):
 
 def bofa_tile(fms):
     """Fund managers' average cash, the survey's headline number, against the month
-    before. No percentile: the hand-kept history is too short to rank against."""
+    before. No percentile yet (see `bofa_card`)."""
     cash = fms.frame["cash"].dropna()
     context = (_moved(float(cash.iloc[-1] - cash.iloc[-2]), " points", cash.index[-2])
                if len(cash) > 1 else "first month on file")
@@ -1100,6 +1100,8 @@ def _allocation_card():
 
 
 def _bofa_card():
+    # Six blocks: three across from 1100px (what managers hold, then what they expect),
+    # two across from 768px.
     return _grid_card(bofa_card.TITLE, bofa_card.SUBTITLE, BOFA_ID, BOFA_BLOCKS,
                       bofa_card.HOW_TO_READ, survey=BOFA)
 
