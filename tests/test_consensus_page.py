@@ -367,3 +367,15 @@ def test_herd_conviction_is_filled_from_the_scores_by_the_agreement_cutoffs():
            "herd_trader": {"summary": "s", "table": table}}
     out = cp.render(doc, ["2026-12-20"])
     assert "Conviction is the herd" in out and "70% or more" in out
+
+
+def test_export_pdf_button_and_print_rules_keep_the_dots():
+    out = cp.render(_doc(stances=_rows("US equities", -1, -1, -2, -1, 0, 1)), ["2026-12-16"])
+    assert 'id="export-pdf"' in out and "window.print()" in out
+    assert 'data-week="2026-12-16"' in out
+    # browsers drop background colours in print unless told not to: the dots are backgrounds
+    css = out[out.index("@media print"):]
+    assert "print-color-adjust: exact" in css
+    assert "nav.jump" in css and "button.pdf" in css
+    # a page with no history still gets the button
+    assert 'id="export-pdf"' in cp.render(_doc(stances=_rows("US equities", 1, 1, 1, 1, 0, 0)))
