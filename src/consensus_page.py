@@ -535,10 +535,39 @@ def _href(week, all_weeks):
     return "./" if file_name(week, all_weeks) == "index.html" else file_name(week, all_weeks)
 
 
+#: The Export PDF button and the script behind it. The browser's own print dialog makes
+#: the PDF (Save as PDF); the print rules in `CSS` turn the page light, keep the coloured
+#: dots (browsers drop background colours when printing unless told not to, which is how
+#: the dots went missing), hide the navigation and open every fold. The script opens the
+#: folds for the print and closes them again after, and names the file after the week.
+EXPORT_BUTTON = ('<button type="button" class="pdf" id="export-pdf" '
+                 'title="Save this week as a PDF (choose Save as PDF in the print dialog)">'
+                 'Export PDF</button>')
+
+EXPORT_SCRIPT = """<script>
+(function () {
+  var opened = [], title = document.title;
+  window.addEventListener("beforeprint", function () {
+    opened = [].filter.call(document.querySelectorAll("details:not([open])"),
+                            function (d) { d.open = true; return true; });
+    var w = document.querySelector("main").getAttribute("data-week");
+    if (w) document.title = "consensus-snapshot-" + w;
+  });
+  window.addEventListener("afterprint", function () {
+    opened.forEach(function (d) { d.open = false; });
+    opened = [];
+    document.title = title;
+  });
+  var b = document.getElementById("export-pdf");
+  if (b) b.addEventListener("click", function () { window.print(); });
+})();
+</script>"""
+
+
 def _week_nav(week, all_weeks):
-    """The history dropdown, newest first."""
+    """The history dropdown, newest first, and the Export PDF button."""
     if not all_weeks:
-        return ""
+        return f'<div class="weeks">{EXPORT_BUTTON}</div>'
     opts = "".join(
         f'<option value="{_href(w, all_weeks)}"{" selected" if w == week else ""}>'
         f'{_e(week_label(w, all_weeks))}</option>' for w in all_weeks)
@@ -546,7 +575,7 @@ def _week_nav(week, all_weeks):
                        for w in all_weeks)
     return ('<div class="weeks"><label for="week">Snapshot</label>'
             f'<select id="week" onchange="location.href=this.value">{opts}</select>'
-            f'<noscript><p>{links}</p></noscript></div>')
+            f'<noscript><p>{links}</p></noscript>{EXPORT_BUTTON}</div>')
 
 
 def _header(doc):
@@ -694,7 +723,8 @@ def render(doc, all_weeks=(), midweek=None):
             f'<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{_e(title)}</title><meta name="description" content="{_e(desc)}">'
             f'<style>{ss.base_css()}{CSS}</style></head>'
-            f'<body><main>{"".join(parts)}</main></body></html>')
+            f'<body><main data-week="{_e(week)}">{"".join(parts)}</main>'
+            f'{EXPORT_SCRIPT}</body></html>')
 
 
 def write_site(out_dir):
@@ -759,6 +789,11 @@ div.weeks select {{ background: var(--surface); color: var(--ink); border: 1px s
 div.weeks select:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
 div.weeks noscript p {{ margin: 0; }}
 div.weeks a {{ color: var(--ink-2); }}
+button.pdf {{ margin-left: auto; background: var(--surface); color: var(--ink-2);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font: inherit;
+  cursor: pointer; }}
+button.pdf:hover {{ color: var(--ink); border-color: var(--muted); }}
+button.pdf:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
 nav.jump {{ position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px;
   align-items: center; padding: 8px 0; margin: 2px 0 10px; background: var(--page);
   border-bottom: 1px solid var(--line); font-size: 0.82rem; }}
@@ -833,6 +868,22 @@ details.fold {{ border-top: 1px solid var(--line); padding: 6px 0; }}
 details.fold summary {{ cursor: pointer; color: var(--ink); font-size: 0.9rem; }}
 footer {{ font-size: 0.78rem; color: var(--muted); margin-top: 18px; }}
 footer a {{ color: var(--ink-2); }}
+/* Print and Export PDF: light paper colours, coloured marks kept, no navigation, every
+   fold open, no row or camp box split across a page. */
+@media print {{
+  @page {{ margin: 12mm; }}
+  :root {{ --page: #fff; --surface: #fff; --ink: #111; --ink-2: #333; --muted: #666;
+    --line: #ccc; --wash: rgba(0,0,0,0.04); }}
+  html, body {{ background: #fff; }}
+  body {{ padding: 0; }}
+  main {{ max-width: none; }}
+  * {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+  .navs, nav.jump, div.weeks, button.pdf, details > summary::marker {{ display: none; }}
+  .camp, .tile, tr, .div .dr {{ break-inside: avoid; }}
+  h2, h3 {{ break-after: avoid; }}
+  .tw {{ overflow: visible; }}
+  a {{ color: inherit; }}
+}}
 @media (max-width: 600px) {{
   .two {{ grid-template-columns: minmax(0, 1fr); }}
   nav.jump {{ flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }}
