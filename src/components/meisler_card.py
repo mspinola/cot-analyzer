@@ -24,8 +24,11 @@ Windows box, `meisler-week UP VOTES LINK` from the scheduler folder, a copy of
 `server-side/windows/meisler-week.cmd`, which also mirrors the store and republishes the
 page). The weekly consensus job reads the newest rows for its investor surveys tile.
 
-Three blocks: the net spread (Up minus Down) of the last `RECENT_WEEKS` polls, the whole
-history with its rank, and the newest poll as X shows it.
+Four blocks, two by two: the net spread (Up minus Down) of the last `RECENT_WEEKS` polls,
+the newest poll as X shows it, every poll's Up share against SPY (total return, the page's
+own weekly series), and what SPY did 1, 2 and 4 weeks after high and low readings against
+every poll. That last one answers "is a high reading a warning?" from this file's own
+history, recomputed on every render; with two years of polls it is a lean, not a rule.
 """
 import os
 from dataclasses import dataclass
@@ -45,6 +48,16 @@ STORE_FILE = Path("social") / "meisler_poll" / "polls.csv"
 COLUMNS = ("date", "up", "down", "votes", "source")
 #: Polls in the recent block.
 RECENT_WEEKS = 13
+#: Weeks after a poll in the outcomes block.
+HORIZONS = (1, 2, 4)
+#: The outcome rows: (label, test on the Up share). 65/35 is Meisler's own +/-30 spread;
+#: 60/40 widens the net so the rows have enough polls to say something.
+GROUPS = (("Every poll", lambda up: up >= 0),
+          ("Up ≥ 65%", lambda up: up >= 65),
+          ("Up ≥ 60%", lambda up: up >= 60),
+          ("Up ≤ 40%", lambda up: up <= 40),
+          ("Up ≤ 35%", lambda up: up <= 35))
+PRICE_COLOR = "#c9d1d9"
 #: The net spread Meisler calls wide (her post of 2026-12-20: "only the 9th time the net +
 #: spread is over 30" in seven years of the poll).
 WIDE = 30.0
@@ -60,8 +73,11 @@ HOW_TO_READ = ("Every Saturday the sentiment technician Helene Meisler (@Chartfe
                "lines) is rare, and she notes that the wide bullish ones have mostly come "
                "after an extended run rather than near a low. One to four thousand people "
                "vote, self-selected from her followers, so it is a traders' mood read, "
-               "not a sample. The numbers are typed in from each poll's final result and "
-               "start here in December 2024.")
+               "not a sample. The lower left chart puts each week's Up share under SPY; "
+               "the table beside it is what SPY did over the next 1, 2 and 4 weeks after "
+               "high and low readings, against every poll, recomputed as weeks are added. "
+               "The numbers are typed in from each poll's final result and start here in "
+               "December 2024.")
 SOURCE = "Helene Meisler's Saturday poll (x.com/Chartfest1)"
 
 
@@ -140,35 +156,118 @@ def recent_figure(poll):
     return fig
 
 
-def history_figure(poll):
-    """Every poll's net spread. Only the high, the low and the newest carry their number."""
-    net = poll.frame["net"]
-    named = {int(net.argmax()), int(net.argmin()), len(net) - 1}
-    fig = go.Figure(go.Bar(
-        x=list(range(len(net))), y=net.to_numpy(), marker=dict(color=_colors(net)),
-        customdata=[f"{d:%b} {d.day}, {d:%Y}" for d in net.index],
-        hovertemplate="Net %{y:+.1f}<extra>%{customdata}</extra>"))
+def forward(poll, spy):
+    """Per poll: SPY's return (percent) 1, 2 and 4 weeks on from the Friday close before
+    it, NaN where those weeks have not happened. `spy` is weekly, keyed by Friday (the
+    sentiment read's `frame["spy"]`). None when there is no SPY series."""
+    if spy is None:
+        return None
+    spy = spy.dropna()
+    if spy.empty:
+        return None
+    out = pd.DataFrame(index=poll.frame.index, columns=[f"w{h}" for h in HORIZONS], dtype=float)
+    for d in poll.frame.index:
+        base = d - pd.Timedelta(days=1)
+        if base not in spy.index:
+            continue
+        i = spy.index.get_loc(base)
+        for h in HORIZONS:
+            if i + h < len(spy):
+                out.loc[d, f"w{h}"] = (spy.iloc[i + h] / spy.iloc[i] - 1) * 100
+    return out
+
+
+def outcomes(poll, spy):
+    """[(label, polls, {h: (mean %, share up %, polls with that horizon)})] for GROUPS,
+    or None without SPY. A group with no polls is left out."""
+    fwd = forward(poll, spy)
+    if fwd is None:
+        return None
+    rows = []
+    for label, test in GROUPS:
+        hit = fwd[test(poll.frame["up"])]
+        if hit.empty:
+            continue
+        cells = {}
+        for h in HORIZONS:
+            x = hit[f"w{h}"].dropna()
+            cells[h] = (float(x.mean()), float((x > 0).mean() * 100), len(x)) if len(x) else None
+        rows.append((label, len(hit), cells))
+    return rows
+
+
+def price_figure(poll, spy=None):
+    """Every poll's Up share (bars, from 50) under SPY's line, the readings past 65 or
+    under 35 marked. Without SPY the bars stand alone."""
+    up = poll.frame["up"]
     below, total = rank(poll)
-    bofa_card._finish(fig, f"Every poll since {net.index[0]:%b %Y}: newest is "
-                           f"{_ordinal(total - below + 1)} most bullish of {total}", net.index)
-    # Bars this narrow drop outside text, so the named ones are annotations.
-    for i in sorted(named):
-        v = float(net.iloc[i])
-        fig.add_annotation(x=i, y=v, xref="x", yref="y", text=f"{v:+.0f}", showarrow=False,
-                           yanchor="bottom" if v >= 0 else "top",
-                           font=dict(size=10, color=vc.BRIGHTER_TEXT_COLOR))
-    # A tick at each quarter's first poll, with the year at January and at the start; the
-    # start's tick is dropped when a quarter's comes within six polls, or the two collide.
-    ticks = [i for i, d in enumerate(net.index)
-             if i and d.month in (1, 4, 7, 10) and net.index[i - 1].month != d.month]
-    if not ticks or ticks[0] > 6:
-        ticks.insert(0, 0)
-    fig.update_xaxes(tickvals=ticks, ticktext=[
-        f"{net.index[i]:%b}<br>{net.index[i]:%Y}" if i == ticks[0] or net.index[i].month == 1
-        else f"{net.index[i]:%b}" for i in ticks])
-    fig.update_layout(bargap=0.1)
-    _wide_lines(fig)
-    fig.update_yaxes(range=_range(net))
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        x=up.index, y=up - 50, base=50, yaxis="y",
+        marker=dict(color=[hex_to_rgba(UP_COLOR if v >= 50 else DOWN_COLOR,
+                                       0.9 if v >= 50 + WIDE / 2 or v <= 50 - WIDE / 2 else 0.4)
+                           for v in up]),
+        customdata=[f"{d:%b} {d.day}, {d:%Y}" for d in up.index],
+        hovertemplate="Up %{y:.1f}%<extra>%{customdata}</extra>"))
+    if spy is not None and not spy.dropna().empty:
+        line = spy.dropna()
+        line = line[line.index >= up.index[0] - pd.Timedelta(days=8)]
+        fig.add_trace(go.Scatter(
+            x=line.index, y=line.to_numpy(), mode="lines", yaxis="y2",
+            line=dict(color=PRICE_COLOR, width=1.5),
+            hovertemplate="SPY %{y:.2f}<extra>%{x|%b %d, %Y}</extra>"))
+    bofa_card._finish(fig, f"Up share vs SPY: newest poll is {_ordinal(total - below + 1)} "
+                           f"most bullish of {total}", up.index[:0])
+    fig.update_xaxes(tickmode="auto", tickvals=None, ticktext=None, range=None,
+                     tickformat="%b<br>%Y", dtick="M3")
+    fig.update_layout(bargap=0.15, yaxis=dict(range=[0, 100], showticklabels=True, side="left",
+                                              ticksuffix="%", tickvals=[35, 50, 65],
+                                              tickfont=dict(size=9, color=vc.TEXT_COLOR)),
+                      yaxis2=dict(overlaying="y", side="right", showgrid=False, zeroline=False,
+                                  fixedrange=True, showticklabels=False))
+    for y in (50 + WIDE / 2, 50 - WIDE / 2):
+        fig.add_hline(y=y, line=dict(color=vc.TEXT_COLOR, width=1, dash="dot"))
+    return fig
+
+
+def outcomes_figure(poll, spy=None):
+    """The outcomes table: per group, SPY's average return and how often it rose."""
+    rows = outcomes(poll, spy)
+    fig = go.Figure(go.Scatter(x=[None], y=[None], hoverinfo="skip"))
+    bofa_card._finish(fig, "What SPY did after: average return, and how often it rose",
+                      poll.frame.index[:0])
+    fig.update_xaxes(range=[0, 1], showticklabels=False)
+    if not rows:
+        fig.update_yaxes(range=[3, -0.6])
+        fig.add_annotation(x=0.02, y=0, xref="x", yref="y", xanchor="left", showarrow=False,
+                           text="No SPY series on this page", font=dict(size=12, color=vc.TEXT_COLOR))
+        return fig
+    fig.update_yaxes(range=[len(rows) + 1.7, -0.6])
+    # Two lines a cell (the return, then how often it rose) so a phone's width holds it.
+    fig.update_layout(height=bofa_card.HEIGHT + 60)
+    cols = (0.0, 0.40, 0.60, 0.80)
+    heads = ["", *(f"{h} week{'s' if h > 1 else ''}" for h in HORIZONS)]
+    for x, head in zip(cols, heads):
+        fig.add_annotation(x=x, y=0, xref="x", yref="y", xanchor="left", showarrow=False,
+                           text=head, font=dict(size=10, color=vc.TEXT_COLOR))
+    for r, (label, n, cells) in enumerate(rows, start=1):
+        fig.add_annotation(x=cols[0], y=r, xref="x", yref="y", xanchor="left", showarrow=False,
+                           text=f"{label} <span style='color:{vc.TEXT_COLOR}'>({n})</span>",
+                           font=dict(size=11, color=vc.BRIGHTER_TEXT_COLOR))
+        for x, h in zip(cols[1:], HORIZONS):
+            c = cells[h]
+            # Rounded first, so a -0.02 reads 0.0%, not -0.0%, and takes no colour.
+            mean = None if c is None else round(c[0], 1) + 0.0
+            text = ("n/a" if c is None else
+                    f"{'0.0' if mean == 0 else f'{mean:+.1f}'}%<br>{c[1]:.0f}% up")
+            color = (vc.TEXT_COLOR if c is None or mean == 0
+                     else UP_COLOR if mean > 0 else DOWN_COLOR)
+            fig.add_annotation(x=x, y=r, xref="x", yref="y", xanchor="left", showarrow=False,
+                               text=text, font=dict(size=11, color=color))
+    fig.add_annotation(x=0, y=len(rows) + 1.1, xref="x", yref="y", xanchor="left",
+                       align="left", showarrow=False, font=dict(size=10, color=vc.TEXT_COLOR),
+                       text=f"From the Friday close before each poll.<br>{len(poll.frame)} polls "
+                            f"since {poll.frame.index[0]:%b %Y}: a lean, not a rule.")
     return fig
 
 
@@ -199,7 +298,9 @@ def _ordinal(n):
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
-def figures(poll):
-    """The card's three blocks, (recent, history, latest)."""
-    return recent_figure(poll), history_figure(poll), latest_figure(poll)
+def figures(poll, spy=None):
+    """The card's four blocks, (recent, latest, price, after). `spy`: the sentiment read's
+    weekly SPY, or None."""
+    return (recent_figure(poll), latest_figure(poll), price_figure(poll, spy),
+            outcomes_figure(poll, spy))
 

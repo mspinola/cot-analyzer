@@ -251,7 +251,7 @@ def layout(**_):
         meisler = meisler_card.read()
         if meisler is not None:
             cards.append(_card(meisler_card.TITLE, meisler_card.SUBTITLE,
-                               meisler_card.figures(meisler), export="meisler",
+                               meisler_card.figures(meisler, read.frame.get("spy")), export="meisler",
                                how=meisler_card.HOW_TO_READ))
         # The toggle exists only with the charts it redraws, so its callback never
         # targets a chart the page did not render.
