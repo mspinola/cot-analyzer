@@ -358,8 +358,11 @@ search = "Luke Gromen interview this week"
 name = "Steve Eisman (Real Eisman Playbook)"
 url = "https://www.youtube.com/@RealEismanPlaybook"
 group = "YouTube"
-youtube = ["UCzQ2FFVe7m8yIgzXMZtlSjg"]
-note = "Two long videos a week: a numbered interview on Monday and The Weekly Wrap on Friday, his own market read (score from the Wrap first). In the interviews score what Eisman says, not the guest. The daily Shorts are clips of older episodes: skip them"
+# Read from the show's podcast feed: the same episodes as the YouTube channel
+# (UCzQ2FFVe7m8yIgzXMZtlSjg), without its daily Shorts, and transcribed from audio because
+# YouTube often refuses caption requests. The feed has no transcripts of its own.
+audio = ["https://feeds.megaphone.fm/GBLL9435201326"]
+note = "Two episodes a week, the same as on YouTube: a numbered interview on Monday and The Weekly Wrap on Friday, his own market read (score from the Wrap first). In the interviews score what Eisman says, not the guest"
 
 [[voice]]
 name = "RiskReversal Media (Dan Nathan)"
