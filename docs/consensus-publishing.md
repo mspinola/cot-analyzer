@@ -129,7 +129,7 @@ flowchart LR
   K --> PR[PR on consensus/week-WEEK<br/>Matt merges]
 ```
 
-- `config/consensus_sources.toml`: the 47 voices, each with its camp, callout flag and how
+- `config/consensus_sources.toml`: the 48 voices, each with its camp, callout flag and how
   it is read (feeds, YouTube handles, paid files, browser pages, searches). Stance rows
   use these names exactly. Voices who mostly appear on other people's shows (Lyn Alden,
   Luke Gromen, Michael Howell, Gareth Soloway) also carry `guest` names: the gatherer
@@ -143,7 +143,7 @@ flowchart LR
   each voice's newest long videos (`youtube-transcript-api`, the `consensus` extra in
   `pyproject.toml`), paced (45 requests a run, four seconds apart, each video once) because YouTube blocks
   an address that asks faster, and stops for the run if YouTube refuses. Podcasts with no
-  transcript at all (CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise;
+  transcript at all (CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise, Eisman Playbook;
   `audio` in the source list) are transcribed on the Mac from their audio with
   `mlx-whisper`, once per episode, cached in `~/.cache/consensus-weekly/audio`.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its

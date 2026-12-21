@@ -277,7 +277,7 @@ feeds = ["https://feeds.schwab.com/oninvesting"]
 browser = ["https://www.schwab.com/OnInvesting"]  # open the newest episode page: the full transcript is on it
 note = "Weekly, Fridays: Liz Ann Sonders on stocks and Kathy Jones or Collin Martin on bonds. The episode page on schwab.com carries the full transcript with speaker names; the feed write-up is the fallback (the disclosures after it are not content)"
 
-# --- YouTube (14, three of them in the fades callout) --------------------------------------------
+# --- YouTube (15, three of them in the fades callout) --------------------------------------------
 
 [[voice]]
 name = "Meet Kevin"
@@ -353,6 +353,16 @@ group = "YouTube"
 youtube = ["UC3dgTGurzmoefBchduxs4Gg"]  # Luke Gromen - FFTT, LLC: an upload every 2-3 weeks
 guest = ["Luke Gromen", "Gromen"]
 search = "Luke Gromen interview this week"
+
+[[voice]]
+name = "Steve Eisman (Real Eisman Playbook)"
+url = "https://www.youtube.com/@RealEismanPlaybook"
+group = "YouTube"
+# Read from the show's podcast feed: the same episodes as the YouTube channel
+# (UCzQ2FFVe7m8yIgzXMZtlSjg), without its daily Shorts, and transcribed from audio because
+# YouTube often refuses caption requests. The feed has no transcripts of its own.
+audio = ["https://feeds.megaphone.fm/GBLL9435201326"]
+note = "Two episodes a week, the same as on YouTube: a numbered interview on Monday and The Weekly Wrap on Friday, his own market read (score from the Wrap first). In the interviews score what Eisman says, not the guest"
 
 [[voice]]
 name = "RiskReversal Media (Dan Nathan)"
