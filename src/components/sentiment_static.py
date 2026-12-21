@@ -117,8 +117,9 @@ TITLE = "Investor Sentiment: AAII, NAAIM, BofA FMS, Schwab STAX, Meisler poll"
 #: way theirs name the fund, then the page's name in the accent. The eyebrow names only
 #: the sources whose cards are on the page (`eyebrow`).
 EYEBROW = "AAII · NAAIM · against SPY"
-#: The same with AAII's asset allocation survey on the page.
-EYEBROW_ALLOCATION = "AAII sentiment and allocation · NAAIM · against SPY"
+#: The same with AAII's asset allocation survey on the page: its cards say which AAII
+#: survey they are, so the eyebrow stays short enough for one line with every source.
+EYEBROW_ALLOCATION = EYEBROW
 #: Each later source's eyebrow name, in page order after AAII and NAAIM.
 EYEBROW_MORE = (("bofa", "BofA FMS"), ("stax", "Schwab STAX"), ("meisler", "Meisler poll"))
 H1_TICKER, H1_REST = "Investor Sentiment", ""
