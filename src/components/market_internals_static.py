@@ -86,6 +86,7 @@ POSITIONING_PREFIX = "cot:"
 #: headwind's is HEADWIND_PREFIX + its key.
 FOMO_KEY, VOLATILITY_KEY = "fomo", "volatility"
 BOND_VOLATILITY_KEY = "bond_volatility"
+SECTOR_KEY = "sector_correlation"
 HIGHS_LOWS_KEY = "highs_lows"
 HEADWIND_PREFIX = "headwind:"
 
@@ -145,6 +146,8 @@ def charts(snap, colors, positioning=(), groups=None):
         out[VOLATILITY_KEY] = view.volatility_chart(snap.volatility, colors)
         if snap.volatility.bonds is not None:
             out[BOND_VOLATILITY_KEY] = view.bond_volatility_chart(snap.volatility.bonds)
+    if snap.sectors is not None:
+        out[SECTOR_KEY] = view.sector_chart(snap.sectors)
     for h in snap.headwinds:
         out[HEADWIND_PREFIX + h.key] = view.headwind_chart(h, colors)
     return out
@@ -534,6 +537,26 @@ def bond_volatility_card(read, colors):
         _detail(view.bond_volatility_status(bonds)))
 
 
+def sector_card(read, colors):
+    """How closely the sector funds move together. No card without the data: context,
+    like the volatility cards beside it. The badge is neutral on purpose: a high
+    reading is a description of the tape, not a verdict on it."""
+    if read is None:
+        return ""
+    return _card(
+        view.SECTOR_TITLE, view.SECTOR_SUBTITLE, view.SECTOR_HOW,
+        f'<div class="row"><span class="big">{read.value:.2f}</span>'
+        f'{_badge(view.sector_label(read), mi.NEUTRAL, colors)}'
+        f'<span class="detail push">{_esc(view.signed(read.change, ".2f"))} vs '
+        f'{mi.COMPARE_SESSIONS}d</span></div>',
+        _chart(SECTOR_KEY, view.sector_chart(read)["height"]),
+        f'<div class="detail"><span class="key">— {mi.SECTOR_FAST_SESSIONS} sessions</span>'
+        f'<span style="color:{view.AVERAGE_COLOR}">— {mi.SECTOR_SLOW_SESSIONS} sessions</span>'
+        f'<span style="color:{view.INK_2};margin-left:12px">— two-year median</span></div>',
+        _detail(view.sector_status(read)),
+        _detail(view.sector_funds_note(read)))
+
+
 def _block(block):
     """One block: label, current reading, date, then a rail per history with the
     reading's place as a numbered dot. The dot's colour is the tier's tone (warm toward
@@ -855,7 +878,8 @@ def render(snap, colors, generated_at=None, naaim=None, votes=None, allocation=N
     context = [card for card in (
         fomo_card(snap.fomo, colors, _prov(snap, "fomo")),
         volatility_card(snap.volatility, colors),
-        bond_volatility_card(snap.volatility, colors)) if card]
+        bond_volatility_card(snap.volatility, colors),
+        sector_card(snap.sectors, colors)) if card]
     uncounted = (_section(view.UNCOUNTED_TITLE, view.UNCOUNTED_SUBTITLE)
                  + f'<div class="cards{_across(context)}" id="{CONTEXT_ID}">\n'
                  + "".join(context) + '</div>\n'

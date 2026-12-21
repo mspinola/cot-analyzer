@@ -794,3 +794,74 @@ def test_fomo_carries_the_newest_sessions_range_from_its_source():
 def test_the_cards_put_credit_on_the_first_row_and_volume_together_on_the_second():
     assert mi.HEADWIND_KEYS == ("nasdaq_net_highs", "nyse_net_highs", "credit",
                                 "qqq_updown", "spy_updown", "rotation")
+
+
+# ── sector correlation: context, never counted ────────────────────────────────
+
+def _sector_frames(n=200, shared=0.0, seed=3, symbols=None):
+    """Sector funds whose daily returns are a common factor plus their own noise:
+    `shared` is the factor's weight, so 0 is independent funds and 1 is one fund."""
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range("2025-01-02", periods=n, name="Date")
+    common = rng.normal(0, 0.01, n)
+    out = {}
+    for symbol, _ in mi.SECTOR_SYMBOLS:
+        if symbols is not None and symbol not in symbols:
+            continue
+        own = rng.normal(0, 0.01, n)
+        out[symbol] = pd.Series(100 * np.exp(np.cumsum(shared * common + (1 - shared) * own)),
+                                index=idx)
+    return out
+
+
+def test_sector_correlation_is_the_mean_pairwise_correlation_of_daily_returns():
+    closes = _sector_frames(shared=0.0)
+    read = mi.sector_correlation_read(closes)
+    # Reproduced by hand: every pair's correlation over the last 20 returns, averaged.
+    returns = pd.concat(closes, axis=1).pct_change().tail(mi.SECTOR_FAST_SESSIONS)
+    corr = returns.corr().to_numpy()
+    by_hand = corr[np.triu_indices_from(corr, k=1)].mean()
+    assert read.value == pytest.approx(by_hand, abs=1e-9)
+    assert abs(read.value) < 0.25                              # independent funds: near zero
+    assert mi.sector_correlation_read(_sector_frames(shared=1.0)).value == pytest.approx(1.0)
+    together = mi.sector_correlation_read(_sector_frames(shared=0.7))
+    assert together.value > 0.6 and together.slow > 0.6
+    assert read.funds == tuple(s for s, _ in mi.SECTOR_SYMBOLS) and read.missing == ()
+    dates, fast, slow = read.path
+    assert len(dates) == len(fast) == len(slow) == 200 - mi.SECTOR_FAST_SESSIONS
+    assert slow[0] is None and slow[-1] == pytest.approx(read.slow)   # the slow line fills later
+    assert read.median == pytest.approx(float(np.median(fast)))
+    assert read.change == pytest.approx(fast[-1] - fast[-1 - mi.COMPARE_SESSIONS])
+
+
+def test_sector_correlation_names_the_funds_the_store_lacks_and_needs_enough_of_them():
+    nine = [s for s, _ in mi.SECTOR_SYMBOLS if s not in ("XLRE", "XLC")]
+    read = mi.sector_correlation_read({**{s: None for s, _ in mi.SECTOR_SYMBOLS},
+                                       **_sector_frames(symbols=nine)})
+    assert read.funds == tuple(nine) and read.missing == ("XLRE", "XLC")
+    few = _sector_frames(symbols=nine[:mi.SECTOR_MIN_FUNDS - 1])
+    assert mi.sector_correlation_read(few) is None
+    assert mi.sector_correlation_read(_sector_frames(n=mi.SECTOR_SLOW_SESSIONS)) is None
+
+
+def test_sector_correlation_is_context_read_on_total_return_and_never_awaited():
+    frames = _universe()
+    without = mi.build_snapshot(_bars(frames))
+    assert without.sectors is None                             # one sector fund is not a read
+    asked = []
+    # The universe already holds XLP (the rotation headwind reads it): that frame stays,
+    # and the other ten funds are added on the same sessions.
+    idx = frames["QQQ"].index
+    sector = {s: pd.DataFrame({"Close": c.to_numpy()[:len(idx)]}, index=idx)
+              for s, c in _sector_frames(shared=0.5).items() if s not in frames}
+
+    def get_bars(symbol, tier=None):
+        asked.append((symbol, tier))
+        if symbol in sector:
+            return sector[symbol]
+        return _bars(frames)(symbol, tier)
+
+    snap = mi.build_snapshot(get_bars)
+    assert snap.sectors is not None and len(snap.sectors.funds) == len(mi.SECTOR_SYMBOLS)
+    assert all((s, mi.SECTOR_TIER) in asked for s, _ in mi.SECTOR_SYMBOLS)
+    assert snap.awaiting == without.awaiting and mi.headline(snap) == mi.headline(without)

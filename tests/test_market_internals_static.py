@@ -961,3 +961,34 @@ def test_the_days_moves_lead_the_page_and_the_table_prints_three_months():
     for row in snap.assets:
         assert f">{html.escape(view.pct(row.quarter_change))}</td>" in table
     assert table.count("<th>") == len(view.ASSET_COLUMNS) == 5
+
+
+def test_the_sector_correlation_card_is_context_and_names_missing_funds():
+    import numpy as np
+    frames = _universe(N)
+    without = st.render(mi.build_snapshot(_bars(frames)), COLORS)
+    assert view.SECTOR_TITLE not in without and st.SECTOR_KEY not in _payload(without)
+    rng = np.random.default_rng(5)
+    idx = frames["QQQ"].index
+    common = rng.normal(0, 0.01, N)
+    # XLP is already in the universe (the rotation headwind reads it) and stays as it is.
+    sector = {s: pd.DataFrame({"Close": 100 * np.exp(np.cumsum(common + rng.normal(0, 0.01, N)))},
+                              index=idx)
+              for s, _ in mi.SECTOR_SYMBOLS if s not in ("XLRE", "XLC") and s not in frames}
+
+    def get_bars(symbol, tier=None):
+        if symbol in sector:
+            return sector[symbol]
+        return _bars(frames)(symbol, tier)
+
+    snap = mi.build_snapshot(get_bars)
+    page = st.render(snap, COLORS)
+    card = page.split(f"<h2>{html.escape(view.SECTOR_TITLE)}</h2>")[1].split("</section>")[0]
+    assert f'<span class="big">{snap.sectors.value:.2f}</span>' in card
+    assert html.escape(view.sector_status(snap.sectors)) in card
+    assert "Not in the store yet: XLRE (real estate), XLC (communication services)." in card
+    spec = _payload(page)[st.SECTOR_KEY]
+    assert len(spec["series"]) == 2 and len(spec["series"][1]["data"]) == N - mi.SECTOR_FAST_SESSIONS
+    assert spec["levels"][0]["value"] == snap.sectors.median
+    # Context only: the count and the headline do not move.
+    assert mi.headline(snap) == mi.headline(mi.build_snapshot(_bars(frames)))
