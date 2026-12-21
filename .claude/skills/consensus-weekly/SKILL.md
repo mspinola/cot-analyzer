@@ -64,7 +64,7 @@ the early-week headlines are gone from Sunday's fetch.
 It writes to `~/.cache/consensus-weekly/$WEEK/` (outside the repo): `INDEX.md` (a checklist
 of every voice with what was fetched and what is left to do), `voices/<slug>.md` (each
 voice's items from the week: RSS posts, YouTube titles and descriptions, paths of new paid
-files), `surveys.md` (AAII, NAAIM), `prices.md` (the week's closes from the marketdata
+files), `surveys.md` (AAII, NAAIM, Meisler's Saturday poll), `prices.md` (the week's closes from the marketdata
 store), `retail_social.json` (the collector's pre-scored Reddit and StockTwits rows) and
 `manifest.json`. The retail summary comes from the marketdata store
 (`social/retail_social/weekly/<week>.json`, written on the Windows producer at 7 AM and
@@ -284,12 +284,15 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 - `beside`: the reads that are NOT in the score, shown beside the headline (Matt's call,
   Dec 16: beside it, never inside it). `{intro, tiles: [{name, read, note}], note}`. The
   page adds the first tile itself (media and commentary on US equities, from the stance
-  rows). Write two more: **investor surveys** (AAII and NAAIM in ONE tile, in words only:
-  where individual investors sit against their long-run average and whether managers are
-  lightly or fully invested, with `"link": {"label": "Current readings and history on the
+  rows). Write two more: **investor surveys** (AAII, NAAIM and Helene Meisler's Saturday
+  poll in ONE tile, in words only: where individual investors sit against their long-run
+  average, whether managers are lightly or fully invested, and which way the traders who
+  answer Meisler's "next 100 S&P points" poll lean and whether the spread is past her
+  +/-30 "wide" mark (she reads a wide one against the crowd; `surveys.md` has the newest
+  polls and says STALE when this Saturday's has not been typed in yet), with `"link": {"label": "Current readings and history on the
   Sentiment Surveys monitor", "url": "https://surveys.bluemagicai.com/"}`; Matt, Dec 17:
-  the numbers already live on the surveys page, so no AAII or NAAIM figures in the tile
-  and no AAII or NAAIM rows in `numbers`) and **Wall Street targets** (the average
+  the numbers already live on the surveys page, so no AAII, NAAIM or Meisler figures in
+  the tile and no rows for them in `numbers`; Meisler's poll joined Dec 21) and **Wall Street targets** (the average
   strategist S&P target against the index, from a free write-up). `read` starts with Bullish, Bearish or Neutral where it can, so it
   is coloured. The `note` under the tiles says what the gap between them means. These are
   never stance rows.

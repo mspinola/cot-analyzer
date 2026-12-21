@@ -58,6 +58,14 @@ Pushes use root's existing GitHub key (the one its other clones use). Then run
 - Schwab's Trading Activity Index: one row a month, by hand, in
   `src/components/schwab_stax.csv`, the same way (`stax_card.py`'s docstring says from
   where). The release comes on a Monday early in the next month.
+- Helene Meisler's Saturday poll (x.com/Chartfest1, "the next 100 points for the S&P?"):
+  one row a week, typed in on the Windows producer once the poll says "Final results",
+  with `server-side/windows/add-meisler-poll.cmd` (it asks for Up, votes and the link, runs
+  `scripts/add_meisler_poll.py`, then mirrors the store to the Mac and the VPS). The row
+  lands in the marketdata store at `social/meisler_poll/polls.csv`, so no pull is needed:
+  the next nightly publish draws it. The first entry seeds that file from
+  `src/components/meisler_poll.csv`, the history read on 2026-12-21. The polls are
+  public posts; the page shows the shares, vote counts and links.
 - Code: pulled with the app's deploy. A plotly upgrade needs nothing, because the page
   loads the plotly.js release the installed plotly bundles.
 - Log: `/var/log/publish_surveys.log`. Each run starts with a `rendering` line.
