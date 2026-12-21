@@ -13,6 +13,7 @@ import requests
 from cotmetrics.database import cotDatabase
 from cotmetrics.indexer import get_indexer
 from dash import Dash, Input, Output, State, dcc, html, no_update
+from dash.exceptions import DependencyException
 from flask import request
 from flask_compress import Compress
 
@@ -464,6 +465,10 @@ def set_cache_policy(response):
     """Apply `routing.cache_policy`; see it for what is set and what it measured."""
     policy = routing.cache_policy(request.path, bool(request.args.get('m')),
                                   response.content_type or '')
+    # The year-long policy is for the file, not for the news that it was missing: a
+    # bundle that 404s mid-deploy must not stay a 404 in that browser for a year.
+    if policy and 'immutable' in policy and response.status_code >= 400:
+        policy = 'no-store'
     if policy:
         response.headers['Cache-Control'] = policy
     return response
@@ -480,6 +485,25 @@ def decline_vendor_sourcemaps():
     if routing.is_vendor_sourcemap(request.path):
         return '', 404
     return None
+
+
+@app.server.errorhandler(DependencyException)
+def decline_unknown_bundles(error):
+    """Answer 404 for a component-suite path Dash never registered, not a 500.
+
+    Crawlers scrape anything path-shaped out of the bundles: `async-export.js` carries
+    the module names of its zip library, so `dash_table/zlib/deflate.js` gets requested
+    although no such file exists. Dash raises, which cost a traceback plus its whole
+    path registry in the log per request.
+
+    One WARNING line remains, because the same exception is what a bundle genuinely
+    missing after a Dash upgrade looks like, and `DropScannerNoise` hides the 404's
+    access line. Anywhere but a bundle url the exception is a real fault: re-raise.
+    """
+    if not request.path.startswith('/_dash-component-suites/'):
+        raise error
+    utils.cot_logger.warning(f'404 for unregistered Dash bundle path {request.path!r}')
+    return '', 404
 
 
 # ── visit capture ─────────────────────────────────────────────────────────────
