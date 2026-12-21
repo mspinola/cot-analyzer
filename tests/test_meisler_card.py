@@ -32,27 +32,62 @@ def test_rank_counts_polls_at_or_below_the_newest(tmp_path):
                  "2026-01-10,40,60,10,https://x\n2026-01-17,55,45,10,https://x\n")
     poll = mc.read(p)
     assert mc.rank(poll) == (2, 3)
-    assert "2nd most bullish of 3" in mc.history_figure(poll).layout.annotations[0].text
+    assert "2nd most bullish of 3" in mc.price_figure(poll).layout.annotations[0].text
+
+
+def _spy(poll):
+    """A weekly SPY keyed by Friday that rises 1% a week, from before the first poll."""
+    fridays = pd.date_range(poll.frame.index[0] - pd.Timedelta(days=8),
+                            poll.frame.index[-1], freq="W-FRI")
+    return pd.Series([100 * 1.01 ** i for i in range(len(fridays))], index=fridays)
+
+
+def test_forward_returns_start_from_the_friday_before_each_poll():
+    poll = mc.read(mc.DATA)
+    fwd = mc.forward(poll, _spy(poll))
+    first = fwd.iloc[0]
+    assert round(first["w1"], 6) == 1.0 and round(first["w4"], 6) == round((1.01 ** 4 - 1) * 100, 6)
+    # The newest poll's weeks have not happened.
+    assert fwd.iloc[-1].isna().all()
+    assert mc.forward(poll, None) is None
+
+
+def test_outcomes_group_by_the_up_share(tmp_path):
+    p = tmp_path / "f.csv"
+    p.write_text("date,up,down,votes,source\n2026-01-03,70,30,10,https://x\n"
+                 "2026-01-10,30,70,10,https://x\n2026-01-17,55,45,10,https://x\n"
+                 "2026-01-24,50,50,10,https://x\n2026-01-31,50,50,10,https://x\n"
+                 "2026-02-07,50,50,10,https://x\n")
+    poll = mc.read(p)
+    rows = {label: (n, cells) for label, n, cells in mc.outcomes(poll, _spy(poll))}
+    assert rows["Every poll"][0] == 6 and rows["Up ≥ 65%"][0] == 1
+    assert rows["Up ≤ 35%"][0] == 1 and rows["Up ≤ 40%"][0] == 1
+    mean, share_up, n = rows["Up ≥ 65%"][1][1]
+    assert round(mean, 6) == 1.0 and share_up == 100 and n == 1
 
 
 def test_the_figures_carry_the_newest_poll():
     poll = mc.read()
-    recent, history, latest = mc.figures(poll)
+    spy = _spy(poll)
+    recent, latest, price, after = mc.figures(poll, spy)
     new = poll.frame.iloc[-1]
     assert len(recent.data[0].y) == min(mc.RECENT_WEEKS, len(poll.frame))
     assert recent.data[0].y[-1] == new["net"] and recent.data[0].text[-1] == f"{new['net']:+.0f}"
-    assert history.data[0].y[-1] == new["net"] and len(history.data[0].y) == len(poll.frame)
-    # The first tick carries its year; the newest, highest and lowest polls their number.
-    assert history.layout.xaxis.ticktext[0][-4:].isdigit()
-    named = [a.text for a in history.layout.annotations]
-    for v in (new["net"], poll.frame["net"].max(), poll.frame["net"].min()):
-        assert f"{v:+.0f}" in named
     texts = [a.text for a in latest.layout.annotations]
     assert f"{new['up']:.1f}%" in texts and f"{new['down']:.1f}%" in texts
     assert any(f"{int(new['votes']):,} votes" in t for t in texts)
     # The wide-spread lines sit where Meisler puts them.
     dashed = {s.y0 for s in recent.layout.shapes if s.line.dash == "dot"}
     assert dashed == {mc.WIDE, -mc.WIDE}
+    # Poll bars and the SPY line, on two axes.
+    assert len(price.data) == 2 and price.data[1].yaxis == "y2"
+    assert price.data[0].y[-1] + 50 == new["up"]
+    cells = [a.text for a in after.layout.annotations]
+    assert any(t.startswith("Every poll") for t in cells) and any("% up" in t for t in cells)
+    # Without SPY the poll still draws, and the table says why it is empty.
+    _, _, alone, empty = mc.figures(poll)
+    assert len(alone.data) == 1
+    assert any("No SPY" in a.text for a in empty.layout.annotations)
 
 
 # --- the entry script -------------------------------------------------------------------

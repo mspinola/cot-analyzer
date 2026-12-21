@@ -250,7 +250,7 @@ STAX_KEY = "stax"
 STAX_BLOCKS = ("score", "change", "names")
 MEISLER_ID = "meisler"
 MEISLER_KEY = "meisler"
-MEISLER_BLOCKS = ("recent", "history", "latest")
+MEISLER_BLOCKS = ("recent", "latest", "price", "after")
 PERCENTILES_ID = "percentiles"
 PERCENTILES_KEY = "percentiles"
 
@@ -665,7 +665,8 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
                              in zip(STAX_BLOCKS, stax_card.figures(stax))}
     if meisler is not None:
         payload[MEISLER_KEY] = {block: json.loads(fig.to_json()) for block, fig
-                                in zip(MEISLER_BLOCKS, meisler_card.figures(meisler))}
+                                in zip(MEISLER_BLOCKS, meisler_card.figures(
+                                    meisler, reads[sentiment.DEFAULT_LOOKBACK].frame.get("spy")))}
     if say_do is not None:
         payload[SAY_DO_KEY] = json.loads(aaii_say_do.figure(
             say_do, reads[sentiment.DEFAULT_LOOKBACK].frame.get("spy"), colors).to_json())
@@ -1109,8 +1110,9 @@ def _stax_card():
 
 
 def _meisler_card():
+    # Four blocks: two across from 768px (2x2), like the AAII allocation card.
     return _grid_card(meisler_card.TITLE, meisler_card.SUBTITLE, MEISLER_ID, MEISLER_BLOCKS,
-                      meisler_card.HOW_TO_READ, survey=MEISLER)
+                      meisler_card.HOW_TO_READ, grid_class="votes-grid two", survey=MEISLER)
 
 
 def _allocation_price_card():
