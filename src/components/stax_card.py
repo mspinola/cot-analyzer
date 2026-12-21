@@ -1,28 +1,31 @@
 """The Schwab Trading Activity Index (STAX): a card on the sentiment page (local
 `/sentiment`) and its published copy (surveys.bluemagicai.com), under the BofA card.
-Added 2026-12-16 at the user's request.
+Added 2026-12-16 at the user's request; the bought and sold history 2026-12-21.
 
 **Why it is here.** It is behaviour, not opinion: Schwab scores the positions and trades
 of a sample of its retail accounts each month and publishes the median. The surveys above
 it record what people say. Schwab's quarterly client survey is left out on purpose: it
 overlaps AAII's votes and comes out weeks after it is taken.
 
-**Where the numbers come from.** Schwab's monthly press release, sent over Business Wire.
-Schwab's own sites refuse automated reads and no history download was found, so
-`schwab_stax.csv`, beside this file, holds one row a month typed from the syndicated
-releases, each with its link. Every score but the newest is restated by the next month's
-release, and they agree. The rows from August 2025 were checked against the release text;
-the six before it were read from search extracts of the linked releases, which is why
-their stock names are blank.
+**Where the numbers come from.** Schwab's monthly press release: the score, and the five
+single stocks its clients bought most and the five they net sold. The live file is
+`social/schwab_stax/stax.csv` in the marketdata store, which
+`scripts/collect_schwab_stax.py` writes on the Windows producer from the JSON feed behind
+Schwab's press room (the pages themselves refuse scripts) and the store's sync mirrors to
+the Mac and the VPS. `schwab_stax.csv`, beside this file, is the history the same script
+read on 2026-12-21, every release since the launch in January 2024 (November 2023 is the
+launch release's "from" score, without names). It seeds the store file on the first run
+and stands in for it wherever the store has none, as in tests.
 
-**Keeping it current.** The release comes on a Monday early in the next month. Add a row
-(score, then the tickers under "Popular names bought" and "Names net sold", in the order
-printed), check its "from" figure against the row above, commit, and pull on the VPS; the
-nightly job does the rest.
+**Keeping it current.** The release comes on a Monday early in the next month; the
+Windows task `schwab stax` (`server-side/windows/schwab-stax.cmd`) runs the collector on
+Mondays and Tuesdays and mirrors the store, and the nightly surveys publish does the rest.
 
-Three blocks: the score, its change each month, and the names in the newest release.
-There is no percentile: two years of months is too short to rank against.
+Four blocks, two by two: the score, its change each month, and the bought and the sold
+lists month by month, with the names that came up most often across the whole history.
+There is no percentile: three years of months is too short to rank against.
 """
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,10 +36,17 @@ import viz_constants as vc
 from components import bofa_card
 from components.plot_colors import hex_to_rgba
 
+#: The history as read on 2026-12-21: the store file's seed, and its stand-in.
 DATA = Path(__file__).resolve().parent / "schwab_stax.csv"
-#: Months in the score block and in the change block.
-MONTHS, CHANGE_MONTHS = 36, 13
+#: The live file, under the marketdata store.
+STORE_FILE = Path("social") / "schwab_stax" / "stax.csv"
+COLUMNS = ("month", "published", "score", "bought", "sold", "source")
+#: Months in the score block, in the change block, and in each list block.
+MONTHS, CHANGE_MONTHS, LIST_MONTHS = 36, 13, 12
+#: Names in each list block's "most often" line.
+TOP = 5
 COLOR = "#e0a458"
+BOUGHT_COLOR, SOLD_COLOR = "#6cc28f", "#d9776b"
 
 TITLE = "Schwab Trading Activity Index (STAX)"
 SUBTITLE = ("What Schwab's retail clients did with their money each month: how much stock "
@@ -44,31 +54,66 @@ SUBTITLE = ("What Schwab's retail clients did with their money each month: how m
 HOW_TO_READ = ("Schwab scores the holdings and trades of a sample of its client accounts "
                "each month and publishes the middle score. Higher means clients held and "
                "bought more stock exposure, lower means they pulled back. It measures what "
-               "they did, where AAII's votes measure what they say. The names are the five "
-               "Schwab lists as popular buys and the five as net sells among single "
-               "stocks; funds are not in the lists. The formula is Schwab's own and not "
-               "published. The numbers are typed in from its monthly press release and "
-               "start here in February 2025, too short a history for percentiles.")
+               "they did, where AAII's votes measure what they say. The lower blocks are the "
+               "five single stocks Schwab lists as popular buys and the five it lists as "
+               "net sold, month by month, newest on top (funds are not in the lists). A "
+               "name in colour is one of the five that came up most often in that list "
+               "since the index began, counted under the table. The formula is Schwab's "
+               "own and not published. The numbers are read from its monthly press "
+               "release and start here at the index's launch, late 2023: too short a "
+               "history for percentiles.")
 SOURCE = "Schwab Trading Activity Index (Charles Schwab press releases)"
 
 
 @dataclass(frozen=True)
 class Stax:
     """`frame`: the last MONTHS months, oldest first, indexed by month start, with score,
-    change (points from the month before), bought and sold. `last`: the newest month."""
+    change (points from the month before), bought and sold. `history`: every month the
+    same way. `last`: the newest month."""
     frame: pd.DataFrame
     last: pd.Timestamp
+    history: pd.DataFrame
 
 
-def read(path=DATA):
-    """The card's numbers, or None when the file is missing or empty."""
+def store_path(store=None):
+    """The live file under `store` (default $MARKETDATA_STORE), or None without a store."""
+    store = store or os.environ.get("MARKETDATA_STORE")
+    return Path(store).expanduser() / STORE_FILE if store else None
+
+
+def source_path(store=None):
+    """The file to read: the store's when it has one, else the seed beside this file."""
+    live = store_path(store)
+    return live if live is not None and live.is_file() else DATA
+
+
+def read(path=None, store=None):
+    """The card's numbers from `path` (default `source_path(store)`), or None when the
+    file is missing or empty."""
+    path = path or source_path(store)
     if not Path(path).exists():
         return None
     df = pd.read_csv(path, parse_dates=["month"]).set_index("month").sort_index()
     if df.empty:
         return None
     df["change"] = df["score"].diff()
-    return Stax(frame=df.tail(MONTHS), last=df.index[-1])
+    return Stax(frame=df.tail(MONTHS), last=df.index[-1], history=df)
+
+
+def names(cell):
+    """A list cell as its tickers; a blank cell has none."""
+    return [] if pd.isna(cell) else str(cell).split()
+
+
+def most_often(stax, column):
+    """[(ticker, months)] of the TOP names in `column` ("bought" or "sold") over the whole
+    history, most months first, ties in order of their latest month (newest first)."""
+    seen = {}
+    for i, cell in enumerate(stax.history[column]):
+        for n in names(cell):
+            count, _ = seen.get(n, (0, 0))
+            seen[n] = (count + 1, i)
+    return [(n, c) for n, (c, _) in sorted(seen.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))][:TOP]
 
 
 def score_figure(stax):
@@ -115,24 +160,46 @@ def change_figure(stax):
     return fig
 
 
-def names_figure(stax):
-    """The newest release's two lists of single stocks, side by side."""
-    new = stax.frame.iloc[-1]
+def list_figure(stax, column):
+    """One list ("bought" or "sold") month by month, newest on top, the names that came up
+    most often across the history in colour, and their counts under the table."""
+    color = BOUGHT_COLOR if column == "bought" else SOLD_COLOR
+    head = "Popular names bought" if column == "bought" else "Names net sold"
+    rows = stax.history[column].dropna().tail(LIST_MONTHS).iloc[::-1]
+    top = most_often(stax, column)
+    keep = {n for n, _ in top}
     # An empty invisible trace: Plotly draws no axes, so no text, on a figure without one.
     fig = go.Figure(go.Scatter(x=[None], y=[None], hoverinfo="skip"))
-    bofa_card._finish(fig, f"Single stocks named, {stax.last:%b %Y}", stax.frame.index[:0])
+    bofa_card._finish(fig, f"{head}, by month", stax.frame.index[:0])
+    fig.update_layout(height=bofa_card.HEIGHT + 110, margin=dict(b=8))
     fig.update_xaxes(range=[0, 1], showticklabels=False)
-    fig.update_yaxes(range=[6, -0.6])
-    for x, head, names in ((0.04, "Bought", new["bought"]), (0.54, "Sold", new["sold"])):
-        names = [] if pd.isna(names) else str(names).split()
-        for row, text, color in ((0, head, vc.TEXT_COLOR),
-                                 *((i, n, vc.BRIGHTER_TEXT_COLOR)
-                                   for i, n in enumerate(names or ["none listed"], start=1))):
-            fig.add_annotation(x=x, y=row, xref="x", yref="y", xanchor="left", text=text,
-                               showarrow=False, font=dict(size=11 if row == 0 else 13, color=color))
+    fig.update_yaxes(range=[len(rows) + 1.6, -0.6])
+    for r, (month, cell) in enumerate(rows.items()):
+        newest = r == 0
+        fig.add_annotation(x=0, y=r, xref="x", yref="y", xanchor="left", showarrow=False,
+                           text=f"{month:%b %y}", font=dict(size=10, color=vc.TEXT_COLOR))
+        text = " ".join(f"<span style='color:{color}'>{n}</span>" if n in keep else n
+                        for n in names(cell))
+        fig.add_annotation(x=0.17, y=r, xref="x", yref="y", xanchor="left", showarrow=False,
+                           text=f"<b>{text}</b>" if newest else text,
+                           font=dict(size=12 if newest else 11, color=vc.BRIGHTER_TEXT_COLOR))
+    first = stax.history[column].dropna().index[0]
+    fig.add_annotation(x=0, y=len(rows) + 0.9, xref="x", yref="y", xanchor="left",
+                       align="left", showarrow=False, font=dict(size=10, color=vc.TEXT_COLOR),
+                       text=f"Most months since {first:%b %Y}: "
+                            + ", ".join(f"<span style='color:{color}'>{n}</span> {c}"
+                                        for n, c in top))
     return fig
 
 
+def bought_figure(stax):
+    return list_figure(stax, "bought")
+
+
+def sold_figure(stax):
+    return list_figure(stax, "sold")
+
+
 def figures(stax):
-    """The card's three blocks, (score, change, names)."""
-    return score_figure(stax), change_figure(stax), names_figure(stax)
+    """The card's four blocks, (score, change, bought, sold)."""
+    return score_figure(stax), change_figure(stax), bought_figure(stax), sold_figure(stax)
