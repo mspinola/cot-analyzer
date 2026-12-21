@@ -55,9 +55,16 @@ Pushes use root's existing GitHub key (the one its other clones use). Then run
   (the card's docstring says from where). It is published on a Tuesday near the middle of
   the month. Commit the row and pull on the VPS; no restart is needed for this page. The
   operator cleared publishing these headline numbers on 2026-12-16.
-- Schwab's Trading Activity Index: one row a month, by hand, in
-  `src/components/schwab_stax.csv`, the same way (`stax_card.py`'s docstring says from
-  where). The release comes on a Monday early in the next month.
+- Schwab's Trading Activity Index: collected, not typed. The Windows producer's task
+  `schwab stax` (Mondays and Tuesdays 18:00, `server-side/windows/schwab-stax.cmd`, with
+  `register-schwab-stax.cmd` to set it up) runs `scripts/collect_schwab_stax.py`, which
+  reads the release from the JSON feed behind Schwab's press room (score, five names
+  bought, five net sold) into the store at `social/schwab_stax/stax.csv`, then sync-store
+  and push-to-server; the 19:15 publish picks it up. The release comes on a Monday early
+  in the next month. The first run seeds the store file from
+  `src/components/schwab_stax.csv`, every release since January 2024 as read on
+  2026-12-21. If the feed changes shape the script writes nothing and exits 1 (the log is
+  `_raw\schwab_stax\schwab_stax.log` in the store).
 - Helene Meisler's Saturday poll (x.com/Chartfest1, "the next 100 points for the S&P?"):
   one row a week, typed in on the Windows producer once the poll says "Final results",
   with `meisler-week UP VOTES LINK` in the scheduler folder (a copy of

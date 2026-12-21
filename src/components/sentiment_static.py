@@ -247,7 +247,7 @@ BOFA_KEY = "bofa"
 BOFA_BLOCKS = ("cash", "stocks", "crowded")
 STAX_ID = "stax"
 STAX_KEY = "stax"
-STAX_BLOCKS = ("score", "change", "names")
+STAX_BLOCKS = ("score", "change", "bought", "sold")
 MEISLER_ID = "meisler"
 MEISLER_KEY = "meisler"
 MEISLER_BLOCKS = ("recent", "latest", "price", "after")
@@ -1105,8 +1105,9 @@ def _bofa_card():
 
 
 def _stax_card():
+    # Four blocks: two across from 768px (2x2), the two lists side by side.
     return _grid_card(stax_card.TITLE, stax_card.SUBTITLE, STAX_ID, STAX_BLOCKS,
-                      stax_card.HOW_TO_READ, survey=SCHWAB)
+                      stax_card.HOW_TO_READ, grid_class="votes-grid two", survey=SCHWAB)
 
 
 def _meisler_card():

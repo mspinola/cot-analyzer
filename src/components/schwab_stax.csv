@@ -1,23 +1,38 @@
 month,published,score,bought,sold,source
-2025-02,,51.94,,,https://finance.yahoo.com/news/schwab-trading-activity-index-stax-163000797.html
-2025-03,,48.36,,,https://finance.yahoo.com/news/schwab-trading-activity-index-stax-163000797.html
-2025-04,2025-05-05,41.18,,,https://finance.yahoo.com/news/schwab-trading-activity-index-stax-163000963.html
-2025-05,2025-06-09,39.68,,,https://finance.yahoo.com/news/schwab-trading-activity-index-stax-163000744.html
-2025-06,2025-07-08,40.66,,,https://www.businesswire.com/news/home/20250708808831/en/
-2025-07,2025-08-04,41.79,,,https://www.businesswire.com/news/home/20250804565525/en/
-2025-08,2025-09-09,43.69,NVDA PLTR UNH AMZN MSFT,AAPL META RDDT TSLA F,https://investingnews.com/schwab-trading-activity-index-stax-score-continues-climb-amid-august-enthusiasm/
-2025-09,2025-10-06,46.12,NVDA AMZN ORCL PLTR OPEN,TSLA AAPL BABA MU SMCI,https://investingnews.com/schwab-trading-activity-index-stax-score-keeps-rising-in-september/
-2025-10,2025-11-10,48.12,NVDA META MSFT AMZN PLTR,AMD AAPL TSLA LLY INTC,https://investingnews.com/schwab-trading-activity-index-stax-score-is-up-for-fifth-consecutive-month-in-october/
-2025-11,2025-12-08,48.75,NVDA PLTR META AMZN TSLA,AAPL AVGO LLY INTC RIVN,https://investingnews.com/schwab-trading-activity-index-stax-score-continues-upswing-for-sixth-consecutive-month/
-2025-12,2026-01-05,48.48,NFLX NVDA AVGO AMZN GOOG,TSLA PLTR INTC WBD RIVN,https://investingnews.com/schwab-trading-activity-index-stax-score-slightly-down-in-december-breaking-streak/
-2026-01,2026-02-09,49.96,MSFT NFLX TSLA AMZN NVDA,AMD COST BA CRWV BABA,https://investingnews.com/schwab-trading-activity-index-stax-score-sees-highest-reading-since-february-2025/
-2026-02,2026-03-09,57.32,AMZN MSFT NVDA PLTR NFLX,META AAPL VZ COST T,https://investingnews.com/schwab-trading-activity-index-stax-score-soared-in-february-defying-ai-panic/
-2026-03,2026-04-06,56.04,NVDA MSFT TSLA MU AMZN,AVGO NFLX AMD CRCL OXY,https://investingnews.com/schwab-trading-activity-index-stax-score-sees-steepest-monthly-drop-since-may-2025/
-2026-04,2026-05-04,50.10,MSFT TSLA PLTR MU NFLX,NVDA AMZN AMD INTC AVGO,https://investingnews.com/schwab-trading-activity-index-stax-score-drops-in-april-as-retail-clients-cut-tech-exposure/
-2026-05,2026-06-08,55.08,NVDA MU INTC MSFT AMZN,AAPL AMD TSLA CRWD ORCL,https://investingnews.com/schwab-trading-activity-index-stax-score-rebounds-in-may/
-2026-06,2026-07-06,59.12,SPCX NVDA MU MSFT AMZN,BRK.B UNH SNOW IREN CSCO,https://investingnews.com/schwab-trading-activity-index-stax-score-reaches-a-four-year-high-in-june/
-2026-07,2026-08-10,59.80,SPCX MU INTC ORCL TSLA,AAPL AMD AVGO PYPL ADBE,https://investingnews.com/schwab-trading-activity-index-stax-score-increases-modestly-in-july/
-2026-08,2026-09-08,57.50,SPCX MU NVDA INTC GOOGL,PLTR MSFT NOW CRM ORCL,https://investingnews.com/schwab-trading-activity-index-stax-score-dips-in-august/
-2026-09,2026-10-05,58.92,SPCX AMZN AVGO NVDA GOOGL,META AMD INTC MSFT PLTR,https://investingnews.com/schwab-trading-activity-index-stax-score-up-in-september-despite-inflation-concerns/
-2026-10,2026-11-09,61.94,SPCX NVDA MU GOOGL INTC,MSFT TSLA AAPL PLTR WMT,https://investingnews.com/schwab-trading-activity-index-stax-score-rises-in-october-despite-ai-selloff/
-2026-11,2026-12-07,56.00,NVDA SPCX ANT MU GOOGL,AAPL TSLA AMZN META MSFT,https://investingnews.com/schwab-trading-activity-index-stax-score-declines-sharply-in-november-amid-investor-caution/
+2023-11,,43.64,,,https://pressroom.aboutschwab.com/news-details/2024/Introducing-the-Schwab-Trading-Activity-Index/default.aspx
+2023-12,2024-01-11,44.56,PFE BABA NVDA MSFT XOM,AAPL META TSLA SQ HD,https://pressroom.aboutschwab.com/news-details/2024/Introducing-the-Schwab-Trading-Activity-Index/default.aspx
+2024-01,2024-02-05,44.73,TSLA NVDA AMZN MSFT AMD,BAC WMT GM CCL WBD,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Rises-Modestly-Amid-New-Year-Rally/default.aspx
+2024-02,2024-03-04,47.65,NVDA GOOGL AMD SMCI ARM,DIS PLTR MARA F GM,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Continues-Month-over-Month-Increase-in-February/default.aspx
+2024-03,2024-04-08,51.65,NVDA TSLA AAPL AMD PANW,COIN DIS PYPL SQ NFLX,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Ascends-to-Moderate-Levels-in-March/default.aspx
+2024-04,2024-05-06,48.87,NVDA AMD SMCI AMZN MSFT,DIS PYPL XOM DVN OXY,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Declines-to-Moderate-Low-Levels-in-April-Amid-Market-Volatility/default.aspx
+2024-05,2024-06-10,49.05,NVDA AMD TSLA AMZN MSFT,AAPL BABA BAC SNAP XOM,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Moves-Fractionally-Higher-in-May-Remaining-at-Moderate-Low-Levels/default.aspx
+2024-06,2024-07-08,54.71,NVDA AMD GME AMZN AAPL,TSLA META PANW DIS T,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Moves-Significantly-Higher-During-the-June-Period-Returning-to-Moderate-Levels/default.aspx
+2024-07,2024-08-05,54.81,NVDA CMG AVGO AMZN GOOG,TSLA T PANW XOM BA,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Moves-Slightly-Higher-During-the-July-Period-Remaining-at-Moderate-Levels/default.aspx
+2024-08,2024-09-09,53.16,NVDA AMZN INTC MSFT AMD,META AAPL SBUX PYPL PANW,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-Score-Remains-at-Moderate-Levels-Despite-Dip-in-August/default.aspx
+2024-09,2024-10-07,47.10,NVDA PLTR INTC GOOG MSFT,TSLA AMD BABA T NIO,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-September-Score-Slides-by-Biggest-Margin-Since-June-22/default.aspx
+2024-10,2024-11-04,48.37,PLTR AMZN MSFT AMD META,BABA DIS CCL BAC SOFI,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-October-Score-Increases-Slightly-Amidst-Mixed-Earnings-Season/default.aspx
+2024-11,2024-12-09,49.22,NVDA PLTR AMD SMCI MSTR,AAPL DIS TSLA BAC F,https://pressroom.aboutschwab.com/news-details/2024/Schwab-Trading-Activity-Index-November-Score-Rises-Modestly-Following-Fed-Election-Decisions/default.aspx
+2024-12,2025-01-06,51.16,NVDA TSLA PLTR AMZN MSTR,AAPL T AVGO MSFT DIS,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-December-Score-Edges-Higher-for-Third-Consecutive-Month/default.aspx
+2025-01,2025-02-10,49.45,NVDA PLTR AAPL TSLA MSFT,DIS BA BAC WBA SBUX,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-January-Score-Kicks-off-the-New-Year-With-a-Slump/default.aspx
+2025-02,2025-03-10,51.94,TSLA PLTR AMZN GOOGL MSFT,META SMCI AAPL INTC T,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-February-Pushes-STAX-Score-Higher-Amid-Rising-Volatility/default.aspx
+2025-03,2025-04-07,48.36,NVDA TSLA AMZN PLTR GOOGL,T MSTR BABA XOM CVX,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Drops-Amid-March-Uncertainty/default.aspx
+2025-04,2025-05-05,41.18,NVDA AMZN TSLA META PLTR,BABA MSTR BA NFLX UNH,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Plunges-Amid-April-Volatility/default.aspx
+2025-05,2025-06-09,39.68,PLTR UNH AMZN TSLA AAPL,NVDA MSFT META AVGO DIS,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Continues-Downward-Trend-Despite-May-Rally/default.aspx
+2025-06,2025-07-08,40.66,TSLA PLTR AMZN GOOGL CRCL,NVDA MSFT COIN META INTC,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Climbs-Slightly-After-Three-Months-of-Decline/default.aspx
+2025-07,2025-08-04,41.79,NVDA TSLA PLTR AMZN UNH,AAPL F AMD BA NKE,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-Cautious-Optimism-in-July-as-STAX-Score-Edges-Upward/default.aspx
+2025-08,2025-09-09,43.69,NVDA PLTR UNH AMZN MSFT,AAPL META RDDT TSLA F,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Continues-Climb-Amid-August-Enthusiasm/default.aspx
+2025-09,2025-10-06,46.12,NVDA AMZN ORCL PLTR OPEN,TSLA AAPL BABA MU SMCI,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Keeps-Rising-in-September/default.aspx
+2025-10,2025-11-10,48.12,NVDA META MSFT AMZN PLTR,AMD AAPL TSLA LLY INTC,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Is-Up-for-Fifth-Consecutive-Month-in-October/default.aspx
+2025-11,2025-12-08,48.75,NVDA PLTR META AMZN TSLA,AAPL AVGO LLY INTC RIVN,https://pressroom.aboutschwab.com/news-details/2025/Schwab-Trading-Activity-Index-STAX-Score-Continues-Upswing-for-Sixth-Consecutive-Month/default.aspx
+2025-12,2026-01-05,48.48,NFLX NVDA AVGO AMZN GOOG,TSLA PLTR INTC WBD RIVN,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Slightly-Down-in-December-Breaking-Streak/default.aspx
+2026-01,2026-02-09,49.96,MSFT NFLX TSLA AMZN NVDA,AMD COST BA CRWV BABA,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Sees-Highest-Reading-Since-February-2025/default.aspx
+2026-02,2026-03-09,57.32,AMZN MSFT NVDA PLTR NFLX,META AAPL VZ COST T,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Soared-in-February-Defying-AI-Panic/default.aspx
+2026-03,2026-04-06,56.04,NVDA MSFT TSLA MU AMZN,AVGO NFLX AMD CRCL OXY,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Sees-Steepest-Monthly-Drop-Since-May-2025/default.aspx
+2026-04,2026-05-04,50.10,MSFT TSLA PLTR MU NFLX,NVDA AMZN AMD INTC AVGO,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Drops-in-April-as-Retail-Clients-Cut-Tech-Exposure/default.aspx
+2026-05,2026-06-08,55.08,NVDA MU INTC MSFT AMZN,AAPL AMD TSLA CRWD ORCL,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Rebounds-in-May/default.aspx
+2026-06,2026-07-06,59.12,SPCX NVDA MU MSFT AMZN,BRK.B UNH SNOW IREN CSCO,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Reaches-a-Four-Year-High-in-June/default.aspx
+2026-07,2026-08-10,59.80,SPCX MU INTC ORCL TSLA,AAPL AMD AVGO PYPL ADBE,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Increases-Modestly-in-July/default.aspx
+2026-08,2026-09-08,57.50,SPCX MU NVDA INTC GOOGL,PLTR MSFT NOW CRM ORCL,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Dips-in-August/default.aspx
+2026-09,2026-10-05,58.92,SPCX AMZN AVGO NVDA GOOGL,META AMD INTC MSFT PLTR,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-up-in-September-Despite-Inflation-Concerns/default.aspx
+2026-10,2026-11-09,61.94,SPCX NVDA MU GOOGL INTC,MSFT TSLA AAPL PLTR WMT,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Rises-in-October-Despite-AI-Selloff/default.aspx
+2026-11,2026-12-07,56.00,NVDA SPCX ANT MU GOOGL,AAPL TSLA AMZN META MSFT,https://pressroom.aboutschwab.com/news-details/2026/Schwab-Trading-Activity-Index-STAX-Score-Declines-Sharply-in-November-Amid-Investor-Caution/default.aspx
