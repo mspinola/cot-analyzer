@@ -74,3 +74,14 @@ Pushes use root's existing GitHub key (the one its other clones use). Then run
   left as it was. Check the store's newest dates.
 - `no params.yaml` / `is not set`: the `.env` or `cotmetrics-config` is missing.
 - A push failure is git's own message: root's GitHub key.
+
+## The page opens on a summary (since 2026-12-21)
+
+The page had grown to ten cards, so it now opens on a Summary view: a readings tile for
+every survey (BofA cash and Schwab STAX gained one each, with the change from the month
+before and no percentile, their hand-kept histories being too short to rank), the
+percentiles card, and sentiment against price with its lookback buttons. The buttons
+NAAIM, AAII, BofA and Schwab show one survey as before, and All is the long page. The
+view rides in the address (`#naaim`, `#aaii`, `#bofa`, `#schwab`, `#all`), and no hash is
+the summary. What the summary keeps is marked `data-summary` in
+`components/sentiment_static.py`. The file is no smaller: every chart is still in it.

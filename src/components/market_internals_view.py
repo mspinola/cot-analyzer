@@ -118,8 +118,9 @@ HISTORY_HOW = (
     "followed, and none has been tested.",
 )
 UNCOUNTED_TITLE = "Not in the count"
-UNCOUNTED_SUBTITLE = ("A short-term extreme check, a credit gauge, and equity and rates "
-                      "volatility. None is a trend measure.")
+UNCOUNTED_SUBTITLE = ("A short-term extreme check, a credit gauge, equity and rates "
+                      "volatility, and how closely the sectors move together. None is a "
+                      "trend measure.")
 VOLATILITY_TITLE = (f"Volatility · {mi.VOLATILITY_SYMBOL} against "
                     f"{mi.VOLATILITY_TERM_SYMBOL}")
 VOLATILITY_SUBTITLE = ("Equity implied volatility one month out against three months out, "
@@ -505,6 +506,51 @@ BOND_VOLATILITY_HOW = (
     "show both. Not tested as a signal, so it is drawn and not counted.")
 BOND_VOLATILITY_NOTE = ("Implied volatility of Treasuries, from options on the 2, 5, 10 and "
                         "30-year. On its own scale, about four times the VIX's.")
+
+
+SECTOR_TITLE = "Sector correlation"
+SECTOR_SUBTITLE = ("How closely the S&P 500 sector funds move together, past two years. "
+                   "Context: not one of the headwinds.")
+SECTOR_HOW = (
+    f"The average correlation of daily total returns across every pair of sector funds, "
+    f"over {mi.SECTOR_FAST_SESSIONS} sessions and, slower, over {mi.SECTOR_SLOW_SESSIONS}. "
+    "Near 0 the sectors are going their own ways and which sector you hold matters. "
+    "Toward 1 they trade as one block, which is what a macro shock or a broad selloff "
+    f"looks like. The {mi.SECTOR_FAST_SESSIONS}-session line is jumpy: one large day "
+    "entering or leaving the window moves it in a step. A high reading mostly arrives "
+    "with the stress, not ahead of it. Not tested as a signal, so it is drawn and not "
+    "counted.")
+
+
+def sector_chart(read):
+    """The fast line over the slow one, with the path's median as a level."""
+    dates, fast, slow = read.path
+    return line_chart(220, [(AVERAGE_COLOR, 1.5, dates, slow), (INK, 1.5, dates, fast)],
+                      levels=((read.median, INK_2),), decimals=2)
+
+
+def sector_label(read):
+    """The badge: where today's reading sits against its two-year median."""
+    gap = read.value - read.median
+    return "Near its median" if abs(gap) < 0.1 else ("Moving together" if gap > 0
+                                                     else "Moving apart")
+
+
+def sector_status(read):
+    slow = "" if read.slow is None else f" · {mi.SECTOR_SLOW_SESSIONS}-session {read.slow:.2f}"
+    return (f"{mi.SECTOR_FAST_SESSIONS}-session {read.value:.2f}{slow} · two-year median "
+            f"{read.median:.2f} · at its "
+            f"{sentiment.percentile_phrase(read.rank[1], read.rank[2])}")
+
+
+def sector_funds_note(read):
+    """Which funds were read, and which the store does not hold yet."""
+    names = dict(mi.SECTOR_SYMBOLS)
+    note = f"{len(read.funds)} sector funds: {', '.join(read.funds)}."
+    if read.missing:
+        note += (" Not in the store yet: "
+                 + ", ".join(f"{s} ({names[s].lower()})" for s in read.missing) + ".")
+    return note
 
 
 def bond_volatility_chart(read):

@@ -284,10 +284,19 @@ SAY_DO_KEY = "say_do"
 BOTH, NAAIM, AAII = "both", "naaim", "aaii"
 BOFA, SCHWAB, MEISLER = "bofa", "schwab", "meisler"
 FILTER_ID = "survey-filter"
-SURVEY_FILTERS = (("all", "All"), (NAAIM, "NAAIM"), (AAII, "AAII"), (BOFA, "BofA"),
-                  (SCHWAB, "Schwab"), (MEISLER, "Meisler"))
+#:
+#: The page opens on a summary since 2026-12-21 ("the surveys page is getting busy"):
+#: the readings tiles for every survey, the percentiles card, and the one chart that
+#: is about the surveys together (sentiment against price) with its lookback buttons.
+#: What the summary shows carries `data-summary`, itself or on an ancestor. Each
+#: survey's button shows that survey's detail as before, and All (#all) is the long
+#: page. No hash is the summary, so an old link without one lands there.
+SUMMARY, ALL = "summary", "all"
+SURVEY_FILTERS = ((SUMMARY, "Summary"), (NAAIM, "NAAIM"), (AAII, "AAII"), (BOFA, "BofA"),
+                  (SCHWAB, "Schwab"), (MEISLER, "Meisler"), (ALL, "All"))
 #: The readings tiles' and the percentiles card's blocks, by key.
-TILE_SURVEY = {"naaim": NAAIM, "aaii": AAII, STOCKS_KEY: AAII}
+TILE_SURVEY = {"naaim": NAAIM, "aaii": AAII, STOCKS_KEY: AAII, BOFA: BOFA, SCHWAB: SCHWAB,
+               MEISLER: MEISLER}
 BLOCK_SURVEY = {"naaim": NAAIM, "votes": AAII, "bulls_bears": AAII}
 #: Folded cards are remembered in this viewer's browser only (localStorage), a
 #: per-reader convenience; the page renders every card open without it.
@@ -330,6 +339,49 @@ def stocks_tile(allocation):
             "foot": f"{allocation.last:%b %Y}"}
 
 
+def _moved(change, unit, since):
+    """"up 0.2 points from Nov", or "unchanged from Nov"."""
+    if abs(change) < 0.005:
+        return f"unchanged from {since:%b}"
+    return f"{'up' if change > 0 else 'down'} {abs(change):.2f}".rstrip("0").rstrip(".") \
+        + f"{unit} from {since:%b}"
+
+
+def bofa_tile(fms):
+    """Fund managers' average cash, the survey's headline number, against the month
+    before. No percentile: the hand-kept history is too short to rank against."""
+    cash = fms.frame["cash"].dropna()
+    context = (_moved(float(cash.iloc[-1] - cash.iloc[-2]), " points", cash.index[-2])
+               if len(cash) > 1 else "first month on file")
+    return {"key": BOFA, "label": "BofA fund manager cash", "value": f"{cash.iloc[-1]:.1f}%",
+            "context": context, "foot": f"{cash.index[-1]:%b %Y}"}
+
+
+def stax_tile(stax):
+    """Schwab's trading activity score against the month before, no percentile for the
+    same reason as BofA's."""
+    score = stax.frame["score"].dropna()
+    context = (_moved(float(score.iloc[-1] - score.iloc[-2]), "", score.index[-2])
+               if len(score) > 1 else "first month on file")
+    return {"key": SCHWAB, "label": "Schwab STAX", "value": f"{score.iloc[-1]:.2f}",
+            "context": context, "foot": f"{score.index[-1]:%b %Y}"}
+
+
+def meisler_tile(poll):
+    """The newest Saturday poll's net spread (Up minus Down) against the week before. No
+    percentile badge: the card's history block ranks it among every poll instead."""
+    net = poll.frame["net"]
+    if len(net) > 1:
+        # Weekly, so the week before is named by its day, not only its month.
+        prev = net.index[-2]
+        context = (_moved(float(net.iloc[-1] - net.iloc[-2]), " points", prev)
+                   .replace(f"from {prev:%b}", f"from {prev:%b} {prev.day}"))
+    else:
+        context = "first poll on file"
+    return {"key": MEISLER, "label": "Meisler poll, net Up", "value": f"{net.iloc[-1]:+.1f}",
+            "context": context, "foot": _date(poll.last)}
+
+
 def _tiles(tiles):
     esc = html.escape
 
@@ -362,7 +414,7 @@ def _tiles(tiles):
                    f'<div class="value">{esc(t["value"])}</div>'
                    + body + context(t)
                    + f'<div class="foot">{esc(t["foot"])}</div></div>')
-    return (f'<div class="tiles" id="{READINGS_ID}" role="group" aria-label="Latest readings">'
+    return (f'<div class="tiles" id="{READINGS_ID}" data-summary role="group" aria-label="Latest readings">'
             + "".join(out) + '</div>\n')
 
 
@@ -658,6 +710,12 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
     if meisler is not None:
         sources = sources.replace(", SPY total", f", {meisler_card.SOURCE}, SPY total")
     # A survey's button is on the page only when its card is.
+    if bofa is not None:
+        tiles.append(bofa_tile(bofa))
+    if stax is not None:
+        tiles.append(stax_tile(stax))
+    if meisler is not None:
+        tiles.append(meisler_tile(meisler))
     absent = {v for v, card in ((BOFA, bofa), (SCHWAB, stax), (MEISLER, meisler)) if card is None}
     return f"""<!doctype html>
 <html lang="en">
@@ -692,8 +750,8 @@ footer .prov {{ margin: 0 0 6px; }}
 <main>
 {_nav()}
 {_header(reads[sentiment.DEFAULT_LOOKBACK], allocation, bofa, stax, meisler)}
-{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}{_meisler_card() if meisler is not None else ""}<div class="lookback" data-survey="{BOTH}" role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>
-{_card_open(sentiment.PRICE_TITLE, PRICE_ID, BOTH)}{_sub(sentiment.PRICE_SUBTITLE, sentiment.PRICE_HOW_TO_READ)}{switches}<div id="{PRICE_ID}"><div class="plot"></div></div></section>
+{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}{_meisler_card() if meisler is not None else ""}<div class="lookback" data-survey="{BOTH}" data-summary role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>
+{_card_open(sentiment.PRICE_TITLE, PRICE_ID, BOTH, summary=True)}{_sub(sentiment.PRICE_SUBTITLE, sentiment.PRICE_HOW_TO_READ)}{switches}<div id="{PRICE_ID}"><div class="plot"></div></div></section>
 {_card_open(sentiment.COLUMNS_TITLE, COLUMNS_ID, BOTH)}<div id="{COLUMNS_ID}"><div class="plot"></div></div></section>
 {_allocation_price_card() if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}<div class="notes" id="notes" data-survey="{BOTH}">{notes}</div>
 {allocation_notes}<footer>{_provisional(reads[sentiment.DEFAULT_LOOKBACK])}{esc(sources)} Not investment advice.</footer>
@@ -765,9 +823,10 @@ footer .prov {{ margin: 0 0 6px; }}
   // shading is every shape and trace in a drawdown legend group, dropped here.
   var YEARS = {sentiment.DEFAULT_LOOKBACK}, SCALE = '{sentiment.SCALE_INDEX}', BANDS = true, SPY = true;
   function isBand(o) {{ return (o.legendgroup || '').indexOf('drawdown') === 0; }}
-  // The survey filter: 'all' or one survey's name, as its button carries it. On the price chart it drops the
+  // The survey filter: '{SUMMARY}' (the opening view), '{ALL}', or one survey's name, as its button carries it. On the price chart it drops the
   // other survey's traces, named for their survey ("NAAIM ...", "AAII ...").
-  var FILTER = 'all';
+  var FILTER = '{SUMMARY}';
+  function wide() {{ return FILTER === '{ALL}' || FILTER === '{SUMMARY}'; }}
   function otherSurvey(t) {{
     var n = t.name || '';
     return (FILTER === '{NAAIM}' && n.indexOf('AAII') === 0) ||
@@ -776,7 +835,7 @@ footer .prov {{ margin: 0 0 6px; }}
   function priceFigure(d) {{
     var sfx = SPY ? '' : '{NO_SPY}';
     var fig = SCALE === '{sentiment.SCALE_RAW}' ? DATA['{PRICE_RAW_KEY}' + sfx] : d['price' + sfx];
-    if (BANDS && FILTER === 'all') {{ return fig; }}
+    if (BANDS && wide()) {{ return fig; }}
     var layout = BANDS ? fig.layout : Object.assign({{}}, fig.layout, {{shapes: (
       fig.layout.shapes || []).filter(function (s) {{ return !isBand(s); }})}});
     return {{data: fig.data.filter(function (t) {{
@@ -915,14 +974,17 @@ footer .prov {{ margin: 0 0 6px; }}
   }}
   function setFilter(v, first) {{
     if (!Array.prototype.some.call(document.querySelectorAll('#{FILTER_ID} button'),
-        function (b) {{ return b.dataset.show === v; }})) {{ v = 'all'; }}
+        function (b) {{ return b.dataset.show === v; }})) {{ v = '{SUMMARY}'; }}
     if (v === FILTER && !first) {{ return; }}
     FILTER = v;
     // The cards marked '{BOTH}' draw NAAIM and AAII, so another survey's view hides them.
-    var shared = v === 'all' || v === '{NAAIM}' || v === '{AAII}';
+    var summary = v === '{SUMMARY}';
+    var shared = summary || v === '{ALL}' || v === '{NAAIM}' || v === '{AAII}';
     document.querySelectorAll('[data-survey]').forEach(function (el) {{
       var s = el.dataset.survey;
-      el.classList.toggle('off', s === '{BOTH}' ? !shared : v !== 'all' && s !== v);
+      // The summary shows what is marked for it (itself or a card it sits in).
+      el.classList.toggle('off', summary ? !el.closest('[data-summary]')
+        : s === '{BOTH}' ? !shared : v !== '{ALL}' && s !== v);
     }});
     document.querySelectorAll('#{FILTER_ID} button').forEach(function (b) {{
       b.setAttribute('aria-pressed', b.dataset.show === v ? 'true' : 'false');
@@ -931,14 +993,14 @@ footer .prov {{ margin: 0 0 6px; }}
     if (shared) {{ drawPrice(); }}
     document.querySelectorAll('.card:not(.off):not(.folded)').forEach(resizeIn);
     if (!first) {{
-      try {{ history.replaceState(null, '', v === 'all'
+      try {{ history.replaceState(null, '', summary
         ? location.pathname + location.search : '#' + v); }} catch (e) {{}}
     }}
   }}
   document.querySelectorAll('#{FILTER_ID} button').forEach(function (b) {{
     b.addEventListener('click', function () {{ setFilter(b.dataset.show, false); }});
   }});
-  if (location.hash) {{ setFilter(location.hash.slice(1), true); }}
+  setFilter(location.hash ? location.hash.slice(1) : '{SUMMARY}', true);
   // Folding. The folded cards are remembered in this browser only, and a page whose
   // storage is blocked opens with every card open.
   function savedFolds() {{
@@ -983,16 +1045,18 @@ footer .prov {{ margin: 0 0 6px; }}
 """
 
 
-def _card_open(title, card, survey):
+def _card_open(title, card, survey, summary=False):
     """A card's opening tag and its title, which is the button that folds the card
-    (everything under the title hides; the page's script keeps the state)."""
-    return (f'<section class="card" data-card="{card}" data-survey="{survey}"><h2>'
+    (everything under the title hides; the page's script keeps the state). `summary`
+    keeps the card on the page's opening view."""
+    mark = " data-summary" if summary else ""
+    return (f'<section class="card" data-card="{card}" data-survey="{survey}"{mark}><h2>'
             f'<button type="button" class="fold" aria-expanded="true">'
             f'{html.escape(title)}</button></h2>\n')
 
 
 def _grid_card(title, subtitle, element_id, blocks, how=None, grid_class="votes-grid",
-               survey=BOTH, block_survey=None):
+               survey=BOTH, block_survey=None, summary=False):
     """A card of figure blocks in the wrapping grid (`.votes-grid`, named for the first
     card that used it): one across on a phone, two from 768px, three from 1100px
     (`aaii_votes.THREE_ACROSS_MIN_PX`), or never three with `grid_class` "votes-grid
@@ -1003,7 +1067,7 @@ def _grid_card(title, subtitle, element_id, blocks, how=None, grid_class="votes-
     def block(h):
         tag = f' data-survey="{block_survey[h]}"' if h in block_survey else ""
         return f'<div class="plot" data-half="{h}"{tag}></div>'
-    return (_card_open(title, element_id, survey)
+    return (_card_open(title, element_id, survey, summary)
             + _sub(subtitle, how)
             + f'<div id="{element_id}" class="{grid_class}">'
             + "".join(block(h) for h in blocks)
@@ -1012,7 +1076,8 @@ def _grid_card(title, subtitle, element_id, blocks, how=None, grid_class="votes-
 
 def _percentiles_card(blocks):
     return _grid_card(percentiles_card.TITLE, percentiles_card.SUBTITLE, PERCENTILES_ID,
-                      blocks, percentiles_card.HOW_TO_READ, block_survey=BLOCK_SURVEY)
+                      blocks, percentiles_card.HOW_TO_READ, block_survey=BLOCK_SURVEY,
+                      summary=True)
 
 
 def _naaim_card():
@@ -1055,10 +1120,11 @@ def _allocation_price_card():
 
 
 def _survey_filter(absent=()):
-    """The switch above the tiles: All, then one button a survey, less the `absent` ones.
+    """The switch above the tiles: Summary (the opening view), one button a survey less
+    the `absent` ones, then All.
     Its buttons carry `data-show`, not `data-survey`, so the filter never hides itself."""
     buttons = "".join(
-        f'<button type="button" data-show="{v}" aria-pressed="{"true" if v == "all" else "false"}">'
+        f'<button type="button" data-show="{v}" aria-pressed="{"true" if v == SUMMARY else "false"}">'
         f'{label}</button>' for v, label in SURVEY_FILTERS if v not in absent)
     return (f'<div class="pick" id="{FILTER_ID}" role="group" aria-label="Survey">'
             f'<span>Show</span>{buttons}</div>\n')

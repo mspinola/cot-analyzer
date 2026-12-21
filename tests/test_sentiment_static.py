@@ -396,7 +396,7 @@ def test_every_card_folds_from_its_title_and_carries_its_survey():
     page = st.render(_reads(), COLORS, PALETTE, votes=av.read(votes_bars),
                      allocation=aa.read(get_bars), say_do=sd.read(get_bars))
     body = page.split("<body>")[1].split("<script")[0]
-    cards = re.findall(r'<section class="card" data-card="([^"]+)" data-survey="([^"]+)">'
+    cards = re.findall(r'<section class="card" data-card="([^"]+)" data-survey="([^"]+)"(?: data-summary)?>'
                        r'<h2><button type="button" class="fold" aria-expanded="true">', body)
     assert body.count('<section class="card"') == len(cards)
     surveys = dict(cards)
@@ -469,6 +469,12 @@ def test_the_meisler_card_is_drawn_dated_credited_and_filtered():
     assert f"Meisler <b>{st._date(poll.last)}</b>" in page
     assert html.escape(mc.SOURCE) in page.split("<footer>")[1].split("</footer>")[0]
     assert 'data-show="meisler"' in page
+    buttons = re.findall(r'data-show="(\w+)"', page)
+    assert buttons == ["summary", "naaim", "aaii", "meisler", "all"]
+    # Its summary tile: the newest net spread, dated by the Saturday.
+    assert f"{poll.frame['net'].iloc[-1]:+.1f}" in page and "Meisler poll, net Up" in page
+    tile = st.meisler_tile(poll)
+    assert f"from {poll.frame.index[-2]:%b} {poll.frame.index[-2].day}" in tile["context"]
     without = st.render(_reads(), COLORS, PALETTE)
     assert mc.TITLE not in without and 'data-show="meisler"' not in without
 
@@ -482,12 +488,12 @@ def test_bofa_and_schwab_have_a_button_only_with_their_card():
         page = st.render(_reads(), COLORS, PALETTE, **cards)
         return page, re.findall(r'data-show="(\w+)"', page)
     page, buttons = shown(bofa=bofa_card.read(), stax=stax_card.read())
-    assert buttons == ["all", "naaim", "aaii", "bofa", "schwab"]
+    assert buttons == ["summary", "naaim", "aaii", "bofa", "schwab", "all"]
     # What draws NAAIM and AAII together has to hide under the other two surveys.
     for tag in (f'data-card="{st.PRICE_ID}"', f'data-card="{st.COLUMNS_ID}"', 'class="lookback"', 'id="notes"'):
         assert f'{tag} data-survey="{st.BOTH}"' in page
-    assert shown()[1] == ["all", "naaim", "aaii"]
-    assert shown(stax=stax_card.read())[1] == ["all", "naaim", "aaii", "schwab"]
+    assert shown()[1] == ["summary", "naaim", "aaii", "all"]
+    assert shown(stax=stax_card.read())[1] == ["summary", "naaim", "aaii", "schwab", "all"]
 
 
 def test_the_bofa_card_is_drawn_dated_and_credited():
@@ -500,3 +506,49 @@ def test_the_bofa_card_is_drawn_dated_and_credited():
     assert bc.SOURCE in page.split("<footer>")[1].split("</footer>")[0]
     without = st.render(_reads(), COLORS, PALETTE)
     assert bc.TITLE not in without and bc.SOURCE not in without
+
+
+def test_the_page_opens_on_a_summary_of_every_survey():
+    """Tiles for every survey, the percentiles card and the one chart that draws the
+    surveys together. Each survey's own cards wait behind its button."""
+    import re
+
+    from components import bofa_card, stax_card
+    page = st.render(_reads(), COLORS, PALETTE, bofa=bofa_card.read(), stax=stax_card.read())
+    body = page.split("<body>")[1].split("<script")[0]
+    flt = body.split(f'id="{st.FILTER_ID}"')[1].split("</div>")[0]
+    assert re.findall(r'data-show="(\w+)" aria-pressed="true"', flt) == [st.SUMMARY]
+    # What the summary keeps, and nothing else.
+    kept = re.findall(r'<(?:section|div) class="[^"]*"(?: data-card="([^"]+)")?[^>]*data-summary', body)
+    marked = re.findall(r'<[^>]*data-summary[^>]*>', body)
+    assert [m for m in marked if f'id="{st.READINGS_ID}"' in m]
+    assert [m for m in marked if 'class="lookback"' in m]
+    # (The percentiles card joins them when the read carries percentile blocks.)
+    cards = {k for k in kept if k}
+    assert st.PRICE_ID in cards and cards <= {st.PERCENTILES_ID, st.PRICE_ID}
+    assert len(marked) == 2 + len(cards)
+    assert "summary=True" in __import__("inspect").getsource(st._percentiles_card)
+    for card in (st.BOFA_ID, st.STAX_ID, st.COLUMNS_ID):
+        assert f'data-card="{card}" data-survey' in body
+        assert f'data-card="{card}" data-survey="' in body and not re.search(
+            rf'data-card="{card}"[^>]*data-summary', body)
+    # The two monthly surveys have a tile each, so the summary covers all of them.
+    fms, stax = bofa_card.read(), stax_card.read()
+    for key, value in ((st.BOFA, f"{fms.frame['cash'].iloc[-1]:.1f}%"),
+                       (st.SCHWAB, f"{stax.frame['score'].iloc[-1]:.2f}")):
+        tile = body.split(f'data-key="{key}" data-survey="{key}">')[1].split('<div class="foot">')[0]
+        assert f'<div class="value">{value}</div>' in tile and " from " in tile
+        assert 'class="rank"' not in tile   # too short a history to rank
+    assert f'data-key="{st.BOFA}"' not in st.render(_reads(), COLORS, PALETTE)
+    # The script opens on the summary whatever the address, and All is a link (#all).
+    assert f"setFilter(location.hash ? location.hash.slice(1) : '{st.SUMMARY}', true);" in page
+    assert "el.closest('[data-summary]')" in page
+
+
+def test_a_tile_says_how_far_the_month_moved():
+    import pandas as pd
+    since = pd.Timestamp("2026-11-01")
+    assert st._moved(-0.1, " points", since) == "down 0.1 points from Nov"
+    assert st._moved(5.94, "", since) == "up 5.94 from Nov"
+    assert st._moved(2.0, "", since) == "up 2 from Nov"
+    assert st._moved(0.0, "", since) == "unchanged from Nov"
