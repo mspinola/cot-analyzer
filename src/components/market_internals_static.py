@@ -49,7 +49,7 @@ DESCRIPTION = ("Six market headwinds, daily: Nasdaq and NYSE net new 52-week hig
                "junk-against-Treasuries credit gauge, the day's breadth and an ETF table.")
 #: This page's name in the monitors row (`sentiment_static.SITES`, the one list).
 CURRENT = "Market"
-SURVEYS_URL = dict(surveys.SITES)["Surveys"]
+SURVEYS_URL = dict(surveys.SITES)["Sentiment"]
 #: Where the page is served, for the canonical link and a shared link's preview. No
 #: preview image: the page publishes one HTML file and no assets.
 URL = dict(surveys.SITES)[CURRENT]
