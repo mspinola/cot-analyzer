@@ -179,22 +179,22 @@ def test_the_monitor_row_matches_the_fund_pages_and_marks_this_page():
     """Row one of the header dbmf-tracker's `sites.py` draws on the fund pages (its
     tests/test_site_nav.py pins the same list): the trend funds folded into one entry
     that points at their summary, then ALLW and ORR, then the two market-context sites
-    after a divider, with Surveys current."""
+    after a divider, with this page (Sentiment) current."""
     links = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>([^<]+)(?:<span class="new">New</span>)?</a>',
                        st._nav())
     assert links == [("https://trend.bluemagicai.com/", "Trend following"),
                      ("https://allw.bluemagicai.com/", "ALLW"),
                      ("https://orr.bluemagicai.com/", "ORR"),
                      ("https://roundhill.bluemagicai.com/", "Roundhill"),
-                     ("https://surveys.bluemagicai.com/", "Surveys"),
+                     ("https://surveys.bluemagicai.com/", "Sentiment"),
                      ("https://internals.bluemagicai.com/", "Market"),
                      ("https://etf.bluemagicai.com/", "ETF"),
                      ("https://consensus.bluemagicai.com/", "Consensus"),
                      ("https://bluemagicai.com/", "COT Analyzer &rarr;")]
-    assert re.findall(r'aria-current="page"[^>]*>([^<]+)<', st._nav()) == ["Surveys"]
+    assert re.findall(r'aria-current="page"[^>]*>([^<]+)<', st._nav()) == ["Sentiment"]
     # The divider sits between the funds and the market-context pair.
     div = st._nav().index('<span class="div"')
-    assert st._nav().index("ORR</a>") < div < st._nav().index("Surveys</a>")
+    assert st._nav().index("ORR</a>") < div < st._nav().index("Sentiment</a>")
     # No second row here: that one belongs to the trend pages, and the fund pages the
     # group stands for are not linked one by one.
     assert 'class="pages"' not in st._nav() and "dbmf.bluemagicai.com" not in st._nav()
@@ -208,7 +208,7 @@ def test_a_new_monitor_carries_a_new_chip_until_its_day():
     assert set(st.NEW_UNTIL) <= {name for name, _ in st.SITES}
     until = st.NEW_UNTIL["Consensus"]
     assert st.is_new("Consensus", until) and not st.is_new("Consensus", until + timedelta(days=1))
-    assert not st.is_new("Surveys", date(2026, 12, 18))
+    assert not st.is_new("Sentiment", date(2026, 12, 18))
     assert st.new_chip_html("Consensus", date(2026, 12, 18)) == '<span class="new">New</span>'
     assert st.new_chip_html("Consensus", until + timedelta(days=1)) == ""
     if st.is_new("Consensus"):
@@ -227,7 +227,7 @@ def test_the_header_is_the_fund_pages_header_with_the_surveys_dates():
                      clientside_js="")
     head = re.search(r'<header class="top">.*?</header>', page, re.S).group(0)
     assert f'<div class="eyebrow">{st.EYEBROW}</div>' in head
-    assert '<h1><span class="tk">Surveys</span> NAAIM and AAII</h1>' in head
+    assert '<h1><span class="tk">Investor Sentiment</span></h1>' in head
     last = reads[s.DEFAULT_LOOKBACK].last
     for key, label in (("naaim", "NAAIM"), ("aaii", "AAII")):
         assert f"{label} <b>{st._date(last[key])}</b>" in head
@@ -552,3 +552,16 @@ def test_a_tile_says_how_far_the_month_moved():
     assert st._moved(5.94, "", since) == "up 5.94 from Nov"
     assert st._moved(2.0, "", since) == "up 2 from Nov"
     assert st._moved(0.0, "", since) == "unchanged from Nov"
+
+
+def test_the_eyebrow_names_only_the_sources_on_the_page():
+    """Since the page became "Investor Sentiment" (2026-12-21) the title names no source;
+    the eyebrow does, in page order, each later one only with its card."""
+    assert st.header_eyebrow() == "AAII · NAAIM · against SPY"
+    assert (st.header_eyebrow(bofa=1, meisler=1, stax=1)
+            == "AAII · NAAIM · BofA FMS · Schwab STAX · Meisler poll · against SPY")
+    assert st.header_eyebrow(stax=1) == "AAII · NAAIM · Schwab STAX · against SPY"
+    from components import stax_card
+    page = st.render(_reads(), COLORS, PALETTE, stax=stax_card.read())
+    assert '<div class="eyebrow">AAII · NAAIM · Schwab STAX · against SPY</div>' in page
+    assert f"<title>{st.TITLE}</title>" in page

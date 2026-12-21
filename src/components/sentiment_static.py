@@ -108,16 +108,20 @@ def plotly_js_url():
 
 CLIENTSIDE_JS = Path(__file__).resolve().parent.parent / "assets" / "clientside.js"
 
-TITLE = "Surveys, NAAIM and AAII"
-#: The fund pages' header, in their words: an uppercase eyebrow naming the source
-#: the way theirs name the fund, then the page's ticker in the accent and what it
-#: shows. "Surveys" plays the ticker, since it is what the Monitors row calls this.
-EYEBROW = "NAAIM Exposure Index · AAII Sentiment Survey · weekly, against SPY"
-#: The eyebrow once the allocation cards are on the page: two of AAII's surveys, one of
-#: them monthly, so "weekly" no longer describes the page.
-EYEBROW_ALLOCATION = ("NAAIM Exposure Index · AAII Sentiment and Asset Allocation "
-                      "Surveys · against SPY")
-H1_TICKER, H1_REST = "Surveys", "NAAIM and AAII"
+#: The page's name, "Investor Sentiment" since 2026-12-21 (Matt): it was "Surveys, NAAIM
+#: and AAII" until BofA's survey, Meisler's poll and Schwab's STAX (accounts, not a
+#: poll) joined, and listing five sources made the title too long. The sources go in the
+#: eyebrow instead.
+TITLE = "Investor Sentiment: AAII, NAAIM, BofA FMS, Schwab STAX, Meisler poll"
+#: The fund pages' header, in their words: an uppercase eyebrow naming the sources the
+#: way theirs name the fund, then the page's name in the accent. The eyebrow names only
+#: the sources whose cards are on the page (`eyebrow`).
+EYEBROW = "AAII · NAAIM · against SPY"
+#: The same with AAII's asset allocation survey on the page.
+EYEBROW_ALLOCATION = "AAII sentiment and allocation · NAAIM · against SPY"
+#: Each later source's eyebrow name, in page order after AAII and NAAIM.
+EYEBROW_MORE = (("bofa", "BofA FMS"), ("stax", "Schwab STAX"), ("meisler", "Meisler poll"))
+H1_TICKER, H1_REST = "Investor Sentiment", ""
 #: The title's ticker word. Not `--accent`: that is the app's button blue, which on
 #: this theme is #002b36, and on the #1a1a1a page drew "Surveys" at a contrast of
 #: about 1.2 to 1, an invisible word (2026-11-10 page review). The theme's blue reads
@@ -143,7 +147,8 @@ INK, INK_2, MUTED = "#eef2f5", "#b6bfc8", "#7f8993"
 #: cool toward its lows. Neither is a series colour on this page (the votes' green and
 #: red, the allocation's bonds blue is darker), so a tile never reads as one of them.
 TONE_HIGH, TONE_LOW = "#e3a33b", "#6fb0e0"
-DESCRIPTION = ("NAAIM exposure and AAII bulls minus bears against SPY, weekly, as range "
+DESCRIPTION = ("What investors say and do. NAAIM exposure and AAII bulls minus bears "
+               "against SPY, weekly, as range "
                "indexes with SPY's drawdowns behind them, and AAII members' monthly "
                "split between stocks, bonds and cash since 1987.")
 HOME = "https://bluemagicai.com/"
@@ -167,7 +172,7 @@ TREND = (("DBMF", "https://dbmf.bluemagicai.com/"),
 SITES = (("ALLW", "https://allw.bluemagicai.com/"),
          ("ORR", "https://orr.bluemagicai.com/"),
          ("Roundhill", "https://roundhill.bluemagicai.com/"),
-         ("Surveys", "https://surveys.bluemagicai.com/"),
+         ("Sentiment", "https://surveys.bluemagicai.com/"),
          ("Market", "https://internals.bluemagicai.com/"),
          ("ETF", "https://etf.bluemagicai.com/"),
          ("Consensus", "https://consensus.bluemagicai.com/"))
@@ -175,11 +180,12 @@ SITES = (("ALLW", "https://allw.bluemagicai.com/"),
 #: market-context sites is drawn before.
 SITE_TITLES = {"ALLW": "Risk parity", "ORR": "Equity long/short",
                "Roundhill": "Roundhill fund books: DRAM, CHAT, LYTE, HUMN, MARS",
-               "Surveys": "Sentiment surveys", "Market": "Market internals",
+               "Sentiment": "Investor sentiment: AAII, NAAIM, BofA FMS, Schwab STAX, Meisler poll",
+               "Market": "Market internals",
                "ETF": "ETF flows and positioning",
                "Consensus": "What newsletters, media, YouTube and TV think this week"}
-CONTEXT_FROM = "Surveys"
-CURRENT = "Surveys"
+CONTEXT_FROM = "Sentiment"
+CURRENT = "Sentiment"
 #: Entries that carry a small "New" chip in the monitors row and the app's Monitors
 #: menu, and the last day they carry it (Matt, 2026-12-18: call out the new Consensus
 #: links). A page republishes when its content changes, so the chip leaves with the
@@ -520,11 +526,21 @@ def _header(read, allocation=None, bofa=None, stax=None, meisler=None):
             if parts else "")
     asof += ('<a href="https://naaim.org/" rel="noopener">naaim.org</a> · '
              '<a href="https://www.aaii.com/" rel="noopener">aaii.com</a>')
-    eyebrow = EYEBROW if allocation is None else EYEBROW_ALLOCATION
+    eyebrow = header_eyebrow(allocation, bofa=bofa, stax=stax, meisler=meisler)
     return ('<header class="top"><div>'
             f'<div class="eyebrow">{html.escape(eyebrow)}</div>'
-            f'<h1><span class="tk">{html.escape(H1_TICKER)}</span> {html.escape(H1_REST)}</h1>'
+            f'<h1><span class="tk">{html.escape(H1_TICKER)}</span>'
+            f'{" " + html.escape(H1_REST) if H1_REST else ""}</h1>'
             f'</div><div class="asof">{asof}</div></header>')
+
+
+def header_eyebrow(allocation=None, **later):
+    """The eyebrow: AAII and NAAIM, then each later source whose card is on the page
+    (`later`: bofa, meisler, stax, each its card's read or None)."""
+    base = EYEBROW if allocation is None else EYEBROW_ALLOCATION
+    head, tail = base.rsplit(" · ", 1)
+    more = [name for key, name in EYEBROW_MORE if later.get(key) is not None]
+    return " · ".join([head, *more, tail])
 
 
 def base_css():

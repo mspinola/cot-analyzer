@@ -33,7 +33,7 @@ def test_the_monitors_menu_groups_the_tape_the_trend_books_and_the_other_funds()
         "Market": [
             ("Market Internals", "https://internals.bluemagicai.com/"),
             ("ETF Positioning", "https://etf.bluemagicai.com/"),
-            ("Sentiment Surveys", "https://surveys.bluemagicai.com/")],
+            ("Investor Sentiment", "https://surveys.bluemagicai.com/")],
         "Consensus": [
             ("Consensus Snapshot", "https://consensus.bluemagicai.com/")],
         "Trend Followers": [
