@@ -14,8 +14,9 @@ them once the poll closes ("Final results"), the vote count, and the post's link
 Saturday. The live file is `social/meisler_poll/polls.csv` in the marketdata store, which
 the Windows producer writes and mirrors to the Mac and the VPS, the same road AAII's and
 NAAIM's hand-typed weeks take. `meisler_poll.csv`, beside this file, is the history read
-from her timeline on 2026-12-21 (back to December 2024; 2026-09-26 and 2026-10-03 had no
-poll in the search and are left out, not filled). It seeds the store file on the first
+from her timeline on 2026-12-21, back to 2024-12-07: X serves her timeline and search no
+further back, though she has run the poll since about 2019. 2026-09-26 had no poll and is
+left out, not filled. It seeds the store file on the first
 entry and stands in for it wherever the store has none, as in tests.
 
 **Keeping it current.** The poll is posted around 7 AM New York time on Saturday and closes
