@@ -286,7 +286,7 @@ pinned bar under the title links to each of those sections and to the year page.
 | `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | the camp columns of the Agreement table (there is no separate scoreboard section): each camp's written call, with that camp's mean score and source count under it (no cell colour and no bar; every call gets a small muted dot, "No read" and neutral calls are greyed, a bracketed "(Nathan only)" is printed small under the call; Matt, Dec 17). The reading notes sit under a "How to read this" fold. A row with a null asset (Fed policy) is printed as a line under the table. The `Consensus call`, `Agreement` and `Why` columns are still written and checked, but only the camp cells are drawn |
 | `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
-| `ags` | `{intro, usda: {date, next}, funds_date, funds_prev, crops: [{crop, price, usda, braun, funds: {net, change, low, high}}], bullets, links, note}` | "Ags: corn, soybeans and wheat", after the surveys (below). Beside the score, never in it |
+| `ags` | `{intro, usda: {date, next}, funds_date, funds_prev, crops: [{crop, price, usda, analysts: [{name, show, lean, view}], funds: {net, change, low, high}}], bullets, links, note}` | "Ags: corn, soybeans and wheat", after the surveys (below). Beside the score, never in it |
 | `numbers` | table | key numbers |
 | `catalysts` | list of text | next week's catalysts |
 | `details` | list of tables with `title` | folded supporting tables |
@@ -318,15 +318,18 @@ is drawn last).
 ## The Ags section
 
 Three reads of the grain markets side by side (Matt, Dec 22, 2026). None of the scored
-voices covers agriculture, and one analyst is not a crowd, so the section has no stance
-rows and the checker fails a week that scores Karen Braun.
+voices covers agriculture, and a few grain specialists are not the crowd this page measures,
+so the section has no stance rows and the checker fails a week that scores one of them. The
+analysts are the `[[ags]]` entries in `config/consensus_sources.toml`; each has a lean
+(bullish, neutral, bearish) per crop, and the page counts them so agreement shows.
 
 ```mermaid
 flowchart LR
   U[USDA WASDE<br/>monthly] --> A
   F[(cotdata store<br/>CFTC disaggregated)] -->|consensus_gather.py: ags.md| A
-  K[Karen Braun<br/>X posts, Iowa PBS transcripts] --> A
-  A[ags section of the week's file] --> T[one row per crop<br/>USDA, funds, Braun]
+  P[Podcasts with transcripts<br/>Vaclavik, Commodity Week] -->|consensus_gather.py: voices/| A
+  K[Read in the browser<br/>Braun, Castle, Market to Market] --> A
+  A[ags section of the week's file] --> T[one row per crop<br/>USDA, funds, analysts]
   S[scored voices] --> H[headline consensus]
   A -. never .-x H
 ```

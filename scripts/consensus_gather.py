@@ -743,8 +743,27 @@ def ag_funds(store: Path, day: dt.date) -> dict:
     return out
 
 
-def ags(store: Path, day: dt.date, config: dict) -> str:
-    """ags.md: the fund numbers ready to paste, then where to read the other two columns."""
+def ag_podcasts(config: dict, start, end, out: Path) -> dict[str, str]:
+    """Read the `[[ags]]` sources that have a podcast feed the way a voice is read, with
+    their transcripts, into voices/. They stay out of the manifest and INDEX, which list
+    the scored voices. Returns {name: one line on what was found}."""
+    got = {}
+    for s in config.get("ags", []):
+        if not s.get("podcasts"):
+            continue
+        r = gather_voice({**s, "group": "Ags (never scored)"}, start, end, out, {})
+        n = save_transcripts(r, out)
+        path = out / "voices" / f"{slug(s['name'])}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(voice_markdown(r), encoding="utf-8")
+        got[s["name"]] = (f"{len(r['items'])} episodes, {n} with transcripts: "
+                          f"voices/{path.name}" + "".join(f"; error: {e}" for e in r["errors"]))
+    return got
+
+
+def ags(store: Path, day: dt.date, config: dict, read: dict[str, str] | None = None) -> str:
+    """ags.md: the fund numbers ready to paste, then where to read the other two columns.
+    `read` is what `ag_podcasts` found."""
     head = [f"# Ags section, inputs up to {day} (beside the score, never a stance row)", ""]
     try:
         funds = ["Fund positioning, computed from the cotdata store. Copy as is:", "```json",
@@ -755,6 +774,8 @@ def ags(store: Path, day: dt.date, config: dict) -> str:
     todo = ["Still to read:"]
     for s in config.get("ags", []):
         todo.append(f"- {s['name']}: {s['note']}")
+        if s["name"] in (read or {}):
+            todo.append(f"  - {read[s['name']]}")
         todo += [f"  - {u}" for u in s.get("browser", [])]
     return "\n".join(head + funds + todo + ["", "Closes: the ZC, ZS and ZW rows of prices.md.", ""])
 
@@ -965,7 +986,7 @@ def main(argv=None) -> int:
     if not midweek:
         (out / "ags.md").write_text(
             ags(Path(args.cot_store).expanduser(), dt.date.today() if week > dt.date.today()
-                else week, config), encoding="utf-8")
+                else week, config, ag_podcasts(config, start, end, out)), encoding="utf-8")
     store = Path(args.store).expanduser()
     retail, retail_status = retail_summary(args.vps, midweek or week, store, live=bool(midweek))
     if retail is not None:
@@ -1004,7 +1025,7 @@ def main(argv=None) -> int:
                f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
                "Surveys: surveys.md",
                "Closes for the numbers table: prices.md",
-               "Ags section (funds computed, USDA and Karen Braun to read): ags.md", ""]
+               "Ags section (funds computed, USDA and the grain analysts to read): ags.md", ""]
         for c in captures:
             idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
     idx.insert(-1, f"YouTube captions: {caps['read']} videos read, {caps['cached']} already "

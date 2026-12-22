@@ -32,7 +32,7 @@ import html
 import json
 import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -494,20 +494,39 @@ def _funds_cell(f, prev):
             f'<span>{ends[1]}</span></small>')
 
 
+#: An analyst's lean on a crop, and the dot it is drawn with.
+LEANS = {"bullish": "pos", "neutral": "neu", "bearish": "neg"}
+
+
+def _analysts_cell(analysts):
+    """What the grain analysts said about one crop: a count of the leans, so agreement
+    shows at a glance, then one line each. Someone with no view that week is not listed."""
+    if not analysts:
+        return '<span class="nt">No views this week</span>'
+    n = Counter(x["lean"] for x in analysts)
+    tally = ", ".join(f"{n[lean]} {lean}" for lean in LEANS if n[lean])
+    lines = "".join(
+        f'<p class="an"><i class="nd {LEANS[x["lean"]]}" role="img" aria-label="{x["lean"]}"></i>'
+        f'<b>{_e(x["name"])}</b>{" (" + _e(x["show"]) + ")" if x.get("show") else ""}: '
+        f'{_e(x["view"])}</p>' for x in analysts)
+    return f"<small>{tally}</small>{lines}"
+
+
 def _ags(a):
     """The grain markets, beside the consensus and never in it: per crop, what USDA's
-    monthly supply and demand report says, how funds are positioned (CFTC), and what Karen
-    Braun makes of it. One analyst is not a crowd, so nothing here is a stance row."""
+    monthly supply and demand report says, how funds are positioned (CFTC), and what a
+    handful of grain analysts make of it. They are specialists, not the crowd this page
+    measures, so nothing here is a stance row."""
     usda, prev = a["usda"], _short_date(a["funds_prev"])
     cols = ["Crop", f'USDA report, {_short_date(usda["date"])}',
-            f'Funds, {_short_date(a["funds_date"])}', "Karen Braun"]
+            f'Funds, {_short_date(a["funds_date"])}', "What analysts say"]
     rows = []
     for c in a["crops"]:
         price = f'<small>{_e(c["price"])}</small>' if c.get("price") else ""
         rows.append(f'<tr><td class="k">{_e(c["crop"])}{price}</td>'
                     f'<td data-l="{_e(cols[1])}">{_e(c["usda"])}</td>'
                     f'<td class="fu" data-l="{_e(cols[2])}">{_funds_cell(c["funds"], prev)}</td>'
-                    f'<td data-l="{_e(cols[3])}">{_e(c["braun"])}</td></tr>')
+                    f'<td class="ans" data-l="{_e(cols[3])}">{_analysts_cell(c["analysts"])}</td></tr>')
     head = "".join(f"<th>{_e(c)}</th>" for c in cols)
     due = f' The next one is due {_short_date(usda["next"])}.' if usda.get("next") else ""
     links = " · ".join(f'<a href="{_e(x["url"])}" rel="noopener">{_e(x["label"])}</a>'
@@ -936,6 +955,10 @@ td a {{ color: var(--ink); }}
 table.ags td {{ line-height: 1.45; }}
 table.ags td small {{ display: block; font-weight: 400; font-size: 0.72rem; color: var(--ink-2); }}
 table.ags td.fu {{ min-width: 190px; }}
+table.ags td.ans {{ min-width: 280px; }}
+table.ags p.an {{ margin: 5px 0 0; }}
+table.ags p.an i.nd {{ margin-right: 6px; }}
+table.ags p.an b {{ color: var(--ink); font-weight: 600; }}
 table.ags td.fu b {{ color: var(--ink); font-weight: 600; }}
 .rng {{ display: block; position: relative; height: 2px; margin: 9px 4px 6px; background: var(--muted); }}
 .rng i {{ position: absolute; top: -4px; width: 10px; height: 10px; margin-left: -5px;

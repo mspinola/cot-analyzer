@@ -18,7 +18,7 @@ Errors (exit 1)
 - a scoreboard agreement level (High / Medium / Low) that is not the one the stance rows
   give, on an asset with five or more sources
 - malformed `beside` tiles or `source_links`
-- an `ags` section the page cannot draw or dated after the week, or Karen Braun in the
+- an `ags` section the page cannot draw or dated after the week, or a grain analyst in the
   stance rows (she sits beside the score)
 - a `stories` entry without id/title/theme/mood/voices/of, an id that is not a slug or is
   listed twice, a theme or mood the year page does not know, `voices` outside 1..`of`,
@@ -127,6 +127,11 @@ def registry() -> dict[str, dict]:
     return {v["name"]: v for v in tomllib.loads(SOURCES.read_text(encoding="utf-8"))["voice"]}
 
 
+def ag_names() -> set[str]:
+    """Who the Ags section is read from (`[[ags]]`); none of them is a scored voice."""
+    return {s["name"] for s in tomllib.loads(SOURCES.read_text(encoding="utf-8")).get("ags", [])}
+
+
 def story_registry() -> dict[str, dict]:
     return {v["id"]: v for v in tomllib.loads(STORIES.read_text(encoding="utf-8"))["story"]}
 
@@ -178,19 +183,24 @@ def check_stories(doc, known) -> tuple[list[str], list[str]]:
 
 def check_ags(doc) -> tuple[list[str], list[str]]:
     """The `ags` section: grain markets beside the score. The fund numbers must be numbers
-    the page can draw, nothing may be dated after the week, and Karen Braun is never a
-    stance row (one analyst is not a crowd)."""
+    the page can draw, nothing may be dated after the week, and nobody read for this
+    section is ever a stance row."""
     errors, warnings = [], []
-    if any(r.get("source") == "Karen Braun" for r in doc.get("stances", [])):
-        errors.append("stances: Karen Braun belongs in `ags`, beside the score, not in it")
     ags = doc.get("ags")
+    known = ag_names()
+    crops = ags.get("crops") if isinstance(ags, dict) else None
+    people = {x["name"] for c in (crops if isinstance(crops, list) else [])
+              if isinstance(c, dict) and isinstance(c.get("analysts"), list)
+              for x in c["analysts"] if isinstance(x, dict) and isinstance(x.get("name"), str)}
+    for name in sorted({str(r.get("source")) for r in doc.get("stances", [])} & (known | people)):
+        errors.append(f"stances: {name} belongs in `ags`, beside the score, not in it")
     try:
         week = dt.date.fromisoformat(str(doc.get("week")))
     except ValueError:
         return errors, warnings   # reported with the file name
     if ags is None:
         if week >= AGS_FROM:
-            warnings.append("no `ags` section (USDA, fund positioning, Karen Braun)")
+            warnings.append("no `ags` section (USDA, fund positioning, grain analysts)")
         return errors, warnings
     if not isinstance(ags, dict) or not isinstance(ags.get("usda"), dict) \
             or not isinstance(ags.get("crops"), list) or not ags["crops"]:
@@ -219,9 +229,21 @@ def check_ags(doc) -> tuple[list[str], list[str]]:
     for i, c in enumerate(ags["crops"]):
         where = f"ags.crops[{i}] ({c.get('crop') if isinstance(c, dict) else c!r})"
         if not isinstance(c, dict) or not all(
-                str(c.get(k) or "").strip() for k in ("crop", "usda", "braun")):
-            errors.append(f"{where}: needs crop, usda, funds and braun")
+                str(c.get(k) or "").strip() for k in ("crop", "usda")) \
+                or not isinstance(c.get("analysts"), list):
+            errors.append(f"{where}: needs crop, usda, funds and an analysts list")
             continue
+        for x in c["analysts"]:
+            if not isinstance(x, dict) or x.get("lean") not in ("bullish", "neutral", "bearish") \
+                    or not all(isinstance(x.get(k), str) and x[k].strip() for k in ("name", "view")):
+                errors.append(f"{where}: {x!r} must be {{name, lean, view}}, lean one of "
+                              "bullish, neutral, bearish")
+            elif not {x["name"], x.get("show")} & known:
+                errors.append(f"{where}: neither {x['name']} nor their show is an [[ags]] "
+                              "source in config/consensus_sources.toml")
+        names = [x.get("name") for x in c["analysts"] if isinstance(x, dict)]
+        if len(names) != len(set(map(str, names))):
+            errors.append(f"{where}: an analyst is listed twice")
         f = c.get("funds")
         if not isinstance(f, dict) or not all(
                 isinstance(f.get(k), int) and not isinstance(f.get(k), bool)

@@ -388,7 +388,8 @@ def test_export_pdf_button_and_print_rules_keep_the_dots():
 def _ags(**kw):
     a = {"usda": {"date": "2026-12-10", "next": "2027-01-12"},
          "funds_date": "2026-12-16", "funds_prev": "2026-12-08",
-         "crops": [{"crop": "Corn", "usda": "Stocks <up>.", "braun": "Sees upside.",
+         "crops": [{"crop": "Corn", "usda": "Stocks <up>.", 
+                    "analysts": [{"name": "Karen Braun", "lean": "bullish", "view": "Sees upside."}],
                     "funds": {"net": -203136, "change": -75895, "low": -353983, "high": 431062}}]}
     a.update(kw)
     return a
@@ -402,6 +403,16 @@ def test_ags_sits_after_the_surveys_and_says_it_is_not_scored():
     assert "Not part of the consensus score" in out and "due Jan 12" in out
     assert "Stocks &lt;up&gt;." in out
     assert 'id="ags"' not in cp.render(_doc())     # a week without it draws nothing
+
+
+def test_the_analysts_cell_counts_the_leans_and_names_the_show():
+    who = {"name": "Karen Braun", "lean": "bullish", "view": "Up <soon>."}
+    guest = {"name": "A Guest", "show": "Commodity Week", "lean": "bearish", "view": "Lower."}
+    out = cp._analysts_cell([who, guest, dict(guest, name="B")])
+    assert "<small>1 bullish, 2 bearish</small>" in out
+    assert "<b>A Guest</b> (Commodity Week): Lower." in out
+    assert 'aria-label="bearish"' in out and "Up &lt;soon&gt;." in out
+    assert "No views this week" in cp._analysts_cell([])
 
 
 @pytest.mark.parametrize("net, change, head, moved", [

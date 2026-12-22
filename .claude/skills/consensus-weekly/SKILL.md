@@ -324,14 +324,17 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
     month against last and against the trade's average estimate, and the farm price. The
     report is monthly: between reports keep last week's cells and `usda.date`. When
     `usda.next` has passed, read the new one and set the next date.
-  - `braun`: what Karen Braun said about that crop this week, in one to three short
-    sentences, paraphrased. Sources: her X posts (read as described above) and the Iowa PBS
-    Market to Market transcripts when she is the guest. A daily export-sale post is news,
-    not a view. If she gave no view on a crop, write "No view this week."; never carry an
-    old one forward.
+  - `analysts` per crop: a list of `{name, show, lean, view}` from the `[[ags]]` sources in
+    config/consensus_sources.toml (`ags.md` lists them and the transcripts it read). One
+    entry per person who gave a view on that crop **this week**, one or two short sentences,
+    paraphrased. `lean` is `bullish`, `neutral` (mixed, or "wait") or `bearish` on the price
+    over the coming weeks, by what they said, not by what the chart did. On a guest show
+    the `name` is the guest and `show` the program; a guest who is already on the list is
+    one view, not two. An export-sale or yield post is news, not a view. Leave out anyone
+    with no view that week; never carry an old one forward. The page counts the leans.
   - `price`: Friday's close and the week's change, from the ZC, ZS and ZW rows of
     `prices.md` (cents: 441.25 is $4.41), naming the contract month; if the row says "rolled", give the close without a change.
-  - `bullets`: two or three. Where do USDA, the funds and Braun disagree, which side is
+  - `bullets`: two or three. Where do USDA, the funds and the analysts disagree, which side is
     crowded, and what is the next date that could change it.
 - `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
   The **Conviction** column is the herd's, and it is computed: from the asset's stance
