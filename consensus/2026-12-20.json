@@ -1215,6 +1215,155 @@
    "Fading Soloway on the dollar agrees with Brooks, 42 Macro and Navigating The Market, against the new peak-dollar calls."
   ]
  },
+ "ags": {
+  "intro": "What the government's monthly report says, how funds are positioned, and what grain analysts make of it.",
+  "usda": {
+   "date": "2026-12-10",
+   "next": "2027-01-12"
+  },
+  "funds_date": "2026-12-16",
+  "funds_prev": "2026-12-08",
+  "crops": [
+   {
+    "crop": "Corn",
+    "price": "$4.41 a bushel, −0.6% on the week (March future, Dec 18)",
+    "usda": "US ending stocks raised by 100 million bushels to 1.858 billion on weaker exports; the trade expected 1.775 billion. Farm price unchanged at $4.60.",
+    "funds": {
+     "net": -203136,
+     "change": -75895,
+     "low": -353983,
+     "high": 431062
+    },
+    "analysts": [
+     {
+      "name": "Karen Braun",
+      "lean": "bullish",
+      "view": "the most upside of the three crops, because funds are so bearish. It still needs a trigger, such as fewer US acres or better exports."
+     },
+     {
+      "name": "Joe Vaclavik",
+      "lean": "neutral",
+      "view": "thinks the market already trades on bigger stocks than USDA shows, near 1.96 billion bushels. Exports lag and the chart is ugly."
+     },
+     {
+      "name": "Greg Johnson",
+      "show": "Commodity Week",
+      "lean": "neutral",
+      "view": "most of the bad news is probably in the price."
+     },
+     {
+      "name": "Dave Chatterton",
+      "show": "Commodity Week",
+      "lean": "neutral",
+      "view": "a rally after the holidays is one for farmers to sell into."
+     }
+    ]
+   },
+   {
+    "crop": "Soybeans",
+    "price": "$12.71 a bushel, +0.6% on the week (January future, Dec 18)",
+    "usda": "US ending stocks unchanged at 300 million bushels, as the trade expected. Farm price unchanged at $12.10.",
+    "funds": {
+     "net": 112920,
+     "change": -4441,
+     "low": -185750,
+     "high": 266031
+    },
+    "analysts": [
+     {
+      "name": "Greg Johnson",
+      "show": "Commodity Week",
+      "lean": "bearish",
+      "view": "significant downside if South American weather settles and funds sell what they hold."
+     },
+     {
+      "name": "Karen Braun",
+      "lean": "neutral",
+      "view": "funds favor soybeans over corn to an unusual degree. Europe may buy more US meal, but it will not replace China."
+     },
+     {
+      "name": "Joe Vaclavik",
+      "lean": "neutral",
+      "view": "the chart looks weak, and the low near $12.31 needs to hold. Processors may tighten supply in two or three months."
+     },
+     {
+      "name": "Dave Chatterton",
+      "show": "Commodity Week",
+      "lean": "neutral",
+      "view": "patience: Brazil's weather is uneven, but US crush margins are softening."
+     },
+     {
+      "name": "Mike Castle",
+      "lean": "neutral",
+      "view": "the Trump–Xi meeting gave little detail, and demand for the 2027 crop rests on Chinese buying."
+     }
+    ]
+   },
+   {
+    "crop": "Wheat",
+    "price": "$5.51 a bushel, −1.7% on the week (March future, Dec 18)",
+    "usda": "US ending stocks up 5 million bushels to 748 million; world stocks raised too. Farm price cut by 10 cents to $6.10.",
+    "funds": {
+     "net": -86163,
+     "change": -6918,
+     "low": -126895,
+     "high": 14654
+    },
+    "analysts": [
+     {
+      "name": "Karen Braun",
+      "lean": "bearish",
+      "view": "world supply is ample, with a much bigger Australian crop than expected, and a strong dollar hurts wheat most."
+     },
+     {
+      "name": "Joe Vaclavik",
+      "lean": "bearish",
+      "view": "the market trades very poorly and needs demand."
+     }
+    ]
+   }
+  ],
+  "bullets": [
+   "Where they disagree: on corn, USDA's bigger stocks and the funds' growing short point the same way. Karen Braun is the only one of four analysts who sees upside, and the size of that short is her reason.",
+   "No bulls on soybeans: funds are still net long 113,000 soybean contracts, and none of the five analysts is bullish.",
+   "The swing: on Sep 1 funds were net long 431,000 corn contracts, the most in three years. Fifteen weeks later they are net short 203,000.",
+   "What could change it: USDA's next supply and demand report on Jan 12. The US–China trade truce runs out on Jan 10; both governments say they will extend it, but no terms are out."
+  ],
+  "links": [
+   {
+    "label": "USDA WASDE, Dec 10",
+    "url": "https://www.usda.gov/oce/commodity/wasde/wasde1226.txt"
+   },
+   {
+    "label": "trade estimates (ProAg)",
+    "url": "https://www.proag.com/news/december-wasde-mostly-matches-expectations-for-corn-soybeans-and-wheat/"
+   },
+   {
+    "label": "CFTC Commitments of Traders",
+    "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm"
+   },
+   {
+    "label": "Karen Braun on X",
+    "url": "https://x.com/kannbwx"
+   },
+   {
+    "label": "Braun on Iowa PBS, Dec 18",
+    "url": "https://www.iowapbs.org/shows/mtom/market-plus/extra/14865/soybean-meal-exports-and-corns-rally-potential-karen-braun"
+   },
+   {
+    "label": "Grain Markets and Other Stuff (Vaclavik)",
+    "url": "https://www.buzzsprout.com/793022"
+   },
+   {
+    "label": "Commodity Week, Dec 18",
+    "url": "https://extension.illinois.edu/podcasts/commodity-week/dec-18-commodity-week-0"
+   },
+   {
+    "label": "Mike Castle in Farm Futures, Dec 17",
+    "url": "https://www.farmprogress.com/management/top-tips-are-soybeans-ready-to-take-the-lead-"
+   }
+  ]
+ },
  "numbers": {
   "columns": [
    "Number",

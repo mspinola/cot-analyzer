@@ -32,7 +32,7 @@ import html
 import json
 import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -457,6 +457,91 @@ def _beside(b, stances, focus):
                  sub=b.get("intro"))
 
 
+def _short_date(day):
+    d = datetime.strptime(day, "%Y-%m-%d")
+    return f"{d:%b} {d.day}"
+
+
+def _contracts(n):
+    """A contract count to the nearest thousand: 203136 is '203,000'."""
+    return f"{round(abs(n), -3):,}"
+
+
+def _funds_cell(f, prev):
+    """Managed money's net position in one crop, from the numbers in the week's file: the
+    side and size, the change since the weekly report before (`prev`, its date), and a
+    line marking where that sits between the lowest and highest net of three years."""
+    net, before = f["net"], f["net"] - f["change"]
+    side = "long" if net > 0 else "short"
+    if net == 0:
+        head = "Flat"
+    else:
+        head = f"Net {side} {_contracts(net)}"
+    if before * net < 0:
+        moved = f'was net {"long" if before > 0 else "short"} {_contracts(before)} on {prev}'
+    elif abs(f["change"]) < 500:
+        moved = f"little changed since {prev}"
+    else:
+        more = "more" if abs(net) > abs(before) else "less"
+        moved = f'{_contracts(f["change"])} {more} {side if net else "exposed"} than {prev}'
+    span = f["high"] - f["low"]
+    at = 100 * (net - f["low"]) / span if span else 50
+    ends = [f'{"+" if v > 0 else "−" if v < 0 else ""}{_contracts(v)}' for v in (f["low"], f["high"])]
+    return (f'<b>{head}</b><small>{_e(moved)}</small>'
+            f'<span class="rng" role="img" aria-label="{at:.0f}% of the way from the lowest to '
+            f'the highest net position of the last three years"><i style="left:{at:.0f}%"></i></span>'
+            f'<small class="ends"><span>{ends[0]}</span><span>3-yr range</span>'
+            f'<span>{ends[1]}</span></small>')
+
+
+#: An analyst's lean on a crop, and the dot it is drawn with.
+LEANS = {"bullish": "pos", "neutral": "neu", "bearish": "neg"}
+
+
+def _analysts_cell(analysts):
+    """What the grain analysts said about one crop: a count of the leans, so agreement
+    shows at a glance, and one line each folded under it. Someone with no view that week is not listed."""
+    if not analysts:
+        return '<span class="nt">No views this week</span>'
+    n = Counter(x["lean"] for x in analysts)
+    tally = ", ".join(f"{n[lean]} {lean}" for lean in LEANS if n[lean])
+    lines = "".join(
+        f'<p class="an"><i class="nd {LEANS[x["lean"]]}" role="img" aria-label="{x["lean"]}"></i>'
+        f'<b>{_e(x["name"])}</b>{" (" + _e(x["show"]) + ")" if x.get("show") else ""}: '
+        f'{_e(x["view"])}</p>' for x in analysts)
+    return f"<details><summary>{tally}</summary>{lines}</details>"
+
+
+def _ags(a):
+    """The grain markets, beside the consensus and never in it: per crop, what USDA's
+    monthly supply and demand report says, how funds are positioned (CFTC), and what a
+    handful of grain analysts make of it. They are specialists, not the crowd this page
+    measures, so nothing here is a stance row."""
+    usda, prev = a["usda"], _short_date(a["funds_prev"])
+    cols = ["Crop", f'USDA report, {_short_date(usda["date"])}',
+            f'Funds, {_short_date(a["funds_date"])}', "What analysts say"]
+    rows = []
+    for c in a["crops"]:
+        price = f'<small>{_e(c["price"])}</small>' if c.get("price") else ""
+        rows.append(f'<tr><td class="k">{_e(c["crop"])}{price}</td>'
+                    f'<td data-l="{_e(cols[1])}">{_e(c["usda"])}</td>'
+                    f'<td class="fu" data-l="{_e(cols[2])}">{_funds_cell(c["funds"], prev)}</td>'
+                    f'<td class="ans" data-l="{_e(cols[3])}">{_analysts_cell(c["analysts"])}</td></tr>')
+    head = "".join(f"<th>{_e(c)}</th>" for c in cols)
+    due = f' The next one is due {_short_date(usda["next"])}.' if usda.get("next") else ""
+    links = " · ".join(f'<a href="{_e(x["url"])}" rel="noopener">{_e(x["label"])}</a>'
+                       for x in a.get("links", []))
+    return _card(
+        "Ags: corn, soybeans and wheat",
+        f'<div class="tw"><table class="ags"><thead><tr>{head}</tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></div>' + _bullets(a.get("bullets"))
+        + '<p class="note">Not part of the consensus score. Funds are managed money, futures '
+          'and options combined, in contracts. USDA\'s supply and demand report (WASDE) is '
+          f'monthly.{due}' + (f' {_e(a["note"])}' if a.get("note") else "") + "</p>"
+        + (f'<p class="note">Sources: {links}</p>' if links else ""),
+        sub=a.get("intro"), sid="ags")
+
+
 def _scores_fold(stances, links):
     """Every score behind the page, one row per source, so a reader can check a call:
     the source (linked when the week's `source_links` has it), its camp, and each asset
@@ -599,7 +684,7 @@ def _header(doc):
 #: label in the jump bar. The landing itself (bottom line, drivers, herd trader) comes first
 #: and is not in the bar.
 SECTIONS = (("fades", "Favorite fades"), ("agreement", "Agreement"), ("camps", "Camp by camp"),
-            ("surveys", "Surveys"),
+            ("surveys", "Surveys"), ("ags", "Ags"),
             ("numbers", "Numbers and catalysts"), ("details", "Details"),
             ("coverage", "Coverage"))
 
@@ -645,6 +730,9 @@ def _sections(doc, st):
     if doc.get("beside"):
         out["surveys"] = _beside(doc["beside"], st, focus).replace(
             "<section ", '<section id="surveys" ', 1)
+
+    if doc.get("ags"):
+        out["ags"] = _ags(doc["ags"])
 
     if doc.get("numbers") or doc.get("catalysts"):
         pair = ([_card("Key numbers", _table(doc["numbers"]))] if doc.get("numbers") else []) \
@@ -863,6 +951,20 @@ i.nd {{ display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%;
 .tile .tr.pos {{ color: {POS}; }} .tile .tr.neg {{ color: {NEG}; }}
 .tile .tt {{ font-size: 0.8rem; color: var(--ink-2); line-height: 1.4; }}
 td a {{ color: var(--ink); }}
+/* Ags: the fund cell's line runs from the 3-year low to the 3-year high. */
+table.ags td {{ line-height: 1.45; }}
+table.ags td small {{ display: block; font-weight: 400; font-size: 0.72rem; color: var(--ink-2); }}
+table.ags td.fu {{ min-width: 190px; }}
+table.ags td.ans {{ min-width: 280px; }}
+table.ags td.ans summary {{ cursor: pointer; color: var(--ink); }}
+table.ags p.an {{ margin: 5px 0 0; }}
+table.ags p.an i.nd {{ margin-right: 6px; }}
+table.ags p.an b {{ color: var(--ink); font-weight: 600; }}
+table.ags td.fu b {{ color: var(--ink); font-weight: 600; }}
+.rng {{ display: block; position: relative; height: 2px; margin: 9px 4px 6px; background: var(--muted); }}
+.rng i {{ position: absolute; top: -4px; width: 10px; height: 10px; margin-left: -5px;
+  border-radius: 50%; background: var(--ink); }}
+table.ags td.fu small.ends {{ display: flex; justify-content: space-between; color: var(--muted); }}
 i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ background: {NEU}; }}
 .legend {{ font-size: 0.75rem; color: var(--muted); margin: 8px 0 0; }}
 .legend i {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }}

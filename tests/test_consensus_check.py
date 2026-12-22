@@ -4,6 +4,7 @@ import datetime as dt
 import importlib.util
 import json
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -715,3 +716,89 @@ def test_the_daily_media_collector_fills_the_store_and_the_gatherer_reads_it(tmp
     tally = g.add_audio([r], tmp_path / "mac-cache", also=[folder / "audio"])
     assert tally["cached"] == 3 and tally["read"] == 0 and len(heard) == 3
     assert not (tmp_path / "mac-cache").exists()
+
+
+def _ags(**kw):
+    a = {"usda": {"date": "2026-12-10", "next": "2027-01-12"},
+         "funds_date": "2026-12-23", "funds_prev": "2026-12-16",
+         "crops": [{"crop": "Corn", "usda": "Stocks up.",
+                    "analysts": [{"name": "Karen Braun", "lean": "bullish", "view": "Sees upside."}],
+                    "funds": {"net": -5, "change": -1, "low": -9, "high": 9}}]}
+    a.update(kw)
+    return a
+
+
+def test_a_clean_ags_section_passes_and_a_missing_one_warns(tmp_path):
+    errors, warnings = check.check(_week(tmp_path, ags=_ags()), VOICES)
+    assert not errors and not any("ags" in w for w in warnings)
+    assert any("no `ags`" in w for w in check.check(_week(tmp_path), VOICES)[1])
+
+
+def test_ags_numbers_and_dates_must_hold_together(tmp_path):
+    def errs(**kw):
+        return " ".join(check.check(_week(tmp_path, ags=_ags(**kw)), VOICES)[0])
+    crop = _ags()["crops"][0]
+    assert "outside its own range" in errs(crops=[dict(crop, funds=dict(crop["funds"], net=10))])
+    assert "whole numbers" in errs(crops=[dict(crop, funds={"net": "5"})])
+    assert "needs crop" in errs(crops=[dict(crop, analysts=None)])
+    assert not errs(crops=[dict(crop, analysts=[])])     # nobody had a view: fine
+    who = crop["analysts"][0]
+    assert "lean one of" in errs(crops=[dict(crop, analysts=[dict(who, lean="up")])])
+    assert "listed twice" in errs(crops=[dict(crop, analysts=[who, who])])
+    assert "is an [[ags]] source" in errs(crops=[dict(crop, analysts=[dict(who, name="Someone")])])
+    assert not errs(crops=[dict(crop, analysts=[dict(who, name="Someone", show="Commodity Week")])])
+    assert "after the week" in errs(funds_date="2026-12-30", funds_prev="2026-12-23")
+    assert "weekly report before" in errs(funds_prev="2026-12-21")
+    late = check.check(_week(tmp_path, ags=_ags(usda={"date": "2026-11-10",
+                                                      "next": "2026-12-10"})), VOICES)[1]
+    assert any("still shows" in w for w in late)
+
+
+def test_a_grain_analyst_is_never_a_stance_row(tmp_path):
+    crop = _ags()["crops"][0]
+    guest = {"name": "A Guest", "show": "Commodity Week", "lean": "bearish", "view": "Lower."}
+    p = _week(tmp_path, ags=_ags(crops=[dict(crop, analysts=[guest])]), stances=[
+        {"source": s, "group": "Newsletters", "asset": "Corn", "stance": 1}
+        for s in ("Joe Vaclavik", "A Guest")])
+    errors = check.check(p, VOICES)[0]
+    assert {"stances: %s belongs in `ags`, beside the score, not in it" % s
+            for s in ("Joe Vaclavik", "A Guest")} <= set(errors)
+
+
+def test_ag_podcasts_are_read_with_transcripts_but_are_not_voices(tmp_path, monkeypatch):
+    feed = (b'<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><item>'
+            b"<title>Corn talk</title><pubDate>Fri, 25 Dec 2026 11:00:00 +0000</pubDate>"
+            b'<podcast:transcript url="https://x/t.vtt" type="text/vtt"/></item></channel></rss>')
+    pages = {"https://x/feed": feed, "https://x/t.vtt": b"WEBVTT\n\nCorn looks heavy."}
+    monkeypatch.setattr(gather, "fetch", lambda url, timeout=0: pages[url])
+    config = {"ags": [{"name": "Joe V", "podcasts": ["https://x/feed"], "note": "n"},
+                      {"name": "USDA", "note": "n"}]}
+    start, end = gather.window(dt.date(2026, 12, 27))
+    read = gather.ag_podcasts(config, start, end, tmp_path)
+    assert list(read) == ["Joe V"] and "1 episodes, 1 with transcripts" in read["Joe V"]
+    assert "Corn looks heavy." in next((tmp_path / "voices" / "joe-v").glob("*.txt")).read_text()
+    assert "voices/joe-v.md" in gather.ags(tmp_path, dt.date(2026, 12, 27), config, read)
+    names = {v["name"] for v in check.registry().values()}
+    assert check.ag_names() and not check.ag_names() & names
+
+
+def _fake_cot(monkeypatch, frames):
+    import types
+    mod = types.ModuleType("cotdata")
+    mod.get_cot = lambda sym, report, combined: frames[sym]
+    monkeypatch.setitem(sys.modules, "cotdata", mod)
+
+
+def test_fund_positioning_uses_only_reports_out_by_the_sunday(tmp_path, monkeypatch):
+    import pandas as pd
+    idx = pd.to_datetime(["2026-12-08", "2026-12-16", "2026-12-23", "2026-12-26"])
+    df = pd.DataFrame({"M_Money_Positions_Long_All": [10, 20, 30, 99],
+                       "M_Money_Positions_Short_All": [40, 25, 80, 0]}, index=idx)
+    _fake_cot(monkeypatch, {"ZC": df, "ZS": df, "ZW": df})
+    got = gather.ag_funds(tmp_path, dt.date(2026, 12, 27))
+    assert (got["funds_date"], got["funds_prev"]) == ("2026-12-23", "2026-12-16")
+    assert got["crops"][0] == {"crop": "Corn", "funds": {
+        "net": -50, "change": -45, "low": -50, "high": -5}}
+    _fake_cot(monkeypatch, {"ZC": df, "ZS": df, "ZW": df.iloc[:2]})   # a half-synced store
+    note = gather.ags(tmp_path, dt.date(2026, 12, 27), {"ags": [{"name": "USDA", "note": "n"}]})
+    assert "NOT READ" in note and "different reports" in note and "- USDA: n" in note

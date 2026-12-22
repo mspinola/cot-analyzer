@@ -73,6 +73,39 @@ hosts = [
 
 # --- Newsletters (16) -------------------------------------------------------------
 
+# The Ags section: read for the grain table beside the score. Not voices: never scored,
+# never counted in "N of 48" (Matt, Dec 22, 2026).
+[[ags]]
+name = "Karen Braun"
+browser = ["https://x.com/kannbwx"]
+note = "Chief market analyst at Zaner Ag Hedge; her Reuters column has ended. Read the week's posts on X. Her newsletter is by sign-up and is not read"
+
+[[ags]]
+name = "Joe Vaclavik"
+podcasts = ["https://rss.buzzsprout.com/793022.rss"]
+note = "Standard Grain; hosts Grain Markets and Other Stuff, most weekdays, with transcripts. Newest episodes first. Keep his own view apart from a guest's"
+
+[[ags]]
+name = "Mike Castle"
+browser = ["https://x.com/mike_castle2"]
+note = "StoneX. Took over from Arlan Suderman, who retired in the fall of 2026. Mostly data posts; use the ones that give a view"
+
+[[ags]]
+name = "Commodity Week"
+podcasts = ["https://feeds.transistor.fm/commodity-week"]
+browser = ["https://extension.illinois.edu/podcasts/commodity-week"]
+note = "University of Illinois, hosted by Todd Gleason, Fridays, with transcripts. The views are the guests': name the guest, with this as the show. If the feed has no episode for the week, the show's page has a summary"
+
+[[ags]]
+name = "Market to Market"
+browser = ["https://www.iowapbs.org/shows/mtom/market-plus"]
+note = "Iowa PBS, Fridays, one guest analyst, full transcript. Name the guest, with this as the show. When the guest is already on this list, it is one view, not two"
+
+[[ags]]
+name = "USDA WASDE"
+browser = ["https://www.usda.gov/oce/commodity/wasde"]
+note = "Monthly, near the 10th, noon ET. The text version is /oce/commodity/wasde/wasdeMMYY.txt under the same address (wasde1226.txt is December 2026): US ending stocks and the farm price, this month against last. The average trade estimate comes from a write-up"
+
 [[voice]]
 name = "Real Investment Advice / Lance Roberts"
 url = "https://realinvestmentadvice.com/"
