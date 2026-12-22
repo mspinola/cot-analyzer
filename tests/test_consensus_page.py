@@ -388,7 +388,7 @@ def test_export_pdf_button_and_print_rules_keep_the_dots():
 def _ags(**kw):
     a = {"usda": {"date": "2026-12-10", "next": "2027-01-12"},
          "funds_date": "2026-12-16", "funds_prev": "2026-12-08",
-         "crops": [{"crop": "Corn", "usda": "Stocks <up>.", 
+         "crops": [{"crop": "Corn", "usda": "Stocks <up>.",
                     "analysts": [{"name": "Karen Braun", "lean": "bullish", "view": "Sees upside."}],
                     "funds": {"net": -203136, "change": -75895, "low": -353983, "high": 431062}}]}
     a.update(kw)

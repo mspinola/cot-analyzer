@@ -721,7 +721,7 @@ def test_the_daily_media_collector_fills_the_store_and_the_gatherer_reads_it(tmp
 def _ags(**kw):
     a = {"usda": {"date": "2026-12-10", "next": "2027-01-12"},
          "funds_date": "2026-12-23", "funds_prev": "2026-12-16",
-         "crops": [{"crop": "Corn", "usda": "Stocks up.", 
+         "crops": [{"crop": "Corn", "usda": "Stocks up.",
                     "analysts": [{"name": "Karen Braun", "lean": "bullish", "view": "Sees upside."}],
                     "funds": {"net": -5, "change": -1, "low": -9, "high": 9}}]}
     a.update(kw)
