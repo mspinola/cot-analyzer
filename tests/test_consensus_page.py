@@ -395,3 +395,52 @@ def test_export_pdf_button_and_print_rules_keep_the_dots():
     assert "nav.jump" in css and "button.pdf" in css
     # a page with no history still gets the button
     assert 'id="export-pdf"' in cp.render(_doc(stances=_rows("US equities", 1, 1, 1, 1, 0, 0)))
+
+
+def _ags(**kw):
+    a = {"usda": {"date": "2026-12-10", "next": "2027-01-12"},
+         "funds_date": "2026-12-16", "funds_prev": "2026-12-08",
+         "crops": [{"crop": "Corn", "usda": "Stocks <up>.",
+                    "analysts": [{"name": "Karen Braun", "lean": "bullish", "view": "Sees upside."}],
+                    "funds": {"net": -203136, "change": -75895, "low": -353983, "high": 431062}}]}
+    a.update(kw)
+    return a
+
+
+def test_ags_sits_after_the_surveys_and_says_it_is_not_scored():
+    out = cp.render(_doc(ags=_ags(), beside={"tiles": [{"name": "n", "read": "r"}]},
+                         numbers={"columns": ["Number"], "rows": [["x"]]}))
+    assert out.index('id="surveys"') < out.index('id="ags"') < out.index('id="numbers"')
+    assert '<a href="#ags">Ags</a>' in out
+    assert "Not part of the consensus score" in out and "due Jan 12" in out
+    assert "Stocks &lt;up&gt;." in out
+    assert 'id="ags"' not in cp.render(_doc())     # a week without it draws nothing
+
+
+def test_the_analysts_cell_counts_the_leans_and_names_the_show():
+    who = {"name": "Karen Braun", "lean": "bullish", "view": "Up <soon>."}
+    guest = {"name": "A Guest", "show": "Commodity Week", "lean": "bearish", "view": "Lower."}
+    out = cp._analysts_cell([who, guest, dict(guest, name="B")])
+    assert out.startswith("<details><summary>1 bullish, 2 bearish</summary>")   # folded
+    assert "<b>A Guest</b> (Commodity Week): Lower." in out
+    assert 'aria-label="bearish"' in out and "Up &lt;soon&gt;." in out
+    assert "No views this week" in cp._analysts_cell([])
+
+
+@pytest.mark.parametrize("net, change, head, moved", [
+    (-203136, -75895, "Net short 203,000", "76,000 more short than Dec 8"),
+    (-50000, 20000, "Net short 50,000", "20,000 less short than Dec 8"),
+    (112920, -4441, "Net long 113,000", "4,000 less long than Dec 8"),
+    (10000, 30000, "Net long 10,000", "was net short 20,000 on Dec 8"),
+    (10000, 100, "Net long 10,000", "little changed since Dec 8"),
+])
+def test_the_fund_cell_words_come_from_the_numbers(net, change, head, moved):
+    out = cp._funds_cell({"net": net, "change": change, "low": -300000, "high": 300000}, "Dec 8")
+    assert f"<b>{head}</b>" in out and moved in out
+
+
+def test_the_fund_marker_sits_between_the_three_year_low_and_high():
+    f = {"net": -100, "change": 0, "low": -100, "high": 300}
+    assert 'left:0%' in cp._funds_cell(f, "Dec 8")
+    assert 'left:100%' in cp._funds_cell(dict(f, net=300), "Dec 8")
+    assert 'left:50%' in cp._funds_cell(dict(f, net=100), "Dec 8")

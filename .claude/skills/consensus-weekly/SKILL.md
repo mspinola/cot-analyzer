@@ -315,6 +315,27 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
     top answer per question. Headline shares only: it is a paid, confidential letter, so
     no charts, no long quotes and none of his trade ideas. A survey is never a stance
     row; Donnelly's own view, from the same letters, is scored like any newsletter.
+- `ags`: corn, soybeans and wheat, **beside the score and never in it** (Matt, Dec 22): no
+  stance rows, no story, no mention in the bottom line unless the crowd itself is talking
+  about grains. Start from `ags.md` in the gather folder.
+  - `funds` per crop, `funds_date` and `funds_prev`: copied from `ags.md` as they are. The
+    page writes the words and draws the 3-year range from the numbers.
+  - `usda`: two short sentences per crop from the newest WASDE: US ending stocks, this
+    month against last and against the trade's average estimate, and the farm price. The
+    report is monthly: between reports keep last week's cells and `usda.date`. When
+    `usda.next` has passed, read the new one and set the next date.
+  - `analysts` per crop: a list of `{name, show, lean, view}` from the `[[ags]]` sources in
+    config/consensus_sources.toml (`ags.md` lists them and the transcripts it read). One
+    entry per person who gave a view on that crop **this week**, one or two short sentences,
+    paraphrased. `lean` is `bullish`, `neutral` (mixed, or "wait") or `bearish` on the price
+    over the coming weeks, by what they said, not by what the chart did. On a guest show
+    the `name` is the guest and `show` the program; a guest who is already on the list is
+    one view, not two. An export-sale or yield post is news, not a view. Leave out anyone
+    with no view that week; never carry an old one forward. The page counts the leans.
+  - `price`: Friday's close and the week's change, from the ZC, ZS and ZW rows of
+    `prices.md` (cents: 441.25 is $4.41), naming the contract month; if the row says "rolled", give the close without a change.
+  - `bullets`: two or three. Where do USDA, the funds and the analysts disagree, which side is
+    crowded, and what is the next date that could change it.
 - `herd_trader`: "If the herd were one trader": position table, biggest risk, what flips it.
   The **Conviction** column is the herd's, and it is computed: from the asset's stance
   rows, High when 70% or more of its sources are on one side, Medium from 55%, Low below

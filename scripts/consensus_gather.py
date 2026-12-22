@@ -26,6 +26,8 @@ Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public re
     voices/<slug>.md   one file per voice with its items
     surveys.md         AAII and NAAIM, last six readings, and Meisler's Saturday poll
     prices.md          the week's closes from the marketdata store, for the numbers table
+    ags.md             fund positioning in corn, soybeans and wheat, and what to read for
+                       the rest of the Ags section
     retail_social.json the collector's weekly summary, when found
 
 Usage, from the repo root:
@@ -645,6 +647,9 @@ PRICE_SYMBOLS = (
     ("DX", "US dollar index future (not the spot index)", "unadj"),
     ("CL", "WTI crude future", "unadj"), ("GC", "Gold future", "unadj"),
     ("BTC", "CME bitcoin future (not spot)", "unadj"), ("IBIT", "Bitcoin ETF", "raw"),
+    ("ZC", "Corn future (cents a bushel; Ags section)", "unadj"),
+    ("ZS", "Soybean future (cents a bushel; Ags section)", "unadj"),
+    ("ZW", "Chicago wheat future (cents a bushel; Ags section)", "unadj"),
 )
 
 
@@ -701,6 +706,78 @@ def prices(store: Path, week: dt.date) -> str:
             "one): NVDA and any other single stock, the cash S&P 500 and Nasdaq Composite, the "
             "10-year yield and 2s10s, the spot dollar index (TVC:DXY), spot bitcoin.", ""]
     return "\n".join(out)
+
+
+# --- grains: fund positioning for the Ags section ---------------------------------------
+
+AG_CROPS = (("ZC", "Corn"), ("ZS", "Soybeans"), ("ZW", "Wheat"))   # ZW: Chicago SRW
+AG_RANGE_WEEKS = 156
+
+
+def ag_funds(store: Path, day: dt.date) -> dict:
+    """Managed money's net position per crop as of the newest weekly CFTC report released
+    by `day`, in the shape the week's `ags` section takes. Futures and options combined,
+    the basis the grain press quotes. Weekly reports only (cotdata drops the Monday
+    snapshots), so `change` always spans one report week.
+
+    A report counts from two days after its date: positions are as of Wednesday and come
+    out on Friday, so a rebuilt week never shows numbers its readers could not have had."""
+    os.environ.setdefault("COTDATA_STORE", str(store))
+    from cotdata import get_cot
+    out, dates = {"crops": []}, set()
+    for sym, crop in AG_CROPS:
+        df = get_cot(sym, report="disagg", combined=True)
+        df = df[df.index.date <= day - dt.timedelta(days=2)]
+        net = (df["M_Money_Positions_Long_All"].astype(float)
+               - df["M_Money_Positions_Short_All"].astype(float)).dropna()
+        if len(net) < 2:
+            raise ValueError(f"{sym}: no weekly reports in {store}")
+        span = net.iloc[-AG_RANGE_WEEKS:]
+        dates.add((net.index[-1].date().isoformat(), net.index[-2].date().isoformat()))
+        out["crops"].append({"crop": crop, "funds": {
+            "net": int(net.iloc[-1]), "change": int(net.iloc[-1] - net.iloc[-2]),
+            "low": int(span.min()), "high": int(span.max())}})
+    if len(dates) != 1:
+        raise ValueError(f"the crops are on different reports: {sorted(dates)}")
+    out["funds_date"], out["funds_prev"] = dates.pop()
+    return out
+
+
+def ag_podcasts(config: dict, start, end, out: Path) -> dict[str, str]:
+    """Read the `[[ags]]` sources that have a podcast feed the way a voice is read, with
+    their transcripts, into voices/. They stay out of the manifest and INDEX, which list
+    the scored voices. Returns {name: one line on what was found}."""
+    got = {}
+    for s in config.get("ags", []):
+        if not s.get("podcasts"):
+            continue
+        r = gather_voice({**s, "group": "Ags (never scored)"}, start, end, out, {})
+        n = save_transcripts(r, out)
+        path = out / "voices" / f"{slug(s['name'])}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(voice_markdown(r), encoding="utf-8")
+        got[s["name"]] = (f"{len(r['items'])} episodes, {n} with transcripts: "
+                          f"voices/{path.name}" + "".join(f"; error: {e}" for e in r["errors"]))
+    return got
+
+
+def ags(store: Path, day: dt.date, config: dict, read: dict[str, str] | None = None) -> str:
+    """ags.md: the fund numbers ready to paste, then where to read the other two columns.
+    `read` is what `ag_podcasts` found."""
+    head = [f"# Ags section, inputs up to {day} (beside the score, never a stance row)", ""]
+    try:
+        funds = ["Fund positioning, computed from the cotdata store. Copy as is:", "```json",
+                 json.dumps(ag_funds(store, day), indent=1), "```", ""]
+    except Exception as e:  # noqa: BLE001 - no store is a note for the scorer, not a crash
+        funds = [f"Fund positioning NOT READ ({type(e).__name__}: {str(e)[:200]}). Keep last "
+                 "week's numbers with their dates, or leave the section out.", ""]
+    todo = ["Still to read:"]
+    for s in config.get("ags", []):
+        todo.append(f"- {s['name']}: {s['note']}")
+        if s["name"] in (read or {}):
+            todo.append(f"  - {read[s['name']]}")
+        todo += [f"  - {u}" for u in s.get("browser", [])]
+    return "\n".join(head + funds + todo + ["", "Closes: the ZC, ZS and ZW rows of prices.md.", ""])
 
 
 # --- surveys, retail, last week ---------------------------------------------------------
@@ -843,6 +920,7 @@ def main(argv=None) -> int:
     ap.add_argument("--vps", default=os.environ.get("CONSENSUS_VPS"))
     ap.add_argument("--paid-dir", default=os.environ.get("CONSENSUS_PAID_DIR", "~/Downloads/trading-stuff"))
     ap.add_argument("--store", default=os.environ.get("MARKETDATA_STORE", "~/code/marketdata_store"))
+    ap.add_argument("--cot-store", default=os.environ.get("COTDATA_STORE", "~/code/cotdata_store"))
     ap.add_argument("--only", help="comma-separated voice names (for a quick test)")
     ap.add_argument("--no-audio", action="store_true",
                     help="skip transcribing podcast audio (descriptions only)")
@@ -905,6 +983,10 @@ def main(argv=None) -> int:
 
     (out / "surveys.md").write_text(surveys(Path(args.store).expanduser()), encoding="utf-8")
     (out / "prices.md").write_text(prices(Path(args.store).expanduser(), midweek or week), encoding="utf-8")
+    if not midweek:
+        (out / "ags.md").write_text(
+            ags(Path(args.cot_store).expanduser(), dt.date.today() if week > dt.date.today()
+                else week, config, ag_podcasts(config, start, end, out)), encoding="utf-8")
     store = Path(args.store).expanduser()
     retail, retail_status = retail_summary(args.vps, midweek or week, store, live=bool(midweek))
     if retail is not None:
@@ -942,7 +1024,8 @@ def main(argv=None) -> int:
         idx = [f"# Consensus inputs for week ending {week} ({start:%b %d}–{end:%b %d})", "",
                f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
                "Surveys: surveys.md",
-               "Closes for the numbers table: prices.md", ""]
+               "Closes for the numbers table: prices.md",
+               "Ags section (funds computed, USDA and the grain analysts to read): ags.md", ""]
         for c in captures:
             idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
     idx.insert(-1, f"YouTube captions: {caps['read']} videos read, {caps['cached']} already "
