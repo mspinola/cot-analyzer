@@ -291,6 +291,15 @@ def test_the_landing_comes_first_then_the_detail_in_the_bar_order():
     assert bar.index("</a>") < body.index("Bottom line")
 
 
+def test_details_and_coverage_start_folded_and_the_rest_do_not():
+    table = {"columns": ["Camp"], "rows": [["x"]]}
+    out = cp.render(_doc(details=[{"title": "More", **table}], coverage=table, numbers=table))
+    for sid in ("details", "coverage"):
+        assert f'<section id="{sid}" class="card "><details class="sect"><summary><h2>' in out
+    assert out.count('<details class="sect">') == 2
+    assert cp.OPEN_SCRIPT in out  # a jump-bar link opens the section it lands on
+
+
 def test_camp_calls_get_muted_dots_not_emoji_and_neutral_is_grey():
     sb = {"columns": ["Asset", "Newsletters", "YouTube"],
           "rows": [["Stocks", "🟡 Neutral", "🔴 Bearish"]], "row_assets": ["Stocks"],

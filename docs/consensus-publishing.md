@@ -269,7 +269,8 @@ other section is drawn when present and skipped when not, so a thin week still r
 what's driving the story, and the herd as one trader. Under a "The detail" divider come
 the favorite fades, agreement (with the camp columns), camp by camp, surveys, numbers and catalysts,
 details and coverage (`SECTIONS` in `src/consensus_page.py`; Matt's order, Dec 17). A
-pinned bar under the title links to each of those sections and to the year page.
+pinned bar under the title links to each of those sections and to the year page. Details
+and coverage start folded; a click on the title, a jump-bar link or Export PDF opens them.
 
 | Key | Shape | Drawn as |
 |---|---|---|
