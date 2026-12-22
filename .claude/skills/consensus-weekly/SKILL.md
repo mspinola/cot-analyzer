@@ -354,6 +354,40 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
   that changed by a point or more), `coverage` (read / stale / not covered per camp, and a
   note with "N of 48 voices"), `sources` (public URLs only).
 
+## 5b. Update the outlook
+
+`consensus/outlook/<year>.json` is the running year-ahead page (docs/consensus-publishing.md,
+"The outlook page"). It is **a ledger: add rows, never edit or delete an old call**. The page
+works out the medians and what moved. No retail and no YouTube on it. If this step runs
+into trouble, leave the file as it was, say so in the PR, and carry on with the week.
+
+1. Set `updated` to today and each metric's `now` / `now_date` to the last close, from the
+   same feeds as `numbers` (TradingView: `FX:EURUSD`, `SP:SPX`, `TVC:US10Y`, `COMEX:GC1!`,
+   `TVC:UKOIL`; fed funds is the middle of the target range).
+2. Look for changed forecasts since the last `updated`:
+
+   | What | Where | How often |
+   |---|---|---|
+   | S&P targets and EPS | search "S&P 500 <year> target cut OR raised"; the lists already linked in the file | weekly |
+   | Dollar | MUFG monthly FX outlook, ING FX forecasts, Reuters FX poll (first days of the month), bank EUR/USD lists | weekly look, mostly monthly |
+   | 10-year and Fed | search "Reuters poll Treasury yields", "brokerages Fed forecast factbox", bank yield forecasts | weekly look |
+   | Fed projections | the Fed's March, June, September and December meetings | quarterly |
+   | Earnings | FactSet Earnings Insight PDF (<year> growth in the text; the dollar EPS is only in a chart image) | most Fridays |
+   | Oil | EIA Short-Term Energy Outlook, bank Brent forecasts | monthly |
+   | Gold | bank year-end targets | weekly look |
+   | Surveys | the BofA fund manager survey (macenews.com), Spectra's reader survey when one runs, the Philadelphia Fed's survey of forecasters | monthly / occasional / quarterly |
+   | Newsletters, KKR and other research | the week's voices and the Idea Farm digest, only where they give a view on the whole year | weekly |
+   | BCA Research | public headlines only; `outliers`, never a call | when seen |
+
+3. A changed number is a new `calls` row with the forecast's own date and a link to where it
+   was read. An unchanged number still on a current list: set `confirmed` to today on its
+   newest row (the one edit allowed). A changed view: a new `reads` row with a new `lean`.
+   A write-up repeating an old forecast is not a new call: check its date first.
+4. Update the `signals` rows, and rewrite `summary` (three or four sentences) only when the
+   picture changed. Read it against the computed table before committing.
+5. `scripts/consensus_check.py consensus/outlook/<year>.json`. List every move in the PR,
+   dollar first (it is Matt's main concern).
+
 ## 6. Check
 
 ```bash
@@ -366,11 +400,11 @@ Fix every error. Fix warnings where they point at a real slip; list the rest in 
 
 ## 7. Pull request
 
-Commit only `consensus/$WEEK.json` (and `config/consensus_stories.toml` when the week
+Commit only `consensus/$WEEK.json`, `consensus/outlook/<year>.json` (and `config/consensus_stories.toml` when the week
 adds a story; name the new ids in the PR) ("Consensus: week ending <Mon D>"), push
 `consensus/week-$WEEK`, and open a PR to main (GitHub MCP `create_pull_request`, or `gh`).
 Body: the bottom line, the scoreboard's consensus calls in a short list, coverage
-(N of 44), what could not be read and why, the checker's remaining warnings, and
+(N of 44), the outlook calls that moved, what could not be read and why, the checker's remaining warnings, and
 "Merging publishes it to consensus.bluemagicai.com within the hour." Assign mspinola.
 Do not merge.
 

@@ -37,9 +37,15 @@ A midweek check (consensus/midweek/<date>.json) gets its own, shorter gate: it m
 follow a published week by one to six days, carry a summary, name only assets that week
 scored, and quote Sunday's call correctly in each `was`.
 
+The year-ahead outlook (consensus/outlook/<year>.json) has its own gate too: known metrics,
+kinds and horizons, real dates none of them after `updated`, https links, no call listed
+twice. It warns about levels more than a week older than the file and calls too old to
+count. It cannot see a row that was deleted: the ledger is append-only by rule.
+
 Usage, from the repo root:
 
     PYTHONPATH=src .venv/bin/python scripts/consensus_check.py consensus/2026-12-23.json
+    PYTHONPATH=src .venv/bin/python scripts/consensus_check.py consensus/outlook/2027.json
 """
 from __future__ import annotations
 
@@ -439,6 +445,95 @@ def check_midweek(path: Path) -> tuple[list[str], list[str]]:
     return errors, warnings
 
 
+def check_outlook(path: Path) -> tuple[list[str], list[str]]:
+    """(errors, warnings) for a year-ahead outlook, consensus/outlook/<year>.json."""
+    import consensus_outlook as ol
+    errors, warnings = [], []
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        return [f"cannot load {path}: {e}"], []
+    if doc.get("schema") != ol.SCHEMA:
+        errors.append(f"schema is {doc.get('schema')!r}, not {ol.SCHEMA}")
+    if str(doc.get("year")) != path.stem:
+        errors.append(f"year {doc.get('year')!r} differs from the file name {path.stem}")
+    if not str(doc.get("summary", "")).strip():
+        errors.append("no summary")
+    for where, s in _strings(doc):
+        if HTML_RE.search(s):
+            errors.append(f"{where}: HTML in text")
+        if "claude.ai" in s:
+            errors.append(f"{where}: private claude.ai link in a public file")
+        if where.endswith("url") and not s.startswith("https://"):
+            errors.append(f"{where}: must be an https url")
+    try:
+        updated = ol.day(doc["updated"])
+    except (KeyError, ValueError):
+        return errors + [f"updated {doc.get('updated')!r} is not a date"], warnings
+    metrics = {m["id"]: m for m in doc.get("metrics", [])}
+    for source, k in doc.get("kinds", {}).items():
+        if k not in ol.KINDS:
+            errors.append(f"kinds {source}: {k!r} is not one of {', '.join(ol.KINDS)}")
+    for m in metrics.values():
+        if m.get("now") is not None and (updated - ol.day(m["now_date"])).days > 7:
+            warnings.append(f"{m['name']}: today's level is from {m['now_date']}")
+
+    def dates(where, r):
+        for key in ("date", "confirmed"):
+            if key == "confirmed" and key not in r:
+                continue
+            try:
+                # A month alone ("2026-12") stands for its last day, which may be ahead.
+                ahead = (str(r[key]) > doc["updated"][:len(str(r[key]))])
+                ol.day(r[key])
+            except (KeyError, ValueError):
+                errors.append(f"{where}: {key} {r.get(key)!r} is not a date")
+                continue
+            if ahead:
+                errors.append(f"{where}: {key} {r[key]} is after `updated`")
+
+    def number(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    seen = set()
+    for i, c in enumerate(doc.get("calls", [])):
+        where = f"calls[{i}] ({c.get('source')}, {c.get('metric')})"
+        if c.get("metric") not in metrics or not c.get("source") or not c.get("url"):
+            errors.append(f"{where}: needs a known metric, a source and a url")
+        if not number(c.get("value")):
+            errors.append(f"{where}: value {c.get('value')!r} is not a number")
+        elif (c.get("low") is None) != (c.get("high") is None) or (
+                c.get("low") is not None and not c["low"] <= c["value"] <= c["high"]):
+            errors.append(f"{where}: low and high go together, around value")
+        if c.get("basis", "year-end") not in ol.BASES:
+            errors.append(f"{where}: basis {c['basis']!r} is not one of {', '.join(ol.BASES)}")
+        dates(where, c)
+        key = (c.get("metric"), c.get("source"), c.get("date"))
+        if key in seen:
+            errors.append(f"{where}: listed twice on {c.get('date')}")
+        seen.add(key)
+    for i, r in enumerate(doc.get("reads", [])):
+        where = f"reads[{i}] ({r.get('source')}, {r.get('topic')})"
+        if not all(r.get(k) for k in ("topic", "source", "lean", "view", "url")):
+            errors.append(f"{where}: needs topic, source, lean, view and url")
+        dates(where, r)
+    for r in (doc.get("signals") or {}).get("rows", []):
+        if r.get("status") not in ol.STATUS:
+            errors.append(f"signals {r.get('sign')!r}: status must be one of "
+                          f"{', '.join(ol.STATUS)}")
+    if not errors:
+        for m in metrics.values():
+            old = [c["source"] for c in ol.current(doc, m) if c["stale"]]
+            if old:
+                warnings.append(f"{m['name']}: too old to count, look for a newer one or "
+                                f"confirm: {', '.join(old)}")
+        try:
+            ol.render(doc, nav="", base_css="")
+        except Exception as e:  # noqa: BLE001 - any render failure blocks the PR
+            errors.append(f"render failed: {type(e).__name__}: {e}")
+    return errors, warnings
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -447,7 +542,9 @@ def main(argv=None) -> int:
     voices = registry()
     bad = 0
     for f in args.files:
-        errors, warnings = (check_midweek(f) if f.resolve().parent.name == "midweek"
+        folder = f.resolve().parent.name
+        errors, warnings = (check_midweek(f) if folder == "midweek"
+                            else check_outlook(f) if folder == "outlook"
                             else check(f, voices))
         for w in warnings:
             print(f"{f.name}: warning: {w}")

@@ -355,6 +355,44 @@ The axis is the calendar year in Sunday slots, so a week the job missed is simpl
 absent week. Until three weeks are on file there are no bars, and the page says when the
 first can appear.
 
+## The outlook page: where the professionals see the year ending
+
+`outlook-YYYY.html` tracks year-ahead forecasts: the dollar, S&P 500, 2027 earnings, fed
+funds, the 10-year yield, gold and Brent. Banks, strategists, surveys, newsletters and
+official forecasts only: no retail and no YouTube (Matt, Dec 21, 2026). Every weekly page links to the
+newest one. `src/consensus_outlook.py` renders it from `consensus/outlook/YYYY.json`.
+
+```mermaid
+flowchart LR
+  A[Bank and strategist forecasts] --> L
+  B[Reuters polls, BofA and Spectra surveys] --> L
+  C[Fed projections, EIA, FactSet] --> L
+  L[(consensus/outlook/2027.json<br/>one dated row per call, never overwritten)] --> M[Median and range<br/>newest call per team]
+  L --> V[What moved<br/>newest call vs the one before]
+  M --> P[outlook-2027.html]
+  V --> P
+```
+
+**The file is a ledger.** When a forecaster changes a number, add a row; never edit or
+delete the old one. The median, the range, the split against today's level and the "What
+moved" table are all computed from the rows.
+
+| Key | Shape | Notes |
+|---|---|---|
+| `updated`, `summary` | date, text | the bottom line is written by hand each week |
+| `metrics` | `{id, name, axis, now, now_date, fmt, flat, shift, up, down}` | `now` is the last close. Within `flat` of it a call reads "about flat"; a change of `shift` or more is a move |
+| `calls` | `{metric, source, date, value, url}` plus optional `low`/`high`, `basis`, `was`, `listed`, `confirmed`, `note` | `date` is the forecast's own date (or `YYYY-MM`); `listed: true` when only the day it was seen listed is known. `was` is for an earlier number known only from the report of the change |
+| `reads` | `{topic, source, date, lean, view, url}` | views without a year-end number; a changed `lean` is a move |
+| `kinds` | `{source: poll, survey, official or newsletter}` | anything not named is a `house` |
+| `signals` | `{title, intro, rows: [{sign, now, status}]}` | signs the dollar is turning; status `yes`, `watch` or `no` |
+| `outliers` | `{source, date, view, links}` | BCA Research: shown for contrast, never counted |
+
+**What counts toward the median**: houses only, on a `year-end`, `12-month`, `Q4 average`,
+`H2 average` or `full-year` (earnings) call. Polls, surveys and official forecasts are
+drawn as diamonds beside them. A `full-year average` is shown and not counted. A call not
+published or confirmed in 75 days is drawn hollow and drops out, so set `confirmed` to the
+day a list still shows an unchanged number.
+
 ## Previewing a week by hand
 
     PYTHONPATH=src .venv/bin/python scripts/export_consensus_page.py /tmp/consensus

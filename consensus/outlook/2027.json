@@ -1,0 +1,173 @@
+{
+ "schema": 1,
+ "year": 2027,
+ "updated": "2026-12-22",
+ "summary": "The professionals expect a good year for stocks, a Fed that finishes hiking in the first half, lower oil and higher gold. Most banks also see a weaker dollar by December, but usually after a strong first quarter, and JPMorgan sees it stronger. Bond yields split them: about flat for three big banks, lower for the rest.",
+ "metrics": [
+  {"id": "eurusd", "name": "US dollar", "axis": "Euro in dollars (higher means a weaker dollar)", "now": 1.0697, "now_date": "2026-12-21", "fmt": "${:.2f}", "flat": 0.015, "shift": 0.02, "up": "Weaker", "down": "Stronger"},
+  {"id": "spx", "name": "S&P 500", "axis": "Index level", "now": 7349, "now_date": "2026-12-21", "fmt": "{:,.0f}", "flat": 150, "shift": 100, "up": "Higher", "down": "Lower"},
+  {"id": "eps", "name": "S&P 500 earnings", "axis": "2027 earnings per share", "now": null, "now_date": null, "fmt": "${:,.0f}", "flat": 0, "shift": 3, "up": "Higher", "down": "Lower"},
+  {"id": "fedfunds", "name": "Fed funds rate", "axis": "Percent, middle of the range", "now": 4.125, "now_date": "2026-12-21", "fmt": "{:.2f}%", "flat": 0.12, "shift": 0.2, "up": "Higher", "down": "Lower"},
+  {"id": "us10y", "name": "10-year Treasury yield", "axis": "Percent", "now": 5.02, "now_date": "2026-12-21", "fmt": "{:.2f}%", "flat": 0.1, "shift": 0.1, "up": "Higher", "down": "Lower"},
+  {"id": "gold", "name": "Gold", "axis": "Dollars an ounce", "now": 3636, "now_date": "2026-12-21", "fmt": "${:,.0f}", "flat": 100, "shift": 100, "up": "Higher", "down": "Lower"},
+  {"id": "brent", "name": "Brent oil", "axis": "Dollars a barrel", "now": 90.81, "now_date": "2026-12-21", "fmt": "${:,.0f}", "flat": 3, "shift": 3, "up": "Higher", "down": "Lower"}
+ ],
+ "signals": {
+  "title": "Is the dollar turning?",
+  "intro": "What would suggest its decline is resuming, and where each sign stands.",
+  "rows": [
+   {
+    "sign": "2-year yield falls below the fed funds rate",
+    "now": "2-year at 4.86%, above the 4.00–4.25% range",
+    "status": "no"
+   },
+   {
+    "sign": "The Fed signals its last hike",
+    "now": "December projections imply two more hikes in 2027",
+    "status": "no"
+   },
+   {
+    "sign": "The long-dollar trade gets crowded",
+    "now": "Most crowded trade in BofA's December survey (25%)",
+    "status": "yes"
+   },
+   {
+    "sign": "Forecasters bring the dollar's fall forward",
+    "now": "Going the other way: Reuters' one-year euro call cut to $1.14 from $1.16",
+    "status": "no"
+   }
+  ]
+ },
+ "outliers": [
+  {
+   "source": "BCA Research",
+   "date": "2026-12-19",
+   "view": "More cautious than the crowd: positive on bonds, only benchmark weight in stocks, neutral gold, underweight commodities, and preparing for recession. It calls 2027 the dollar's \"last hurrah\".",
+   "links": [
+    {
+     "label": "Outlook themes",
+     "url": "https://www.bcaresearch.com/reports/ficc-2027-outlook-borrowed-time-01-12-2026/227722"
+    },
+    {
+     "label": "Dec 19 write-up",
+     "url": "https://www.investing.com/news/economy-news/why-bca-says-we-are-seeing-the-end-of-the-real-asset-bull-market-5096544"
+    }
+   ]
+  }
+ ],
+ "kinds": {
+  "Reuters FX poll": "poll",
+  "Reuters bond poll": "poll",
+  "Spectra trader survey": "survey",
+  "Fed officials (median dot)": "official",
+  "US Energy Department (EIA)": "official",
+  "Analyst consensus (bottom-up)": "poll",
+  "Real Investment Advice / Lance Roberts": "newsletter"
+ },
+ "calls": [
+  {"metric": "spx", "source": "Deutsche Bank", "date": "2026-12-20", "value": 9000, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Yardeni Research", "date": "2026-12-20", "value": 9000, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "UBS", "date": "2026-12-20", "value": 8900, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Fundstrat", "date": "2026-12-20", "value": 8900, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Goldman Sachs", "date": "2026-12-20", "value": 8700, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Morgan Stanley", "date": "2026-12-20", "value": 8700, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Barclays", "date": "2026-12-20", "value": 8700, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Société Générale", "date": "2026-12-20", "value": 8500, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Seaport Research", "date": "2026-12-20", "value": 8400, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Wells Fargo", "date": "2026-12-20", "value": 8200, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "UBS Wealth Management", "date": "2026-12-20", "value": 8200, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Ned Davis Research", "date": "2026-12-20", "value": 8000, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Wells Fargo Investment Institute", "date": "2026-12-09", "value": 8300, "low": 8200, "high": 8400, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "RBC", "date": "2026-12-20", "value": 8050, "basis": "12-month", "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Citi", "date": "2026-12-21", "value": 8300, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "HSBC", "date": "2026-12-14", "value": 8500, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "Oppenheimer", "date": "2026-12-14", "value": 8550, "url": "https://beinsure.com/news/2027-stock-market-outlook-wall-street-sees-gains/"},
+  {"metric": "spx", "source": "Bank of America", "date": "2026-12-01", "value": 7800, "confirmed": "2026-12-20", "url": "https://investingnews.com/bofa-global-research-sees-steady-global-economic-growth-in-2027-boosted-by-continued-strong-ai-capex/"},
+  {"metric": "spx", "source": "Jefferies", "date": "2026-12-14", "value": 8200, "was": 9000, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "JPMorgan", "date": "2026-12-15", "value": 7700, "was": 8200, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "spx", "source": "KKR", "date": "2026-12-20", "value": 8200, "note": "Bear case 6,500, bull case 9,200", "listed": true, "url": "https://news.theideafarm.com/p/12-20"},
+  {"metric": "eps", "source": "HSBC", "date": "2026-12-14", "value": 425, "basis": "full-year", "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "eps", "source": "Oppenheimer", "date": "2026-12-14", "value": 427, "basis": "full-year", "url": "https://beinsure.com/news/2027-stock-market-outlook-wall-street-sees-gains/"},
+  {"metric": "eps", "source": "Citi", "date": "2026-12-21", "value": 415, "basis": "full-year", "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "eps", "source": "Jefferies", "date": "2026-12-14", "value": 415, "basis": "full-year", "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "eps", "source": "JPMorgan", "date": "2026-12-15", "value": 415, "was": 430, "basis": "full-year", "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
+  {"metric": "eps", "source": "KKR", "date": "2026-12-20", "value": 406, "basis": "full-year", "listed": true, "url": "https://news.theideafarm.com/p/12-20"},
+  {"metric": "eps", "source": "Analyst consensus (bottom-up)", "date": "2026-12-20", "value": 428, "note": "As quoted by KKR", "basis": "full-year", "listed": true, "url": "https://news.theideafarm.com/p/12-20"},
+  {"metric": "eps", "source": "Real Investment Advice / Lance Roberts", "date": "2026-12-20", "value": 405, "low": 390, "high": 420, "note": "The range he uses instead of the consensus", "basis": "full-year", "listed": true, "url": "https://realinvestmentadvice.com/"},
+  {"metric": "eurusd", "source": "ING", "date": "2026-11-12", "value": 1.18, "url": "https://think.ing.com/articles/g10-fx-outlook-2027/"},
+  {"metric": "eurusd", "source": "MUFG", "date": "2026-12-01", "value": 1.15, "url": "https://www.mufgresearch.com/fx/monthly-foreign-exchange-outlook-december-2026/"},
+  {"metric": "eurusd", "source": "Deutsche Bank", "date": "2026-11-25", "value": 1.15, "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "Investec", "date": "2026-12-03", "value": 1.13, "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "ABN AMRO", "date": "2026-11-11", "value": 1.12, "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "Commerzbank", "date": "2026-11-27", "value": 1.08, "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "JPMorgan", "date": "2026-12-03", "value": 1.05, "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "TD Economics", "date": "2026-11", "value": 1.14, "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "Morgan Stanley", "date": "2026-11-28", "value": 1.08, "was": 1.16, "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "Goldman Sachs", "date": "2026-11-19", "value": 1.15, "basis": "12-month", "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "Nomura", "date": "2026-11-26", "value": 1.25, "basis": "12-month", "url": "https://www.tradesiderterminal.com/en/forecasts/eur-usd-2027/"},
+  {"metric": "eurusd", "source": "Bank of America", "date": "2026-11-22", "value": 1.2, "listed": true, "url": "https://en.money.it/Banks-see-the-euro-between-1-08-and-1-21-at-the-end-of-2027"},
+  {"metric": "eurusd", "source": "Westpac", "date": "2026-11-22", "value": 1.21, "listed": true, "url": "https://en.money.it/Banks-see-the-euro-between-1-08-and-1-21-at-the-end-of-2027"},
+  {"metric": "eurusd", "source": "Rabobank", "date": "2026-12-21", "value": 1.12, "basis": "12-month", "url": "https://fxstreet.com/news/euro-limited-scope-for-major-gains-against-us-dollar-rabobank-202612211226"},
+  {"metric": "eurusd", "source": "Reuters FX poll", "date": "2026-12-01", "value": 1.14, "basis": "12-month", "was": 1.16, "url": "https://www.aol.com/articles/resurgent-us-dollar-pushes-fx-150757000.html"},
+  {"metric": "us10y", "source": "Goldman Sachs", "date": "2026-12-21", "value": 4.6, "listed": true, "url": "https://www.advisorperspectives.com/articles/2026/12/21/bond-traders-beyond-holidays-expect-testing-january"},
+  {"metric": "us10y", "source": "JPMorgan", "date": "2026-12-21", "value": 5.0, "note": "Reported as about 5%", "listed": true, "url": "https://www.advisorperspectives.com/articles/2026/12/21/bond-traders-beyond-holidays-expect-testing-january"},
+  {"metric": "us10y", "source": "Morgan Stanley", "date": "2026-12-21", "value": 5.0, "note": "Reported as about 5%", "listed": true, "url": "https://www.advisorperspectives.com/articles/2026/12/21/bond-traders-beyond-holidays-expect-testing-january"},
+  {"metric": "us10y", "source": "Barclays", "date": "2026-12-21", "value": 5.0, "note": "Reported as about 5%", "listed": true, "url": "https://www.advisorperspectives.com/articles/2026/12/21/bond-traders-beyond-holidays-expect-testing-january"},
+  {"metric": "us10y", "source": "KKR", "date": "2026-12-20", "value": 4.75, "listed": true, "url": "https://news.theideafarm.com/p/12-20"},
+  {"metric": "us10y", "source": "Bank of America", "date": "2026-12-01", "value": 4.75, "url": "https://investingnews.com/bofa-global-research-sees-steady-global-economic-growth-in-2027-boosted-by-continued-strong-ai-capex/"},
+  {"metric": "us10y", "source": "MUFG", "date": "2026-12-01", "value": 4.25, "url": "https://www.mufgresearch.com/fx/monthly-foreign-exchange-outlook-december-2026/"},
+  {"metric": "us10y", "source": "Spectra trader survey", "date": "2026-12-16", "value": 4.5, "low": 4.4, "high": 4.6, "note": "Most common answer (25%); 68% say below 4.8%", "url": "https://www.spectramarkets.com/"},
+  {"metric": "us10y", "source": "Reuters bond poll", "date": "2026-10-07", "value": 4.75, "basis": "12-month", "url": "https://www.kitco.com/news/off-the-wire/2026-10-07/lower-us-treasury-yield-view-persists-despite-biggest-quarterly-surge"},
+  {"metric": "fedfunds", "source": "Wells Fargo Investment Institute", "date": "2026-12-11", "value": 4.875, "low": 4.75, "high": 5.0, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Morgan Stanley", "date": "2026-12-11", "value": 4.875, "low": 4.75, "high": 5.0, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Bank of America", "date": "2026-12-11", "value": 4.625, "low": 4.5, "high": 4.75, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Deutsche Bank", "date": "2026-12-11", "value": 4.625, "low": 4.5, "high": 4.75, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "JPMorgan", "date": "2026-12-11", "value": 4.625, "low": 4.5, "high": 4.75, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Nomura", "date": "2026-12-11", "value": 4.625, "low": 4.5, "high": 4.75, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "UBS", "date": "2026-12-11", "value": 4.625, "low": 4.5, "high": 4.75, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Barclays", "date": "2026-12-11", "value": 4.625, "low": 4.5, "high": 4.75, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "UBS Wealth Management", "date": "2026-12-11", "value": 4.375, "low": 4.25, "high": 4.5, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Macquarie", "date": "2026-12-11", "value": 4.375, "low": 4.25, "high": 4.5, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Société Générale", "date": "2026-12-11", "value": 4.375, "low": 4.25, "high": 4.5, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "HSBC", "date": "2026-12-11", "value": 4.125, "low": 4.0, "high": 4.25, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Wells Fargo", "date": "2026-12-11", "value": 4.125, "low": 4.0, "high": 4.25, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Standard Chartered", "date": "2026-12-11", "value": 4.125, "low": 4.0, "high": 4.25, "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Goldman Sachs", "date": "2026-12-11", "value": 4.125, "low": 4.0, "high": 4.25, "note": "One hike in March, one cut in November", "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "Citi", "date": "2026-12-11", "value": 3.625, "low": 3.5, "high": 3.75, "note": "One hike in January, then three cuts from June", "listed": true, "url": "https://finance.yahoo.com/economy/policy/articles/factbox-wall-st-brokerages-expect-122155060.html"},
+  {"metric": "fedfunds", "source": "KKR", "date": "2026-12-20", "value": 4.625, "note": "Peak by mid-2027, no cuts until late 2028", "listed": true, "url": "https://news.theideafarm.com/p/12-20"},
+  {"metric": "fedfunds", "source": "MUFG", "date": "2026-12-01", "value": 3.63, "note": "Written before the December hike", "url": "https://www.mufgresearch.com/fx/monthly-foreign-exchange-outlook-december-2026/"},
+  {"metric": "fedfunds", "source": "Fed officials (median dot)", "date": "2026-12-09", "value": 4.6, "was": 4.1, "url": "https://nationaldebtfacts.com/fed/projections/"},
+  {"metric": "gold", "source": "UBS", "date": "2026-12-15", "value": 5000, "url": "https://invezz.com/news/2026/12/21/gold-oil-2027/"},
+  {"metric": "gold", "source": "Goldman Sachs", "date": "2026-11", "value": 4650, "was": 5400, "note": "Cut twice in November", "url": "https://invezz.com/news/2026/12/21/gold-oil-2027/"},
+  {"metric": "gold", "source": "JPMorgan", "date": "2026-12-22", "value": 4500, "basis": "Q4 average", "listed": true, "url": "https://investinglive.com/commodities/gold-price-forecasts-for-2027-big-banks-see-4-500-to-5-000-by-the-end-of-the-year/"},
+  {"metric": "gold", "source": "ING", "date": "2026-12-22", "value": 4500, "basis": "Q4 average", "listed": true, "url": "https://investinglive.com/commodities/gold-price-forecasts-for-2027-big-banks-see-4-500-to-5-000-by-the-end-of-the-year/"},
+  {"metric": "gold", "source": "JPMorgan Private Bank", "date": "2026-11-30", "value": 4600, "url": "https://invezz.com/news/2026/12/21/gold-oil-2027/"},
+  {"metric": "gold", "source": "Commerzbank", "date": "2026-12-21", "value": 4100, "listed": true, "url": "https://invezz.com/news/2026/12/21/gold-oil-2027/"},
+  {"metric": "gold", "source": "Spectra trader survey", "date": "2026-12-16", "value": 4250, "low": 4000, "high": 4500, "note": "Most common answer (45%); 71% say above $4,000", "url": "https://www.spectramarkets.com/"},
+  {"metric": "brent", "source": "Goldman Sachs", "date": "2026-11-18", "value": 78, "url": "https://discoveryalert.com/analysis/brent-crude-price-forecast-2027-december-2026/"},
+  {"metric": "brent", "source": "Morgan Stanley", "date": "2026-12-09", "value": 75, "basis": "Q4 average", "url": "https://invezz.com/news/2026/12/21/gold-oil-2027/"},
+  {"metric": "brent", "source": "JPMorgan", "date": "2026-12-03", "value": 68, "basis": "H2 average", "note": "Reported as high $60s", "url": "https://discoveryalert.com/analysis/brent-crude-price-forecast-2027-december-2026/"},
+  {"metric": "brent", "source": "US Energy Department (EIA)", "date": "2026-12-08", "value": 77, "basis": "Q4 average", "note": "Its full-year average is $85", "url": "https://invezz.com/news/2026/12/21/gold-oil-2027/"},
+  {"metric": "brent", "source": "Bank of America", "date": "2026-12-01", "value": 80, "basis": "full-year average", "url": "https://investingnews.com/bofa-global-research-sees-steady-global-economic-growth-in-2027-boosted-by-continued-strong-ai-capex/"},
+  {"metric": "brent", "source": "Macquarie", "date": "2026-12-04", "value": 78, "basis": "full-year average", "url": "https://discoveryalert.com/analysis/brent-crude-price-forecast-2027-december-2026/"},
+  {"metric": "brent", "source": "Spectra trader survey", "date": "2026-12-16", "value": 77.5, "low": 70, "high": 85, "note": "Most common answer (50%)", "url": "https://www.spectramarkets.com/"}
+ ],
+ "reads": [
+  {"topic": "US dollar", "source": "Spectra trader survey", "date": "2026-12-16", "lean": "Up, then down", "view": "53% see it up in Q1, then down; 20% down all year", "url": "https://www.spectramarkets.com/"},
+  {"topic": "US dollar", "source": "MUFG", "date": "2026-12-16", "lean": "Up, then down", "view": "Index peaks near 108 in Q1, then falls; 5–6% lower over 2027", "url": "https://mufgresearch.com/fx/fx-focus-g10-fx-2027-outlook-navigating-the-new-global-order-16-december-2026/"},
+  {"topic": "US dollar", "source": "ING", "date": "2026-12-10", "lean": "Up, then down", "view": "Euro stays under $1.10 until Q2, then climbs", "url": "https://think.ing.com/articles/fx-too-early-to-bet-against-the-dollar/"},
+  {"topic": "US dollar", "source": "KKR", "date": "2026-12-20", "lean": "Flat to lower", "view": "About 15% overvalued, but no sharp fall in 2027", "listed": true, "url": "https://news.theideafarm.com/p/12-20"},
+  {"topic": "US dollar", "source": "Deutsche Bank", "date": "2026-12-14", "lean": "At risk", "view": "Supported for now; could fall with tech stocks, faster than after 2000", "url": "https://news.theideafarm.com/p/12-20"},
+  {"topic": "US dollar", "source": "Robin J Brooks", "date": "2026-12-20", "lean": "Up, then down", "view": "Strong into Q1, lower later", "listed": true, "url": "https://robinjbrooks.substack.com/"},
+  {"topic": "Growth", "source": "BofA fund manager survey", "date": "2026-12-10", "lean": "Slower", "view": "Net 25% expect a weaker economy over the next year", "url": "https://macenews.com/bofa-global-research-fund-manager-survey-despite-lower-growth-expectations-better-inflation-outlook-has-managers-bullish-about-2027-prospects/"},
+  {"topic": "Growth", "source": "Fed officials (median dot)", "date": "2026-12-09", "lean": "Steady", "view": "GDP up 2.5% in 2027, from 2.4% in September's forecast", "url": "https://nationaldebtfacts.com/fed/projections/"},
+  {"topic": "Growth", "source": "Professional forecasters (Philadelphia Fed)", "date": "2026-11-16", "lean": "Steady", "view": "GDP up 2.3% in 2027", "url": "https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/spf-q4-2026"},
+  {"topic": "Inflation", "source": "BofA fund manager survey", "date": "2026-12-10", "lean": "Lower", "view": "Net 47% expect it to fall over the next year", "url": "https://macenews.com/bofa-global-research-fund-manager-survey-despite-lower-growth-expectations-better-inflation-outlook-has-managers-bullish-about-2027-prospects/"},
+  {"topic": "Inflation", "source": "Fed officials (median dot)", "date": "2026-12-09", "lean": "Sticky", "view": "Core PCE at 2.7% for 2027, raised from 2.5%", "url": "https://nationaldebtfacts.com/fed/projections/"},
+  {"topic": "Inflation", "source": "Professional forecasters (Philadelphia Fed)", "date": "2026-11-16", "lean": "Lower", "view": "Core PCE at 2.5% by the end of 2027", "url": "https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/spf-q4-2026"},
+  {"topic": "Fed", "source": "BofA fund manager survey", "date": "2026-12-10", "lean": "Hikes end early", "view": "Almost 9 in 10 expect the last hike in the first half", "url": "https://macenews.com/bofa-global-research-fund-manager-survey-despite-lower-growth-expectations-better-inflation-outlook-has-managers-bullish-about-2027-prospects/"},
+  {"topic": "Fed", "source": "Spectra trader survey", "date": "2026-12-16", "lean": "Hike, then cut", "view": "94% expect at least one hike and 67% at least one cut", "url": "https://www.spectramarkets.com/"},
+  {"topic": "Stocks", "source": "BofA fund manager survey", "date": "2026-12-10", "lean": "Already invested", "view": "Net 51% overweight global stocks; cash only 3.5%", "url": "https://macenews.com/bofa-global-research-fund-manager-survey-despite-lower-growth-expectations-better-inflation-outlook-has-managers-bullish-about-2027-prospects/"},
+  {"topic": "Earnings", "source": "FactSet", "date": "2026-12-18", "lean": "Growing", "view": "Analysts expect 2027 profits up 16.4%, after 16.3% a week earlier", "url": "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf"}
+ ]
+}

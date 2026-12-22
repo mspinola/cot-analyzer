@@ -36,6 +36,7 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
+import consensus_outlook
 import consensus_timeline
 from components import sentiment_static as ss
 
@@ -665,28 +666,32 @@ def _sections(doc, st):
     return out
 
 
-def _jump_bar(present, year_link):
+def _jump_bar(present, year_link, outlook_year=None):
     """The row of section links under the title. It stays pinned while the page scrolls, so
     any section is one tap away; on a phone it is one line that swipes sideways."""
     links = "".join(f'<a href="#{sid}">{_e(label)}</a>' for sid, label in SECTIONS
                     if sid in present)
     year = ('<a class="yr" href="timeline.html">The year in stories &rarr;</a>'
             if year_link else "")
+    if outlook_year:
+        year = (f'<a class="yr" href="{consensus_outlook.page_name(outlook_year)}">'
+                f'{outlook_year} outlook &rarr;</a>' + year.replace('class="yr"', 'class="yr2"'))
     if not links and not year:
         return ""
     return (f'<nav class="jump" aria-label="Sections"><span>Jump to</span>{links}{year}</nav>')
 
 
-def render(doc, all_weeks=(), midweek=None):
+def render(doc, all_weeks=(), midweek=None, outlook_year=None):
     """One week's snapshot as a full HTML document: the landing (bottom line, what is
     driving the story, the herd as one trader), then the detail sections in `SECTIONS`
     order, with a pinned bar of links to them under the title. `midweek` is the midweek
-    check that followed this week, when there is one: a card under the bottom line."""
+    check that followed this week, when there is one: a card under the bottom line.
+    `outlook_year` adds a link to that year's outlook page (consensus_outlook)."""
     week = doc["week"]
     st = doc.get("stances", [])
     blocks = _sections(doc, st)
     parts = [ss.site_nav(SITE_NAME), _header(doc), _week_nav(week, list(all_weeks)),
-             _jump_bar(blocks, bool(all_weeks))]
+             _jump_bar(blocks, bool(all_weeks), outlook_year)]
 
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
                  f'<p>{_e(doc["bottom_line"])}</p></section>')
@@ -738,9 +743,11 @@ def write_site(out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
     all_weeks = weeks()
     written = {}
+    outlook_years = consensus_outlook.years(data_dir())
+    newest_outlook = outlook_years[0] if outlook_years else None
     for week in all_weeks:
         path = out_dir / file_name(week, all_weeks)
-        path.write_text(render(load(week), all_weeks, midweek_for(week)),
+        path.write_text(render(load(week), all_weeks, midweek_for(week), newest_outlook),
                         encoding="utf-8", newline="")
         written[path.name] = path
     # The newest week under its own dated name too, the same page as index.html: the
@@ -759,6 +766,14 @@ def write_site(out_dir):
             path.write_text(consensus_timeline.render(
                 tl, year, nav=ss.site_nav(SITE_NAME), base_css=ss.base_css() + CSS),
                 encoding="utf-8", newline="")
+            written[path.name] = path
+    # The year-ahead outlook, one page per file in consensus/outlook/.
+    if all_weeks:
+        for year in outlook_years:
+            path = out_dir / consensus_outlook.page_name(year)
+            path.write_text(consensus_outlook.render(
+                consensus_outlook.load(data_dir(), year), nav=ss.site_nav(SITE_NAME),
+                base_css=ss.base_css() + CSS), encoding="utf-8", newline="")
             written[path.name] = path
     return written
 
@@ -817,7 +832,8 @@ nav.jump a {{ color: var(--ink-2); text-decoration: none; border: 1px solid var(
   border-radius: 999px; padding: 3px 11px; white-space: nowrap; }}
 nav.jump a:hover, nav.jump a:focus-visible {{ color: var(--ink); border-color: var(--muted); }}
 nav.jump a.yr {{ margin-left: auto; border-color: transparent; color: var(--ticker); }}
-nav.jump a.yr:hover {{ text-decoration: underline; }}
+nav.jump a.yr2 {{ border-color: transparent; color: var(--ticker); }}
+nav.jump a.yr:hover, nav.jump a.yr2:hover {{ text-decoration: underline; }}
 [id] {{ scroll-margin-top: 56px; }}
 html {{ scroll-behavior: smooth; }}
 @media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior: auto; }} }}
