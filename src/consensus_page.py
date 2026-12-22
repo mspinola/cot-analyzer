@@ -500,7 +500,7 @@ LEANS = {"bullish": "pos", "neutral": "neu", "bearish": "neg"}
 
 def _analysts_cell(analysts):
     """What the grain analysts said about one crop: a count of the leans, so agreement
-    shows at a glance, then one line each. Someone with no view that week is not listed."""
+    shows at a glance, and one line each folded under it. Someone with no view that week is not listed."""
     if not analysts:
         return '<span class="nt">No views this week</span>'
     n = Counter(x["lean"] for x in analysts)
@@ -509,7 +509,7 @@ def _analysts_cell(analysts):
         f'<p class="an"><i class="nd {LEANS[x["lean"]]}" role="img" aria-label="{x["lean"]}"></i>'
         f'<b>{_e(x["name"])}</b>{" (" + _e(x["show"]) + ")" if x.get("show") else ""}: '
         f'{_e(x["view"])}</p>' for x in analysts)
-    return f"<small>{tally}</small>{lines}"
+    return f"<details><summary>{tally}</summary>{lines}</details>"
 
 
 def _ags(a):
@@ -956,6 +956,7 @@ table.ags td {{ line-height: 1.45; }}
 table.ags td small {{ display: block; font-weight: 400; font-size: 0.72rem; color: var(--ink-2); }}
 table.ags td.fu {{ min-width: 190px; }}
 table.ags td.ans {{ min-width: 280px; }}
+table.ags td.ans summary {{ cursor: pointer; color: var(--ink); }}
 table.ags p.an {{ margin: 5px 0 0; }}
 table.ags p.an i.nd {{ margin-right: 6px; }}
 table.ags p.an b {{ color: var(--ink); font-weight: 600; }}

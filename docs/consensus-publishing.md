@@ -321,7 +321,8 @@ Three reads of the grain markets side by side (Matt, Dec 22, 2026). None of the 
 voices covers agriculture, and a few grain specialists are not the crowd this page measures,
 so the section has no stance rows and the checker fails a week that scores one of them. The
 analysts are the `[[ags]]` entries in `config/consensus_sources.toml`; each has a lean
-(bullish, neutral, bearish) per crop, and the page counts them so agreement shows.
+(bullish, neutral, bearish) per crop. The page shows the count, and a click on it opens the
+analysts' lines (Export PDF opens them all).
 
 ```mermaid
 flowchart LR

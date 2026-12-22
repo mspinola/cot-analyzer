@@ -409,7 +409,7 @@ def test_the_analysts_cell_counts_the_leans_and_names_the_show():
     who = {"name": "Karen Braun", "lean": "bullish", "view": "Up <soon>."}
     guest = {"name": "A Guest", "show": "Commodity Week", "lean": "bearish", "view": "Lower."}
     out = cp._analysts_cell([who, guest, dict(guest, name="B")])
-    assert "<small>1 bullish, 2 bearish</small>" in out
+    assert out.startswith("<details><summary>1 bullish, 2 bearish</summary>")   # folded
     assert "<b>A Guest</b> (Commodity Week): Lower." in out
     assert 'aria-label="bearish"' in out and "Up &lt;soon&gt;." in out
     assert "No views this week" in cp._analysts_cell([])
