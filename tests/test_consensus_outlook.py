@@ -1,7 +1,7 @@
 """The outlook page: what counts toward the median, what is a move, and the ledger's gate."""
 import copy
+import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -9,8 +9,12 @@ import pytest
 import consensus_outlook as ol
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "scripts"))
-import consensus_check  # noqa: E402
+# Loaded by path: with scripts/ on sys.path, scripts/retail_social.py would shadow
+# src/retail_social.py for every test after this one.
+_spec = importlib.util.spec_from_file_location(
+    "consensus_check", REPO / "scripts" / "consensus_check.py")
+consensus_check = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(consensus_check)
 
 SPX = {"id": "spx", "name": "S&P 500", "axis": "Index", "now": 7000, "now_date": "2027-01-03",
        "fmt": "{:,.0f}", "flat": 100, "shift": 100, "up": "Higher", "down": "Lower"}
