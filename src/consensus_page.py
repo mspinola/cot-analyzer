@@ -571,14 +571,16 @@ EXPORT_SCRIPT = """<script>
 })();
 </script>"""
 
-#: Details and Coverage start folded (Matt, Dec 22). A link to a folded section (the jump
+#: Key numbers, Catalysts ahead, Details and Coverage start folded (Matt, Dec 22). A link to a folded section (the jump
 #: bar, or an address ending in #coverage) opens it, so it never lands on a bare title.
 OPEN_SCRIPT = """<script>
 (function () {
   function openFor(hash) {
     var s = hash && document.getElementById(hash.slice(1));
-    var d = s && s.querySelector(":scope > details.sect");
-    if (d) d.open = true;
+    if (!s) return;
+    // The section's own fold, or each card's when it is a pair (#numbers).
+    [].forEach.call(s.querySelectorAll(":scope > details.sect, :scope > .card > details.sect"),
+                    function (d) { d.open = true; });
   }
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');
@@ -669,8 +671,8 @@ def _sections(doc, st):
             "<section ", '<section id="surveys" ', 1)
 
     if doc.get("numbers") or doc.get("catalysts"):
-        pair = ([_card("Key numbers", _table(doc["numbers"]))] if doc.get("numbers") else []) \
-            + ([_card("Catalysts ahead", _bullets(doc["catalysts"]))]
+        pair = ([_card("Key numbers", _table(doc["numbers"]), closed=True)] if doc.get("numbers") else []) \
+            + ([_card("Catalysts ahead", _bullets(doc["catalysts"]), closed=True)]
                if doc.get("catalysts") else [])
         out["numbers"] = f'<div class="two" id="numbers">{"".join(pair)}</div>'
 
@@ -864,7 +866,8 @@ h2.divider {{ display: flex; align-items: center; gap: 12px; margin: 26px 0 12px
   letter-spacing: .08em; }}
 h2.divider::before, h2.divider::after {{ content: ""; flex: 1; height: 1px; background: var(--line); }}
 /* Agreement: one stacked bar per asset. */
-.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
+.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px;
+  align-items: start; }}
 td.ag {{ min-width: 150px; }}
 td.ag .am {{ font-weight: 600; color: var(--ink); }}
 td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
