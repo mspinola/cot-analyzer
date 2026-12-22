@@ -34,6 +34,7 @@ import os
 import re
 from collections import Counter, defaultdict
 from datetime import datetime
+from itertools import groupby
 from pathlib import Path
 
 import consensus_outlook
@@ -403,11 +404,35 @@ def _agreement_table(stances, sb=None, note=None):
               'camp\'s average score (−2 to +2) and its number of sources.</p>' + fold)
 
 
+def _two_columns(camps):
+    """`camps` ([(camp, rows)]) cut into two runs of whole camps, in order, at the point
+    that leaves the taller run shortest. One camp alone comes back as a single run."""
+    if len(camps) < 2:
+        return [camps]
+    # A camp's heading takes about the height of a row and a half.
+    sizes = [len(rows) + 1.5 for _, rows in camps]
+    cut = min(range(1, len(camps)), key=lambda i: max(sum(sizes[:i]), sum(sizes[i:])))
+    return [camps[:cut], camps[cut:]]
+
+
 def _diverging_chart(stances, asset):
-    rows, last = [], None
-    thin = 0
-    for camp, source, s, weak in source_stances(stances, asset):
-        thin += weak
+    """Each source's stance as a bar either side of zero, grouped by camp: two columns of
+    whole camps, each with its own scale, stacked back into one on a narrow screen."""
+    rows = source_stances(stances, asset)
+    camps = [(camp, list(run)) for camp, run in groupby(rows, key=lambda r: r[0])]
+    cols = "".join(f'<div class="dc">{_diverging_rows(col)}</div>' for col in _two_columns(camps))
+    thin = sum(1 for r in rows if r[3])
+    key = (f'<p class="note"><i class="hk"></i> Hollow marks: {thin} of these scores rest on '
+           'headlines or titles only, not a full read. They count the same; a 0 there means '
+           'the headlines were mixed.</p>' if thin else "")
+    return f'<div class="div">{cols}</div>{key}'
+
+
+def _diverging_rows(camps):
+    """One column of the per-source chart: its camps' rows, then the scale."""
+    rows = []
+    last = None
+    for camp, source, s, weak in (r for _, run in camps for r in run):
         if camp != last:
             rows.append(f'<div class="dg">{_e(camp)}</div>')
             last = camp
@@ -425,10 +450,7 @@ def _diverging_chart(stances, asset):
     axis = ('<div class="dr axis"><span class="dn"></span><span class="track">'
             '<b style="left:0">−2 bearish</b><b style="left:50%">0</b>'
             '<b style="right:0">+2 bullish</b></span><span class="dv"></span></div>')
-    key = (f'<p class="note"><i class="hk"></i> Hollow marks: {thin} of these scores rest on '
-           'headlines or titles only, not a full read. They count the same; a 0 there means '
-           'the headlines were mixed.</p>' if thin else "")
-    return '<div class="div">' + "".join(rows) + axis + "</div>" + key
+    return "".join(rows) + axis
 
 
 def _beside(b, stances, focus):
@@ -995,6 +1017,8 @@ i.pos {{ background: {POS}; }} i.neg {{ background: {NEG}; }} i.neu {{ backgroun
 .legend i {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }}
 .legend i:first-child {{ margin-left: 0; }}
 /* Diverging: one row per source, bar from the centre line. */
+.div {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: start; }}
+.div .dc:only-child {{ grid-column: 1 / -1; }}
 .div .dg {{ color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .05em; margin: 10px 0 2px; }}
 .div .dr {{ display: grid; grid-template-columns: minmax(120px, 42%) 1fr 26px; gap: 8px; align-items: center; font-size: 0.8rem; margin: 2px 0; }}
 .div .dn {{ display: flex; align-items: center; min-width: 0; color: var(--ink-2); }}
@@ -1045,6 +1069,11 @@ footer a {{ color: var(--ink-2); }}
   h2, h3 {{ break-after: avoid; }}
   .tw {{ overflow: visible; }}
   a {{ color: inherit; }}
+}}
+/* One column of sources: the first column's scale goes, the last one's serves the lot. */
+@media (max-width: 700px) {{
+  .div {{ grid-template-columns: minmax(0, 1fr); }}
+  .div .dc:not(:last-child) .axis {{ display: none; }}
 }}
 @media (max-width: 600px) {{
   .two {{ grid-template-columns: minmax(0, 1fr); }}
