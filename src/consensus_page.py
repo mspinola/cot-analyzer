@@ -278,9 +278,13 @@ def _bold_lead(text):
     return _e(text)
 
 
-def _card(title, body, sub=None, cls="", sid=None):
+def _card(title, body, sub=None, cls="", sid=None, closed=False):
+    """One section card. `closed` folds everything under the title until it is clicked."""
     sub = f'<p class="lede">{_e(sub)}</p>' if sub else ""
     anchor = f' id="{sid}"' if sid else ""
+    if closed:
+        return (f'<section{anchor} class="card {cls}"><details class="sect">'
+                f'<summary><h2>{_e(title)}</h2></summary>{sub}{body}</details></section>')
     return f'<section{anchor} class="card {cls}"><h2>{_e(title)}</h2>{sub}{body}</section>'
 
 
@@ -652,6 +656,26 @@ EXPORT_SCRIPT = """<script>
 })();
 </script>"""
 
+#: Key numbers, Catalysts ahead, Details and Coverage start folded (Matt, Dec 22). A link to a folded section (the jump
+#: bar, or an address ending in #coverage) opens it, so it never lands on a bare title.
+OPEN_SCRIPT = """<script>
+(function () {
+  function openFor(hash) {
+    var s = hash && document.getElementById(hash.slice(1));
+    if (!s) return;
+    // The section's own fold, or each card's when it is a pair (#numbers).
+    [].forEach.call(s.querySelectorAll(":scope > details.sect, :scope > .card > details.sect"),
+                    function (d) { d.open = true; });
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a) openFor(a.getAttribute("href"));
+  });
+  window.addEventListener("hashchange", function () { openFor(location.hash); });
+  openFor(location.hash);
+})();
+</script>"""
+
 
 def _week_nav(week, all_weeks):
     """The history dropdown, newest first, and the Export PDF button."""
@@ -735,8 +759,8 @@ def _sections(doc, st):
         out["ags"] = _ags(doc["ags"])
 
     if doc.get("numbers") or doc.get("catalysts"):
-        pair = ([_card("Key numbers", _table(doc["numbers"]))] if doc.get("numbers") else []) \
-            + ([_card("Catalysts ahead", _bullets(doc["catalysts"]))]
+        pair = ([_card("Key numbers", _table(doc["numbers"]), closed=True)] if doc.get("numbers") else []) \
+            + ([_card("Catalysts ahead", _bullets(doc["catalysts"]), closed=True)]
                if doc.get("catalysts") else [])
         out["numbers"] = f'<div class="two" id="numbers">{"".join(pair)}</div>'
 
@@ -746,11 +770,11 @@ def _sections(doc, st):
         if st:
             folds = _scores_fold(st, doc.get("source_links") or {}) + folds
         out["details"] = _card("Details", folds, sub="Supporting tables. Open a heading.",
-                               sid="details")
+                               sid="details", closed=True)
 
     if doc.get("coverage"):
         out["coverage"] = _card("Coverage: which voices were read this week",
-                                _table(doc["coverage"]), sid="coverage")
+                                _table(doc["coverage"]), sid="coverage", closed=True)
     return out
 
 
@@ -821,7 +845,7 @@ def render(doc, all_weeks=(), midweek=None, outlook_year=None):
             f'<title>{_e(title)}</title><meta name="description" content="{_e(desc)}">'
             f'<style>{ss.base_css()}{CSS}</style></head>'
             f'<body><main data-week="{_e(week)}">{"".join(parts)}</main>'
-            f'{EXPORT_SCRIPT}</body></html>')
+            f'{EXPORT_SCRIPT}{OPEN_SCRIPT}</body></html>')
 
 
 def write_site(out_dir):
@@ -930,7 +954,8 @@ h2.divider {{ display: flex; align-items: center; gap: 12px; margin: 26px 0 12px
   letter-spacing: .08em; }}
 h2.divider::before, h2.divider::after {{ content: ""; flex: 1; height: 1px; background: var(--line); }}
 /* Agreement: one stacked bar per asset. */
-.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px; }}
+.two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 12px;
+  align-items: start; }}
 td.ag {{ min-width: 150px; }}
 td.ag .am {{ font-weight: 600; color: var(--ink); }}
 td.ag .am.pos {{ color: {POS}; }} td.ag .am.neg {{ color: {NEG}; }}
@@ -996,6 +1021,10 @@ i.hk {{ display: inline-block; width: 9px; height: 9px; border-radius: 50%;
 table.score td.cc {{ color: var(--ink); }}
 table.score td small {{ display: block; font-size: 0.68rem; color: var(--ink-2); margin-top: 2px; }}
 table.score td .none {{ color: var(--muted); }}
+details.sect > summary {{ cursor: pointer; color: var(--muted); }}
+details.sect > summary h2 {{ display: inline; }}
+details.sect[open] > summary {{ margin-bottom: 6px; }}
+details.sect > summary:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 3px; }}
 details.fold {{ border-top: 1px solid var(--line); padding: 6px 0; }}
 details.fold summary {{ cursor: pointer; color: var(--ink); font-size: 0.9rem; }}
 footer {{ font-size: 0.78rem; color: var(--muted); margin-top: 18px; }}
