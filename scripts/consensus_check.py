@@ -18,6 +18,8 @@ Errors (exit 1)
 - a scoreboard agreement level (High / Medium / Low) that is not the one the stance rows
   give, on an asset with five or more sources
 - malformed `beside` tiles or `source_links`
+- an `ags` section the page cannot draw or dated after the week, or Karen Braun in the
+  stance rows (she sits beside the score)
 - a `stories` entry without id/title/theme/mood/voices/of, an id that is not a slug or is
   listed twice, a theme or mood the year page does not know, `voices` outside 1..`of`,
   an id that is not in config/consensus_stories.toml, or a theme that differs from it
@@ -78,6 +80,8 @@ ASSET_ALIASES = {"US stocks": "US equities", "AI and semis": "AI / semis",
 MAX_CELL = 90
 #: Weeks end on Sunday from this date (Matt, 2026-12-16); earlier weeks ended Wednesday.
 SUNDAY_WEEKS_FROM = dt.date(2026, 12, 20)
+#: The first week the Ags section is expected in; it was added to the week before by hand.
+AGS_FROM = dt.date(2026, 12, 27)
 
 
 def written_side(text) -> int | None:
@@ -169,6 +173,67 @@ def check_stories(doc, known) -> tuple[list[str], list[str]]:
                           f"{reg.get('theme')!r}")
     if len(stories) > MAX_STORIES:
         warnings.append(f"{len(stories)} stories; keep the week to {MAX_STORIES} or fewer")
+    return errors, warnings
+
+
+def check_ags(doc) -> tuple[list[str], list[str]]:
+    """The `ags` section: grain markets beside the score. The fund numbers must be numbers
+    the page can draw, nothing may be dated after the week, and Karen Braun is never a
+    stance row (one analyst is not a crowd)."""
+    errors, warnings = [], []
+    if any(r.get("source") == "Karen Braun" for r in doc.get("stances", [])):
+        errors.append("stances: Karen Braun belongs in `ags`, beside the score, not in it")
+    ags = doc.get("ags")
+    try:
+        week = dt.date.fromisoformat(str(doc.get("week")))
+    except ValueError:
+        return errors, warnings   # reported with the file name
+    if ags is None:
+        if week >= AGS_FROM:
+            warnings.append("no `ags` section (USDA, fund positioning, Karen Braun)")
+        return errors, warnings
+    if not isinstance(ags, dict) or not isinstance(ags.get("usda"), dict) \
+            or not isinstance(ags.get("crops"), list) or not ags["crops"]:
+        return errors + ["ags needs usda {date, next}, funds_date, funds_prev and crops"], warnings
+
+    def day(where, value):
+        try:
+            return dt.date.fromisoformat(str(value))
+        except ValueError:
+            errors.append(f"ags.{where}: {value!r} is not a date")
+            return None
+
+    report, funds, prev = (day("usda.date", ags["usda"].get("date")),
+                           day("funds_date", ags.get("funds_date")),
+                           day("funds_prev", ags.get("funds_prev")))
+    due = day("usda.next", ags["usda"]["next"]) if ags["usda"].get("next") else None
+    for where, d in (("usda.date", report), ("funds_date", funds)):
+        if d and d > week:
+            errors.append(f"ags.{where}: {d} is after the week")
+    if funds and prev and not 5 <= (funds - prev).days <= 16:
+        errors.append(f"ags: funds_prev {prev} is not the weekly report before {funds}")
+    if funds and (week - funds).days > 7:
+        warnings.append(f"ags: fund positions are from {funds}; is there a newer CFTC report?")
+    if due and due <= week:
+        warnings.append(f"ags: USDA's {due} report is out; the section still shows {report}")
+    for i, c in enumerate(ags["crops"]):
+        where = f"ags.crops[{i}] ({c.get('crop') if isinstance(c, dict) else c!r})"
+        if not isinstance(c, dict) or not all(
+                str(c.get(k) or "").strip() for k in ("crop", "usda", "braun")):
+            errors.append(f"{where}: needs crop, usda, funds and braun")
+            continue
+        f = c.get("funds")
+        if not isinstance(f, dict) or not all(
+                isinstance(f.get(k), int) and not isinstance(f.get(k), bool)
+                for k in ("net", "change", "low", "high")):
+            errors.append(f"{where}: funds needs whole numbers net, change, low and high")
+        elif not f["low"] <= f["net"] <= f["high"]:
+            errors.append(f"{where}: net {f['net']} is outside its own range, "
+                          f"{f['low']} to {f['high']}")
+    for x in ags.get("links", []):
+        if not (isinstance(x, dict) and x.get("label")
+                and str(x.get("url", "")).startswith("https://")):
+            errors.append(f"ags.links: {x!r} must be {{label, url}} with an https url")
     return errors, warnings
 
 
@@ -344,6 +409,10 @@ def check(path: Path, voices: dict | None = None,
     if links is not None and not (isinstance(links, dict) and all(
             isinstance(u, str) and u.startswith("https://") for u in links.values())):
         errors.append("source_links must map source names to https URLs")
+
+    e, w = check_ags(doc)
+    errors += e
+    warnings += w
 
     e, w = check_stories(doc, story_registry() if stories is None else stories)
     errors += e

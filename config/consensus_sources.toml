@@ -73,6 +73,18 @@ hosts = [
 
 # --- Newsletters (16) -------------------------------------------------------------
 
+# The Ags section: read for the grain table beside the score. Not voices: never scored,
+# never counted in "N of 48" (Matt, Dec 22, 2026).
+[[ags]]
+name = "Karen Braun"
+browser = ["https://x.com/kannbwx", "https://www.iowapbs.org/shows/mtom/market-plus"]
+note = "Chief market analyst at Zaner Ag Hedge; her Reuters column has ended. Read the week's posts on X, and the Iowa PBS Market to Market transcripts when she is the guest. Her newsletter is by sign-up and is not read"
+
+[[ags]]
+name = "USDA WASDE"
+browser = ["https://www.usda.gov/oce/commodity/wasde"]
+note = "Monthly, near the 10th, noon ET. The text version is /oce/commodity/wasde/wasdeMMYY.txt under the same address (wasde1226.txt is December 2026): US ending stocks and the farm price, this month against last. The average trade estimate comes from a write-up"
+
 [[voice]]
 name = "Real Investment Advice / Lance Roberts"
 url = "https://realinvestmentadvice.com/"

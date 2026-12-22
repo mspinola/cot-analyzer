@@ -1215,6 +1215,80 @@
    "Fading Soloway on the dollar agrees with Brooks, 42 Macro and Navigating The Market, against the new peak-dollar calls."
   ]
  },
+ "ags": {
+  "intro": "What the government's monthly report says, how funds are positioned, and what grain analyst Karen Braun makes of it.",
+  "usda": {
+   "date": "2026-12-10",
+   "next": "2027-01-12"
+  },
+  "funds_date": "2026-12-16",
+  "funds_prev": "2026-12-08",
+  "crops": [
+   {
+    "crop": "Corn",
+    "price": "$4.41 a bushel, −0.6% on the week (March future, Dec 18)",
+    "usda": "US ending stocks raised by 100 million bushels to 1.858 billion on weaker exports; the trade expected 1.775 billion. Farm price unchanged at $4.60.",
+    "funds": {
+     "net": -203136,
+     "change": -75895,
+     "low": -353983,
+     "high": 431062
+    },
+    "braun": "Sees the most upside here, because funds are so bearish and corn has risen in seven of the last ten Januaries. It still needs a trigger: fewer US acres, crop trouble in South America or better exports."
+   },
+   {
+    "crop": "Soybeans",
+    "price": "$12.71 a bushel, +0.6% on the week (January future, Dec 18)",
+    "usda": "US ending stocks unchanged at 300 million bushels, as the trade expected. Farm price unchanged at $12.10.",
+    "funds": {
+     "net": 112920,
+     "change": -4441,
+     "low": -185750,
+     "high": 266031
+    },
+    "braun": "Funds favor soybeans over corn to an unusual degree, and the new-crop price ratio is at a six-year high for mid-December. Europe may buy more US soybean meal, but it will not replace China."
+   },
+   {
+    "crop": "Wheat",
+    "price": "$5.51 a bushel, −1.7% on the week (March future, Dec 18)",
+    "usda": "US ending stocks up 5 million bushels to 748 million; world stocks raised too. Farm price cut by 10 cents to $6.10.",
+    "funds": {
+     "net": -86163,
+     "change": -6918,
+     "low": -126895,
+     "high": 14654
+    },
+    "braun": "World supply is ample, with an Australian crop much bigger than expected. A strong dollar hurts wheat more than the other grains."
+   }
+  ],
+  "bullets": [
+   "Where they disagree: on corn, USDA's bigger stocks and the funds' growing short point the same way. Braun is the one who sees upside, and the size of that short is her reason.",
+   "The swing: on Sep 1 funds were net long 431,000 corn contracts, the most in three years. Fifteen weeks later they are net short 203,000.",
+   "What could change it: USDA's next supply and demand report on Jan 12, and the US–China trade truce deadline on Jan 10."
+  ],
+  "links": [
+   {
+    "label": "USDA WASDE, Dec 10",
+    "url": "https://www.usda.gov/oce/commodity/wasde/wasde1226.txt"
+   },
+   {
+    "label": "trade estimates (ProAg)",
+    "url": "https://www.proag.com/news/december-wasde-mostly-matches-expectations-for-corn-soybeans-and-wheat/"
+   },
+   {
+    "label": "CFTC Commitments of Traders",
+    "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm"
+   },
+   {
+    "label": "Karen Braun on X",
+    "url": "https://x.com/kannbwx"
+   },
+   {
+    "label": "Braun on Iowa PBS, Dec 18",
+    "url": "https://www.iowapbs.org/shows/mtom/market-plus/extra/14865/soybean-meal-exports-and-corns-rally-potential-karen-braun"
+   }
+  ]
+ },
  "numbers": {
   "columns": [
    "Number",
