@@ -444,3 +444,18 @@ def test_the_fund_marker_sits_between_the_three_year_low_and_high():
     assert 'left:0%' in cp._funds_cell(f, "Dec 8")
     assert 'left:100%' in cp._funds_cell(dict(f, net=300), "Dec 8")
     assert 'left:50%' in cp._funds_cell(dict(f, net=100), "Dec 8")
+
+
+def test_source_chart_is_two_balanced_columns_of_whole_camps():
+    rows = (_rows("Stocks", *[1] * 9, group="Mainstream media") + _rows("Stocks", *[0] * 11)
+            + _rows("Stocks", *[-1] * 9, group="YouTube")
+            + _rows("Stocks", *[1] * 4, group="TV and podcasts"))
+    left, right = cp._diverging_chart(rows, "Stocks").split('<div class="dc">')[1:]
+    assert [left.count('class="dg"'), right.count('class="dg"')] == [2, 2]
+    assert "Newsletters" in left and "YouTube" in right      # in the page's camp order
+    assert left.count("−2 bearish") == right.count("−2 bearish") == 1
+
+
+def test_source_chart_with_one_camp_is_a_single_column():
+    out = cp._diverging_chart(_rows("Stocks", 1, 0, -1), "Stocks")
+    assert out.count('class="dc"') == 1
