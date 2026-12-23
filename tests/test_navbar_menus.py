@@ -117,3 +117,14 @@ def test_the_new_consensus_monitor_wears_the_new_chip_in_the_menu():
     labels = {g.children[0].children: g.children[0].className for g in _items("Monitors")}
     assert "nav-new-after" in labels["Consensus"]
     assert all("nav-new-after" not in c for name, c in labels.items() if name != "Consensus")
+
+
+def test_consensus_has_its_own_link_in_the_top_row_with_the_same_chip():
+    """Off-origin, so it needs external_link for the same reason the menu entries do."""
+    from components import sentiment_static
+    links = [c.children for c in app_cot.navbar.children[2].children.children
+             if getattr(c.children, "href", None) == routing.CONSENSUS_URL]
+    assert [link.children for link in links] == ["Consensus"]
+    assert links[0].external_link is True and links[0].target == "_blank"
+    chip = "nav-new-after" in (links[0].className or "")
+    assert chip is sentiment_static.is_new("Consensus")
