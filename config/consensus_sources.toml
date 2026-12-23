@@ -21,7 +21,9 @@
 #            (mlx-whisper), once per episode
 #   captions YouTube items (own uploads and guest spots) get their captions read for the
 #            newest three long videos, saved like podcast transcripts. On unless the voice
-#            has `podcasts`; `captions = false` turns it off for a voice
+#            has `podcasts`; `captions = false` turns it off for a voice.
+#            `captions_first = [words]` puts videos whose title has one of the words ahead
+#            of newer ones, for a channel that posts much more than market talk
 #   mail     Gmail searches the weekly job runs with the Gmail connector, for letters that
 #            only arrive by email (read only: never label, archive or reply)
 #   search   what to search the web for when there is no feed (guest spots, headlines)
@@ -253,22 +255,23 @@ name = "Wall Street Journal"
 url = "https://www.wsj.com/finance"
 group = "Mainstream media"
 # The markets headlines feed plus two WSJ podcast feeds (no transcripts, descriptions
-# only): Take On the Week (Sundays, the week ahead for markets) and Your Money Briefing
-# (its Saturday "What's News in Markets" episode is the week's market wrap)
+# from the publisher): Take On the Week (Sundays, the week ahead for markets) is
+# transcribed from its audio; Your Money Briefing (its Saturday "What's News in Markets"
+# episode is the week's market wrap) is read from its descriptions
+audio = ["https://feeds.simplecast.com/4LDzav57"]
 feeds = [
   "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
-  "https://feeds.simplecast.com/4LDzav57",
   "https://video-api.shdsvc.dowjones.io/api/podcasts/the%20wall%20street%20journals%20your%20money%20matters/feed",
 ]
-browser = ["https://www.audioscrape.com/podcast/wsjs-take-on-the-week"]  # full transcript, same day
 search = "audioscrape WSJ Your Money Briefing this week"
-note = "Free: markets headlines RSS (titles and decks), WSJ podcast transcripts on audioscrape"
+note = "Free: markets headlines RSS (titles and decks) and the Take On the Week transcript. An asset the show did not discuss is still a headlines row"
 
 [[voice]]
 name = "Yahoo Finance"
 url = "https://www.youtube.com/@YahooFinance"
 group = "Mainstream media"
 youtube = ["YahooFinance"]
+captions_first = ["stock", "stocks", "market", "markets", "S&P", "Nasdaq", "Fed", "Wall Street", "investors", "rally", "selloff", "Nvidia"]
 search = "Yahoo Finance stock market this week"
 note = "Free: YouTube live-show clips and free articles"
 
@@ -276,8 +279,10 @@ note = "Free: YouTube live-show clips and free articles"
 name = "Reuters markets"
 url = "https://www.reuters.com/markets/"
 group = "Mainstream media"
+audio = ["https://feeds.megaphone.fm/THRH7907651499"]  # Morning Bid, weekday mornings, about 25 minutes
+audio_max = 6
 search = "Reuters Wall St Week Ahead"
-note = "Free: the weekly Wall St Week Ahead preview"
+note = "Free: the weekly Wall St Week Ahead preview and the Morning Bid podcast, transcribed from audio"
 
 [[voice]]
 name = "MarketWatch"
@@ -291,24 +296,24 @@ name = "The Motley Fool"
 url = "https://www.youtube.com/@MotleyFool"
 group = "Mainstream media"
 youtube = ["MotleyFool"]
-browser = ["https://www.audioscrape.com/podcast/motley-fool-money"]  # daily podcast, transcribed
-note = "YouTube captions and the Motley Fool Money transcripts on audioscrape; fool.com's feeds answer 401 to scripts"
+captions = false  # the channel carries the podcast's episodes, which are read from audio
+audio = ["https://feeds.megaphone.fm/ARML8165884693"]  # Hidden Gems Investing (was Motley Fool Money), daily
+audio_max = 7
+note = "Score from the podcast transcripts, weekday episodes first (the weekend ones are mostly evergreen); fool.com's feeds answer 401 to scripts"
 
 [[voice]]
 name = "FT Unhedged"
 url = "https://www.ft.com/unhedged-podcast"
 group = "Mainstream media"
-feeds = ["https://feeds.acast.com/public/shows/6478a825654260001190a7cb"]
-browser = ["https://www.audioscrape.com/podcast/unhedged"]  # full transcripts, within a day or two
-note = "Financial Times markets podcast, Tuesdays and Thursdays. Read the transcripts on audioscrape (ft.com refuses scripts); the feed descriptions are the fallback"
+audio = ["https://feeds.acast.com/public/shows/6478a825654260001190a7cb"]
+note = "Financial Times markets podcast, Tuesdays and Thursdays, transcribed from its audio (ft.com refuses scripts, and audioscrape shows only a preview without a sign-in)"
 
 [[voice]]
 name = "Schwab On Investing"
 url = "https://www.schwab.com/learn/on-investing"
 group = "Mainstream media"
-feeds = ["https://feeds.schwab.com/oninvesting"]
-browser = ["https://www.schwab.com/OnInvesting"]  # open the newest episode page: the full transcript is on it
-note = "Weekly, Fridays: Liz Ann Sonders on stocks and Kathy Jones or Collin Martin on bonds. The episode page on schwab.com carries the full transcript with speaker names; the feed write-up is the fallback (the disclosures after it are not content)"
+audio = ["https://feeds.schwab.com/oninvesting"]
+note = "Weekly, Fridays: Liz Ann Sonders on stocks and Kathy Jones or Collin Martin on bonds. Transcribed from its audio; the episode page on schwab.com (schwab.com/OnInvesting) has a Read Transcript button if speaker names are needed. The disclosures at the end are not content"
 
 # --- YouTube (15, three of them in the fades callout) --------------------------------------------
 

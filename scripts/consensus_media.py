@@ -6,7 +6,7 @@ collector"), so the Sunday and Wednesday jobs on the Mac find the text already i
 marketdata store and do not have to make it:
 
 - podcast audio -> text, for the voices with `audio` feeds in config/consensus_sources.toml
-  (CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise). A few new episodes
+  (the CNBC shows, Barron's, WSJ, FT, Schwab, Motley Fool, Reuters, Eisman). A few new episodes
   a run, oldest first, each once.
 - YouTube captions, for the voices with `youtube` channels and for guest interviews. A few
   videos a run, slowly: YouTube blocks an address that asks for many at once, and asking a
@@ -45,7 +45,7 @@ import consensus_gather as g  # noqa: E402
 DAYS_BACK = 8            # how far back a pass looks for episodes and videos it has not done
 MAX_AUDIO = 6            # new episodes transcribed in one pass
 MAX_CAPTIONS = 20        # caption requests to YouTube in one pass
-MEDIA_KEYS = ("youtube", "audio", "audio_max", "guest", "captions")
+MEDIA_KEYS = ("youtube", "audio", "audio_max", "guest", "captions", "captions_first")
 
 
 def media_voices(config: dict) -> list[dict]:

@@ -265,6 +265,17 @@ def captions(video_id: str) -> str | None:
     return textwrap.fill(words, 100) or None
 
 
+def captions_queue(r: dict, per_voice: int) -> list[dict]:
+    """The videos of one voice to ask captions for: the newest `per_voice`, after moving
+    the ones whose title has a `captions_first` word (whole words, any case) to the front."""
+    todo = [i for i in r["items"] if VIDEO_RE.search(i["link"]) and not i.get("transcript")]
+    words = r.get("captions_first")
+    if words:
+        pat = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, words)) + r")(?!\w)", re.I)
+        todo.sort(key=lambda i: not pat.search(i["title"]))   # stable: newest first within each
+    return todo[:per_voice]
+
+
 def add_captions(results: list[dict], cache: Path, per_voice: int = CAPTIONS_PER_VOICE,
                  per_run: int = CAPTIONS_PER_RUN, pause: float = CAPTIONS_PAUSE, also=()) -> dict:
     """Read the captions of each voice's newest long-form YouTube items (its own uploads
@@ -276,9 +287,7 @@ def add_captions(results: list[dict], cache: Path, per_voice: int = CAPTIONS_PER
     captions are still used). Returns the counts for the manifest."""
     tally = {"read": 0, "cached": 0, "none": 0, "failed": 0, "skipped": 0, "stopped": None}
     asked = 0
-    queues = [(r, [i for i in r["items"] if VIDEO_RE.search(i["link"])
-                   and not i.get("transcript")][:per_voice])
-              for r in results if r.get("captions", True)]
+    queues = [(r, captions_queue(r, per_voice)) for r in results if r.get("captions", True)]
     for turn in range(per_voice):
         for r, todo in queues:
             if turn >= len(todo):
@@ -499,7 +508,8 @@ def gather_voice(v: dict, start, end, paid_dir: Path, yt_cache: dict,
     (`host_uploads`); a voice with a `guest` list gets the ones that name it."""
     out = {"name": v["name"], "group": v["group"], "callout": bool(v.get("callout")),
            "items": [], "local_files": [], "errors": [], "todo": [],
-           "captions": v.get("captions", not v.get("podcasts"))}
+           "captions": v.get("captions", not v.get("podcasts")),
+           "captions_first": v.get("captions_first", [])}
     urls = list(v.get("feeds", []))
     for h in v.get("youtube", []):
         try:
