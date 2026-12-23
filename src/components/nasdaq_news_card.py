@@ -35,7 +35,7 @@ HOW = (
 #: (label, sessions; 0 is everything). Opens on the first.
 WINDOWS = (("3M", 63), ("6M", 126), ("1Y", 252), ("3Y", 756), ("10Y", 2520), ("Max", 0))
 HINT = "Point at a session, or tap it, to read its note."
-HEIGHT = 380
+HEIGHT = 460
 
 _esc = html.escape
 
@@ -102,8 +102,9 @@ STYLE = """/* The Nasdaq and its news: the chart, its label overlay, and the lis
 .nchart { position: relative; width: 100%; margin-top: 8px; cursor: grab; }
 .nchart:active { cursor: grabbing; }
 .nchart > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: hidden; }
-.nchart text { font-family: var(--sans); font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
-.nchart text.sm { fill: var(--ink-2); }
+.nchart text { font-family: var(--sans); font-size: 12px; font-weight: 600; fill: var(--ink); }
+.nchart svg.small text { font-size: 11px; }
+.nchart text.sm { fill: var(--ink-2); font-weight: 400; }
 .nchart text.hit { fill: var(--ticker); }
 .nlist { margin: 8px 0 4px; font-size: 0.82rem; }
 .nlist summary { cursor: pointer; width: fit-content; color: var(--ink); }
@@ -148,7 +149,7 @@ SCRIPT = """
     grid: {vertLines: {visible: false}, horzLines: {color: 'rgba(255,255,255,0.06)'}},
     // Room above and below the candles for the labels.
     rightPriceScale: {borderVisible: false, entireTextOnly: true, mode: LC.PriceScaleMode.Logarithmic,
-                      scaleMargins: {top: 0.17, bottom: 0.17}},
+                      scaleMargins: {top: 0.24, bottom: 0.24}},
     timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: false, rightOffset: 3, minBarSpacing: 0.05,
                 tickMarkFormatter: function (time, type) {
                   var d = String(time), m = MONTHS[+d.slice(5, 7) - 1];
@@ -179,12 +180,15 @@ SCRIPT = """
   var pen = document.createElement('canvas').getContext('2d'), widths = {};
   function width(label) {
     if (!widths[label]) {
-      pen.font = '11px ' + getComputedStyle(document.body).fontFamily;
+      pen.font = '600 ' + (small ? 11 : 12) + 'px ' + getComputedStyle(document.body).fontFamily;
       widths[label] = pen.measureText(label).width;
     }
     return widths[label];
   }
-  var hit = null, LINE = 14;
+  // AWAY is the least distance from the candles to a label, so the names stand in clear space
+  // on a visible stem; LINE is a label's height with the gap to the next, PAD the space at a
+  // label's ends. A phone has less room, so all of them (and the type) shrink there.
+  var hit = null, small = null, LINE, AWAY, PAD;
   // Labels: the turns first, newest first, then the other stories, each on the nearest free
   // spot clear of the candles under it and of the labels already down: centered on its
   // marker, or to either side of it. A turn that finds no room goes to the front of the
@@ -195,6 +199,8 @@ SCRIPT = """
     var W = time.width(), H = el.clientHeight - time.height(), range = time.getVisibleLogicalRange();
     if (!range || !W) { return; }
     svg.style.width = W + 'px';
+    if (small !== W < 480) { small = W < 480; widths = {}; svg.classList.toggle('small', small); }
+    LINE = small ? 20 : 22; AWAY = small ? 24 : 34; PAD = small ? 4 : 6;
     var from = Math.max(0, Math.floor(range.from)), to = Math.min(N - 1, Math.ceil(range.to));
     var gap = W / Math.max(1, range.to - range.from), ahead = [], shapes = [];
     function yHigh(i) { return series.priceToCoordinate(B.h[i]); }
@@ -207,8 +213,8 @@ SCRIPT = """
       q.w = width(q.n.label);
       // Centered on the marker, then to its right, then to its left; each with the edge of
       // the candles it would sit over, found once however many orders are tried.
-      q.sides = [q.x - q.w / 2, q.x - 6, q.x - q.w + 6].map(function (left) {
-        left = Math.max(2, Math.min(left, W - q.w - 2));
+      q.sides = [q.x - q.w / 2, q.x - 2, q.x - q.w + 2].map(function (left) {
+        left = Math.max(PAD + 1, Math.min(left, W - q.w - PAD - 1));
         var lo = Math.max(0, q.i - Math.ceil((q.x - left) / gap)), hi = Math.min(N - 1, q.i + Math.ceil((left + q.w - q.x) / gap));
         // The highest high or lowest low in the span is the only one that matters.
         var i = q.i;
@@ -224,13 +230,13 @@ SCRIPT = """
       q.sides.forEach(function (side, k) {
         var left = side.left, clear = side.clear;
         var blocks = shown.filter(function (t) {
-          return t.n.turn && t !== q && t.way === way && t.x > left - 6 && t.x < left + w + 6
+          return t.n.turn && t !== q && t.way === way && t.x > left - PAD && t.x < left + w + PAD
             && !placed.some(function (p) { return p.x === t.x; });
         }).length;
-        for (var step = 0; step < 7; step++) {
-          var mid = clear + way * (16 + step * LINE), cost = Math.abs(mid - tip) + (k ? 6 : 0) + 45 * blocks;
-          if (mid < 8 || mid > H - 8 || (best && cost >= best.cost)) { return; }
-          var box = [left - 4, mid - 7, left + w + 4, mid + 7], y0 = Math.min(tip, mid), y1 = Math.max(tip, mid);
+        for (var step = 0; step < 10; step++) {
+          var mid = clear + way * (AWAY + step * LINE), cost = Math.abs(mid - tip) + (k ? 6 : 0) + 45 * blocks;
+          if (mid < 10 || mid > H - 10 || (best && cost >= best.cost)) { return; }
+          var box = [left - PAD, mid - 10, left + w + PAD, mid + 10], y0 = Math.min(tip, mid), y1 = Math.max(tip, mid);
           // Clear of the other labels and their stems, and this stem clear of their labels.
           var busy = placed.some(function (p) {
             var b = p.box;
@@ -262,12 +268,14 @@ SCRIPT = """
       var on = s.q.n.date === hit, turn = !!s.q.n.turn;
       var ink = on ? token('--ticker') : turn ? token('--ink') : token('--ink-2');
       if (s.mid !== null) {
-        add('line', {x1: s.x, x2: s.x, y1: s.tip, y2: s.mid - s.way * 7, stroke: ink, 'stroke-width': 1,
+        add('line', {x1: s.x, x2: s.x, y1: s.tip, y2: s.mid - s.way * 9, stroke: ink, 'stroke-width': 1,
                      'stroke-opacity': turn || on ? 0.9 : 0.5, 'stroke-dasharray': s.q.n.story ? '2 3' : 'none'});
       }
       add('circle', {cx: s.x, cy: s.tip, r: turn ? 3.2 : 2.6, stroke: ink, 'stroke-width': 1.4,
                      fill: s.q.n.story ? token('--surface') : ink});
       if (s.mid !== null) {
+        add('rect', {x: s.left - PAD, y: s.mid - 9, width: width(s.q.n.label) + 2 * PAD, height: 18, rx: 4, fill: token('--page'),
+                     stroke: ink, 'stroke-opacity': on ? 1 : turn ? 0.55 : 0.25, 'stroke-dasharray': s.q.n.story ? '3 3' : 'none'});
         add('text', {x: s.left, y: s.mid, 'dominant-baseline': 'central', 'class': on ? 'hit' : turn ? '' : 'sm'}, s.q.n.label);
       }
     });

@@ -91,7 +91,9 @@ the page. It draws from the bars the history card embeds.
 - **A note never says the news caused the move.** That has not been tested. Notes are in
   the page's own words and name no commentator or publisher.
 - The labels are the card's own overlay (`nasdaq_news_card.py`), because the chart
-  library's marker text does not avoid the candles or other text. A turn is named before
+  library's marker text does not avoid the candles or other text. Each is boxed and
+  stands at least `AWAY` pixels off the candles on a stem (less on a phone, to keep as many
+  names). A turn is named before
   another story; what finds no room keeps its dot, and every note is in the list below
   the chart, which also serves a reader without the script.
 
