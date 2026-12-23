@@ -289,3 +289,27 @@ def test_the_raw_ratio_is_in_the_cell_hover_beside_the_index():
     # The markets' hover carries no such line.
     market = bt.MarketRead(asset="Gold", asset_class="Metals", windows=(80, 70, 60, 55))
     assert " · " not in bt.cell_hover(market, 0).split("<br>")[1]
+
+
+def test_a_markets_windows_count_the_reports_its_rows_replaced():
+    """The latest view: `superseded` is the Monday a Friday report replaced, and the
+    board's 6M and 12M columns are then the index the frame prints for 26 and 52 weeks."""
+    from cotdata.cot import SEMIWEEKLY_FROM
+    from cotmetrics import indicators
+    idx = pd.DatetimeIndex(list(pd.date_range(end="2026-12-08", periods=299, freq="7D"))
+                           + [pd.Timestamp("2026-12-16")])
+    s = pd.Series(np.random.default_rng(2).normal(size=300), index=idx)
+    monday = pd.Series([s.min() - 1.0], index=pd.DatetimeIndex(["2026-12-14"]))
+    out, plain = tc.window_index_frame(s, superseded=monday), tc.window_index_frame(s)
+
+    # Nothing before the replaced report's own week moves, on any window.
+    pd.testing.assert_frame_equal(out.iloc[:-1][list(bt.WINDOW_LABELS)],
+                                  plain.iloc[:-1][list(bt.WINDOW_LABELS)])
+    for label, weeks in zip(bt.WINDOW_LABELS, bt.WINDOW_WEEKS):
+        assert out[label].iloc[-1] > plain[label].iloc[-1], label   # a lower low, a higher read
+        if weeks is not None:
+            frame_index = indicators.every_report_range_pct(
+                indicators.rolling_cot_index(s.reset_index(drop=True), weeks),
+                idx, s, monday, weeks, SEMIWEEKLY_FROM)
+            assert round(out[label].iloc[-1]) == frame_index.iloc[-1]
+    assert out.attrs == plain.attrs

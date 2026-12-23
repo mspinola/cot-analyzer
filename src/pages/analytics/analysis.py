@@ -590,6 +590,7 @@ def update_analysis_stack(palette_name, asset, lookback, selected_plots, num_col
                         asset, lookback, basis_view, indexer=get_indexer())
                 elif p in registry.MIDWEEK_LEVEL_PLOTS:
                     ctx.midweek = controls.midweek_levels(asset, indexer=get_indexer())
+                    ctx.superseded = controls.superseded_levels(asset, indexer=get_indexer())
                 fig = spec.build(ctx) or fig
                 if spec.decorate:
                     ctx.fig = fig
@@ -901,6 +902,8 @@ def get_cot_graphs(palette_name, selected_assets, selected_plot, lookback,
                         assets[plot_idx], lookback, basis, indexer=get_indexer())
                 elif selected_plot in registry.MIDWEEK_LEVEL_PLOTS:
                     ctx.midweek = controls.midweek_levels(assets[plot_idx], indexer=get_indexer())
+                    ctx.superseded = controls.superseded_levels(
+                        assets[plot_idx], indexer=get_indexer())
                 fig = spec.build(ctx) or fig
                 if spec.decorate:
                     ctx.fig = fig

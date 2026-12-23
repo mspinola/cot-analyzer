@@ -8,6 +8,7 @@ panel *is* -- its label, whether the basis moves it, whether it needs a secondar
 import math
 
 import cotmetrics.constants as const
+import cotmetrics.indicators as indicators
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -263,7 +264,7 @@ def format_pct(value):
 
 
 def get_open_interest_percent_plot(fig, df, row, col, color_palette, range_weeks=None,
-                                   midweek=None):
+                                   midweek=None, superseded=None):
     """Net position as a percent of open interest, in the Net Positions column view.
 
     The same three bar series, zero line, range band and top-left readout as
@@ -274,12 +275,14 @@ def get_open_interest_percent_plot(fig, df, row, col, color_palette, range_weeks
 
     `midweek` is the same frame the Net Positions panel takes
     (`CotIndexer.get_midweek_levels`); this panel reads its percent columns and
-    draws the same ticks and open bars, printed in percent.
+    draws the same ticks and open bars, printed in percent. `superseded` likewise:
+    the band reads its percent column.
     """
     return get_net_pos_plot(fig, df, const.COMM_PCT_OI, const.LARGE_PCT_OI,
                             const.SMALL_PCT_OI, row, col, color_palette,
                             y_title="% of OI", range_weeks=range_weeks,
-                            value_format=format_pct, midweek=midweek)
+                            value_format=format_pct, midweek=midweek,
+                            superseded=superseded)
 
 
 def get_willco_plot(fig, df, row, col, color_palette, show_price=True):
@@ -390,7 +393,7 @@ RANGE_BAND_GROUPS = {"comms": 0, "lrg": 1, "sml": 2}
 RANGE_BAND_EDGE_ALPHA = 0.20
 
 
-def net_range_band(series, weeks):
+def net_range_band(series, weeks, superseded=None):
     """Rolling low and high of a net-position series over the lookback.
 
     `weeks + 1` observations, `min_periods` the same, so the band is exactly the
@@ -401,19 +404,18 @@ def net_range_band(series, weeks):
     partial range, because a band that narrows toward the left edge of the data
     reads as "positioning was less extreme back then", which is not what it means.
 
-    One exception since cotmetrics 0.25.0, on the latest-report view only: there the
-    index also counts the Monday snapshots that Friday's reports replaced, which are
-    drawn as ticks and are not rows of `series`. A tick outside the band is therefore a
-    high or low the index still scores against, and until it ages out a bar on the
-    band's edge can read short of 0 or 100.
+    `superseded` keeps that true on the latest-report view, where the index also
+    counts the Monday snapshots that Friday's reports replaced: it is that quantity
+    for those reports (`controls.superseded_levels`), and the band then spans every
+    report in the lookback, as the index does (`indicators.every_report_range`, so
+    the window is cotmetrics' and not a copy of it). A Monday tick is therefore
+    never outside the band, and it can be what sets an edge. None is the rows alone.
 
     Computed over the whole series and clipped to the view by the axis, never over
     the visible window: a range that starts fresh at the left edge of the chart is
     a one-week range on its first bar and a lookback only by its last.
     """
-    window = int(weeks) + 1
-    roll = series.astype(float).rolling(window=window, min_periods=window)
-    return roll.min(), roll.max()
+    return indicators.every_report_range(series, superseded, int(weeks))
 
 
 def format_net(value):
@@ -433,7 +435,8 @@ def format_net(value):
     return f"({body})" if v < 0 else body
 
 
-def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks):
+def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks,
+                        superseded=None):
     """Outline one group's rolling range behind its bars.
 
     Two scatters, low then high, unfilled (see RANGE_BAND_EDGE_ALPHA), in the group's
@@ -442,7 +445,9 @@ def _add_net_range_band(fig, df, col_name, group_name, row, col, color, weeks):
     against it, not in a tooltip. Tinted with the group's own palette slot rather
     than a neutral grey, so the band says which group it belongs to.
     """
-    lo, hi = net_range_band(df[col_name], weeks)
+    extra = (superseded[col_name] if superseded is not None
+             and col_name in getattr(superseded, "columns", ()) else None)
+    lo, hi = net_range_band(df[col_name], weeks, extra)
     name = f"{group_name} {weeks}-wk range"
     common = dict(x=df.index, mode="lines", name=name, legendgroup=group_name.lower(),
                   showlegend=False, hoverinfo="skip", zorder=-1,
@@ -817,7 +822,8 @@ def _add_open_interest_readout(fig, total, less_spread, row, col, color, pending
 
 
 def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palette, show_flips=False, y_title="net position",
-                     range_weeks=None, range_group="comms", value_format=None, midweek=None):
+                     range_weeks=None, range_group="comms", value_format=None, midweek=None,
+                     superseded=None):
     """Three net-position bar series, on one axis.
 
     `value_format` prints the readout's values; None is `format_net` (contracts).
@@ -834,7 +840,9 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
     the units of the bars themselves, which is the COT index without leaving the
     contracts scale. None draws no band; the aggregation page passes None, since a
     sum across markets with different custom lookbacks has no single window.
-    `range_group` names which group, a key of RANGE_BAND_GROUPS.
+    `range_group` names which group, a key of RANGE_BAND_GROUPS. `superseded` is the
+    market's replaced reports (`controls.superseded_levels`), which the band counts
+    where the index does; None draws the band over the bars alone.
 
     No price here, and no Open Interest: it used to ride a second axis behind the
     bars, on a scale unrelated to theirs, and now has a panel of its own
@@ -860,7 +868,8 @@ def get_net_pos_plot(fig, df, comms_col, lrg_col, sml_col, row, col, color_palet
         band_col = band_cols[slot]
         if band_col in df.columns:
             lo, hi = _add_net_range_band(fig, df, band_col, band_names[slot], row, col,
-                                         color_palette[slot], range_weeks)
+                                         color_palette[slot], range_weeks,
+                                         superseded=superseded)
             # The band's edges at the left of the view reflect bars before it, so
             # the axis fitted to the visible bars alone can clip them.
             band_lo, band_hi = lo.iloc[start_idx:].min(), hi.iloc[start_idx:].max()

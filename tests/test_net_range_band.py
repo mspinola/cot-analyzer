@@ -197,3 +197,86 @@ def test_lookback_weeks_names_the_window_the_control_means(monkeypatch):
     assert controls.lookback_weeks(None, "Gold") == 52
     assert controls.lookback_weeks("bogus", "Gold") == 52
     assert controls.lookback_weeks("NPF", "Nowhere") is None
+
+
+# ── the latest view: the band counts the reports its bars replaced ────────────
+
+def _recent(n=70):
+    """One bar a week ending on a Friday report, the shape of the latest view's frame."""
+    rng = np.random.default_rng(4)
+    idx = pd.DatetimeIndex(list(pd.date_range(end="2026-12-08", periods=n - 1, freq="7D"))
+                           + [pd.Timestamp("2026-12-16")])
+    df = pd.DataFrame(index=idx)
+    for col in (const.COMM_NET, const.LARGE_NET, const.SMALL_NET, const.COMM_PCT_OI,
+                const.LARGE_PCT_OI, const.SMALL_PCT_OI):
+        df[col] = rng.uniform(-50_000, 50_000, n).round()
+    return df
+
+
+def _monday(df, value):
+    return pd.DataFrame({const.COMM_NET: [value], const.COMM_PCT_OI: [value - 1]},
+                        index=pd.DatetimeIndex(["2026-12-14"]))
+
+
+def test_a_replaced_monday_sets_the_bands_edge():
+    df = _recent()
+    low = df[const.COMM_NET].min() - 10_000
+    lo, hi = pt.net_range_band(df[const.COMM_NET], WEEKS, _monday(df, low)[const.COMM_NET])
+    plain_lo, plain_hi = pt.net_range_band(df[const.COMM_NET], WEEKS)
+    assert lo.iloc[-1] == low and plain_lo.iloc[-1] > low
+    # Only the bar that replaced it: every earlier bar keeps the band it had.
+    pd.testing.assert_series_equal(lo.iloc[:-1], plain_lo.iloc[:-1])
+    pd.testing.assert_series_equal(hi.iloc[:-1], plain_hi.iloc[:-1])
+
+
+def test_the_band_with_its_mondays_is_still_the_window_the_index_is_scored_on():
+    """The same promise as the first test in this file, on the latest view: a bar's
+    place in the band is its index, where the index counts every report."""
+    df = _recent()
+    extra = _monday(df, df[const.COMM_NET].min() - 10_000)[const.COMM_NET]
+    lo, hi = pt.net_range_band(df[const.COMM_NET], WEEKS, extra)
+    from cotdata.cot import SEMIWEEKLY_FROM
+    index = indicators.every_report_range_pct(
+        indicators.rolling_cot_index(df[const.COMM_NET].reset_index(drop=True), WEEKS),
+        df.index, df[const.COMM_NET], extra, WEEKS, SEMIWEEKLY_FROM)
+    got = round((df[const.COMM_NET].iloc[-1] - lo.iloc[-1]) / (hi.iloc[-1] - lo.iloc[-1]) * 100)
+    assert got == index.iloc[-1]
+
+
+def test_the_panel_hands_the_band_its_own_column_of_the_replaced_reports():
+    df = _recent()
+    extra = _monday(df, df[const.COMM_NET].min() - 10_000)
+    with_it = _band_traces(_net_pos(_figure(), df, range_weeks=WEEKS, superseded=extra))
+    alone = _band_traces(_net_pos(_figure(), df, range_weeks=WEEKS))
+    assert with_it[0].y[-1] == extra[const.COMM_NET].iloc[0]
+    assert alone[0].y[-1] > with_it[0].y[-1]
+    # The percent panel reads its percent column, not the contracts one.
+    pct = pt.get_open_interest_percent_plot(_figure(), df, 1, 1, PALETTE,
+                                            range_weeks=WEEKS, superseded=extra)
+    assert _band_traces(pct)[0].y[-1] == extra[const.COMM_PCT_OI].iloc[0]
+    # A frame without the band's column draws the band over the bars alone.
+    other = _band_traces(_net_pos(_figure(), df, range_weeks=WEEKS,
+                                  superseded=extra[[const.COMM_PCT_OI]]))
+    np.testing.assert_array_equal(np.asarray(other[0].y, dtype=float),
+                                  np.asarray(alone[0].y, dtype=float))
+
+
+def test_controls_superseded_levels_answers_none_when_the_index_counted_no_extra_report():
+    class Old:                                   # a cotmetrics without the method
+        pass
+
+    class Friday:
+        def get_superseded_levels(self, name):
+            return None
+
+    class Latest:
+        def get_superseded_levels(self, name):
+            return _monday(None, 5.0)
+
+    assert controls.superseded_levels("Gold", indexer=Old()) is None
+    assert controls.superseded_levels("Gold", indexer=Friday()) is None
+    assert controls.superseded_levels("", indexer=Latest()) is None
+    assert list(controls.superseded_levels("Gold", indexer=Latest()).index) == [
+        pd.Timestamp("2026-12-14")]
+    assert controls.superseded_series("Gold", const.COMM_NET, indexer=Latest()).iloc[0] == 5.0
+    assert controls.superseded_series("Gold", const.SMALL_NET, indexer=Latest()) is None

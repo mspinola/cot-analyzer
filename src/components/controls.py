@@ -244,6 +244,41 @@ def midweek_levels(asset, indexer=None):
     return frame if frame is not None and not frame.empty else None
 
 
+def superseded_levels(asset, indexer=None):
+    """The reports `asset`'s rows replaced, for anything that must agree with its index.
+
+    `CotIndexer.get_superseded_levels`: on the latest view the 0-100 indexes go on
+    counting a Monday snapshot after Friday's report has taken its place as the week's
+    row, so a band or a second index built here from the frame's rows alone would sit
+    off them. This is that set, by report date, with the frame's net, OI-normalized and
+    percent-of-OI columns. Hand a column of it to `indicators.every_report_range` or
+    `every_report_range_index` (`superseded_series` picks the column).
+
+    None means "score the rows alone", and passing it on does exactly that: the Friday
+    view, a week with nothing replaced yet, and a cotmetrics without the method, for
+    the reason `midweek_levels` gives. Not `midweek_levels`, although on a healthy
+    latest view the two hold the same dates: that one answers what to DRAW, and still
+    answers when the latest index could not be built and the weekly one is standing
+    in, where the index counted no Monday at all.
+    """
+    if not asset:
+        return None
+    if indexer is None:
+        from cotmetrics.indexer import get_indexer
+        indexer = get_indexer()
+    read = getattr(indexer, "get_superseded_levels", None)
+    if read is None:
+        return None
+    frame = read(asset)
+    return frame if frame is not None and not frame.empty else None
+
+
+def superseded_series(asset, column, indexer=None):
+    """One column of `superseded_levels`, or None when there is nothing to add."""
+    frame = superseded_levels(asset, indexer=indexer)
+    return frame[column] if frame is not None and column in frame.columns else None
+
+
 def midweek_index(asset, lookback, basis, indexer=None):
     """The provisional mid-week index for `asset`'s index panel, or None.
 
