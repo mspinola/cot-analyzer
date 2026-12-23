@@ -354,8 +354,10 @@ INDEX_HINT = _hint(
     "Raw uses net contracts; % of OI divides by open interest first.",
     "COT leads price, often by weeks: wait for price confirmation.",
     "One reading a week. From Wednesday to Friday the last one is Monday's",
-    "positions, and Friday's report replaces it. The menu under the site title",
-    "shows the Friday reports only.",
+    "positions, and Friday's report replaces it. The window still counts every",
+    "report inside the lookback, so a high or low set on a Monday stays in the",
+    "range until it ages out. The menu under the site title shows the Friday",
+    "reports only, scored one report a week.",
 )
 
 MOMENTUM_HINT = _hint(
@@ -393,7 +395,8 @@ NET_POS_HINT = _hint(
     "the COT index is scored on. A bar at the band's top edge is index 100, at",
     "its bottom edge index 0. Top-left: each group's latest print.",
     "One bar a week, from its newest report. A light tick on a bar is where that",
-    "group stood on the Monday of the same week.",
+    "group stood on the Monday of the same week. The index counts those Mondays",
+    "too, so a tick outside the band widens the range the index is scored on.",
 )
 
 CATEGORY_NET_HINT = _hint(

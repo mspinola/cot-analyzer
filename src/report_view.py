@@ -5,6 +5,13 @@ published last (`cotmetrics.cadence.LATEST`): from Wednesday to Friday that is M
 positions, then Friday's report takes over. The menu under the site title switches to
 the Friday reports only, the once-a-week series the models were tested on.
 
+The two views differ in more than their newest row. On the latest view every 0-100
+positioning index is scored against EVERY report inside its lookback, counted back in
+calendar days, so a high or low that Monday's report set stays in the range after Friday's
+report has taken its place as the week's row (cotmetrics 0.25.0, `cadence`). The Friday
+view scores one report a week, as it always has. So a setup can differ between the two
+views on a day when both end on the same report.
+
 The choice is a cookie, read once per request and set as the cotmetrics cadence for
 everything that request does, so no page, callback or helper passes it along and none
 can forget to. Changing it reloads the page, for the same reason.

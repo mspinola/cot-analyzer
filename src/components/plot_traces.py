@@ -401,6 +401,12 @@ def net_range_band(series, weeks):
     partial range, because a band that narrows toward the left edge of the data
     reads as "positioning was less extreme back then", which is not what it means.
 
+    One exception since cotmetrics 0.25.0, on the latest-report view only: there the
+    index also counts the Monday snapshots that Friday's reports replaced, which are
+    drawn as ticks and are not rows of `series`. A tick outside the band is therefore a
+    high or low the index still scores against, and until it ages out a bar on the
+    band's edge can read short of 0 or 100.
+
     Computed over the whole series and clipped to the view by the axis, never over
     the visible window: a range that starts fresh at the left edge of the chart is
     a one-week range on its first bar and a lookback only by its last.
