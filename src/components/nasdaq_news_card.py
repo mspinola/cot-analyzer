@@ -1,0 +1,355 @@
+"""The internals page's "The Nasdaq and its news" card: markup, styles and script.
+
+QQQ's daily candles with `nasdaq_news.NOTES` on them. The chart is Lightweight Charts,
+like the page's others, with panning and zooming on: a drag moves through the history, a
+pinch or the - and + buttons zoom, and the mouse wheel is left to the page, which is long
+and must keep scrolling under the pointer. It draws from the bars the headwinds history
+card already embeds (`market_internals_static.HISTORY_ID`), so it adds only the notes.
+
+The labels are the card's own SVG over the chart. The library's marker text does not
+avoid other text or the candles, and thirty notes in a year need both.
+
+Every note is also in the page as text, in the folded list under the chart. That is what
+a reader without the script, or on a screen reader, gets.
+"""
+from __future__ import annotations
+
+import html
+from datetime import datetime
+
+from components import nasdaq_news as news
+from components import sentiment_static as surveys
+
+CARD_ID = "news"
+TITLE = "The Nasdaq and its news"
+SUBTITLE = "QQQ's daily candles, with the news at its highs and lows and the other big stories in between."
+HOW = (
+    f"A flag marks a high or a low that QQQ moved {news.SWING:.0%} or more away from. The other stories are dots.",
+    "A solid flag is news from that day or the next. A dashed one had no headline: its note is what the market "
+    "was talking about at the time.",
+    "A note says what was in the air, not what caused the move. Whether the news moved the price is not tested here.",
+    "Drag the chart to move through the history. Zoom with the buttons or a pinch. Point at a session, or tap "
+    "it, to read its note.",
+    "The notes are written by hand and start in January 2026. Before that the chart is price alone.",
+)
+#: (label, sessions; 0 is everything). Opens on the first.
+WINDOWS = (("3M", 63), ("6M", 126), ("1Y", 252), ("3Y", 756), ("10Y", 2520), ("Max", 0))
+HINT = "Point at a session, or tap it, to read its note."
+HEIGHT = 380
+
+_esc = html.escape
+
+
+def _day(date):
+    return datetime.strptime(date, "%Y-%m-%d").strftime("%b %-d, %Y")
+
+
+def notes_in(history):
+    """The notes on sessions the history holds, oldest first."""
+    held = set(history.dates)
+    return [n for n in news.NOTES if n.date in held]
+
+
+def _item(note, change):
+    move = "" if change is None else f' <span class="mv">{change * 100:+.1f}%</span>'.replace("-", "−")
+    tag = {news.HIGH: "High", news.LOW: "Low"}.get(note.turn)
+    tags = f'<span class="tg">{tag}</span>' if tag else ""
+    if note.kind == news.STORY:
+        tags += '<span class="tg st">No headline</span>'
+    return (f'<li><button type="button" data-note="{note.date}"><time datetime="{note.date}">{_day(note.date)}</time>'
+            f'{move} <b>{_esc(note.label)}</b></button>{tags}<div>{_esc(note.text)}</div></li>')
+
+
+def body(history, up, down, history_id):
+    """The card's pieces under its heading, or None when there is nothing to draw: no
+    price bars, or no note on a session the history holds."""
+    if history is None or history.bars is None:
+        return None
+    notes = notes_in(history)
+    if not notes:
+        return None
+    at = {d: i for i, d in enumerate(history.dates)}
+    change = {n.date: (history.price[at[n.date]] / history.price[at[n.date] - 1] - 1 if at[n.date] else None)
+              for n in notes}
+    payload = surveys._script_json([[n.date, n.label, n.text, n.kind, n.turn] for n in notes])
+    n = len(history.dates)
+    buttons = "".join(
+        f'<button type="button" data-sessions="{s}" aria-pressed="{"true" if i == 0 else "false"}">{label}</button>'
+        for i, (label, s) in enumerate(WINDOWS) if s < n)
+    return (
+        f'<div class="nwbar" hidden><div class="lookback nwin" role="group" aria-label="News chart window">'
+        f'<span>Window</span>{buttons}</div>'
+        '<div class="lookback nzoom" role="group" aria-label="Zoom the news chart">'
+        '<button type="button" data-zoom="out" aria-label="Zoom out">−</button>'
+        '<button type="button" data-zoom="in" aria-label="Zoom in">+</button></div></div>',
+        f'<div class="nchart" id="{CARD_ID}" data-history="{history_id}" data-up="{up}" data-down="{down}" '
+        f'style="height:{HEIGHT}px" role="img" aria-label="{_esc(history.price_symbol)} daily candles with the '
+        'news beside the highs and lows. Every note is in the list below."></div>',
+        f'<div class="nread" data-news-read aria-live="polite">{_esc(HINT)}</div>',
+        f'<script type="application/json" id="{CARD_ID}-notes">{payload}</script>',
+        f'<details class="nlist"><summary>All {len(notes)} notes, newest first</summary><ol>'
+        + "".join(_item(x, change[x.date]) for x in reversed(notes)) + '</ol></details>',
+        f'<div class="detail">Notes through {_day(notes[-1].date)}.</div>',
+    )
+
+
+STYLE = """/* The Nasdaq and its news: the chart, its label overlay, and the list of notes. */
+.nwbar { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; }
+.nwbar[hidden] { display: none; }
+.nzoom button { min-width: 34px; }
+.nread { margin: 8px 0 0; min-height: 2.8em; font-size: 0.85rem; line-height: 1.4; }
+.nread b { color: var(--ink); font-weight: 600; }
+.nchart { position: relative; width: 100%; margin-top: 8px; cursor: grab; }
+.nchart:active { cursor: grabbing; }
+.nchart > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: hidden; }
+.nchart text { font-family: var(--sans); font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.nchart text.sm { fill: var(--ink-2); }
+.nchart text.hit { fill: var(--ticker); }
+.nlist { margin: 8px 0 4px; font-size: 0.82rem; }
+.nlist summary { cursor: pointer; width: fit-content; color: var(--ink); }
+.nlist ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.nlist li { padding: 7px 0; border-top: 1px solid var(--line); line-height: 1.4; }
+.nlist button { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: var(--ink-2); cursor: pointer; text-align: left; }
+.nlist button:hover b { text-decoration: underline; }
+.nlist button:focus-visible { outline: 2px solid var(--ticker); outline-offset: 2px; }
+.nlist b { color: var(--ink); font-weight: 600; margin-left: 4px; }
+.nlist .mv { font-family: var(--mono); font-size: 0.92em; }
+.nlist .tg { font-size: 0.7rem; margin-left: 8px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
+.nlist .tg.st { border-style: dashed; }
+@media (max-width: 700px) { .nread { min-height: 5.6em; } .nlist button { padding: 4px 0; } }
+"""
+
+SCRIPT = """
+// The Nasdaq and its news. The bars and dates are the headwinds history card's own.
+(function () {
+  var LC = window.LightweightCharts, el = document.getElementById('__CARD__');
+  if (!LC || !el) { return; }
+  var grid = document.getElementById(el.dataset.history);
+  var source = document.getElementById(el.dataset.history + '-bars');
+  if (!grid || !source) { return; }
+  var B = JSON.parse(source.textContent), N = B.c.length;
+  var NOTES = JSON.parse(document.getElementById('__CARD__-notes').textContent).map(function (n) {
+    return {date: n[0], label: n[1], text: n[2], story: n[3] === 'story', turn: n[4]};
+  });
+  var day = Date.parse(grid.dataset.first + 'T00:00:00Z'), dates = [grid.dataset.first], at = {};
+  grid.dataset.steps.split(',').forEach(function (s) {
+    day += s * 864e5;
+    dates.push(new Date(day).toISOString().slice(0, 10));
+  });
+  dates.forEach(function (d, i) { at[d] = i; });
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function said(d) { return MONTHS[+d.slice(5, 7) - 1] + ' ' + +d.slice(8) + ', ' + d.slice(0, 4); }
+  var css = getComputedStyle(document.documentElement);
+  function token(name) { return css.getPropertyValue(name).trim(); }
+  var chart = LC.createChart(el, {
+    autoSize: true,
+    layout: {background: {type: 'solid', color: 'transparent'}, textColor: token('--ink-2'), fontSize: 10,
+             fontFamily: getComputedStyle(document.body).fontFamily, attributionLogo: false},
+    grid: {vertLines: {visible: false}, horzLines: {color: 'rgba(255,255,255,0.06)'}},
+    // Room above and below the candles for the labels.
+    rightPriceScale: {borderVisible: false, entireTextOnly: true, mode: LC.PriceScaleMode.Logarithmic,
+                      scaleMargins: {top: 0.17, bottom: 0.17}},
+    timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: false, rightOffset: 3, minBarSpacing: 0.05,
+                tickMarkFormatter: function (time, type) {
+                  var d = String(time), m = MONTHS[+d.slice(5, 7) - 1];
+                  return type === LC.TickMarkType.Year ? d.slice(0, 4)
+                    : type === LC.TickMarkType.Month ? m : m + ' ' + +d.slice(8);
+                }},
+    // A sideways drag pans and a pinch zooms; the wheel and an up-and-down swipe are the page's.
+    handleScroll: {mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
+    handleScale: {mouseWheel: false, pinch: true, axisPressedMouseMove: {time: true, price: false},
+                  axisDoubleClickReset: false},
+    crosshair: {mode: LC.CrosshairMode.Normal, horzLine: {visible: false, labelVisible: false}}
+  });
+  var series = chart.addSeries(LC.CandlestickSeries, {
+    upColor: el.dataset.up, downColor: el.dataset.down, borderVisible: false,
+    wickUpColor: el.dataset.up, wickDownColor: el.dataset.down, priceLineVisible: false, lastValueVisible: true});
+  series.setData(dates.map(function (d, i) { return {time: d, open: B.o[i], high: B.h[i], low: B.l[i], close: B.c[i]}; }));
+  var time = chart.timeScale(), read = document.querySelector('[data-news-read]');
+  var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  el.appendChild(svg);
+  function add(tag, attrs, text) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    if (text) { node.textContent = text; }
+    svg.appendChild(node);
+    return node;
+  }
+  var pen = document.createElement('canvas').getContext('2d'), widths = {};
+  function width(label) {
+    if (!widths[label]) {
+      pen.font = '11px ' + getComputedStyle(document.body).fontFamily;
+      widths[label] = pen.measureText(label).width;
+    }
+    return widths[label];
+  }
+  var hit = null, LINE = 14;
+  // Labels: the turns first, newest first, then the other stories, each on the nearest free
+  // spot clear of the candles under it and of the labels already down: centered on its
+  // marker, or to either side of it. A turn that finds no room goes to the front of the
+  // line and the layout is tried again; the try that names the most turns wins. Another story that finds none keeps its dot, and its
+  // note is still a tap away.
+  function draw() {
+    svg.textContent = '';
+    var W = time.width(), H = el.clientHeight - time.height(), range = time.getVisibleLogicalRange();
+    if (!range || !W) { return; }
+    svg.style.width = W + 'px';
+    var from = Math.max(0, Math.floor(range.from)), to = Math.min(N - 1, Math.ceil(range.to));
+    var gap = W / Math.max(1, range.to - range.from), ahead = [], shapes = [];
+    function yHigh(i) { return series.priceToCoordinate(B.h[i]); }
+    function yLow(i) { return series.priceToCoordinate(B.l[i]); }
+    var shown = NOTES.map(function (n) { return {n: n, i: at[n.date], x: time.logicalToCoordinate(at[n.date])}; })
+      .filter(function (q) { return q.i >= from && q.i <= to && q.x !== null && q.x >= 0 && q.x <= W; });
+    shown.forEach(function (q) {
+      q.way = (q.n.turn ? q.n.turn === 'high' : B.c[q.i] >= (q.i ? B.c[q.i - 1] : B.o[q.i])) ? -1 : 1;
+      q.tip = (q.way < 0 ? yHigh(q.i) : yLow(q.i)) + q.way * 5;
+      q.w = width(q.n.label);
+      // Centered on the marker, then to its right, then to its left; each with the edge of
+      // the candles it would sit over, found once however many orders are tried.
+      q.sides = [q.x - q.w / 2, q.x - 6, q.x - q.w + 6].map(function (left) {
+        left = Math.max(2, Math.min(left, W - q.w - 2));
+        var lo = Math.max(0, q.i - Math.ceil((q.x - left) / gap)), hi = Math.min(N - 1, q.i + Math.ceil((left + q.w - q.x) / gap));
+        // The highest high or lowest low in the span is the only one that matters.
+        var i = q.i;
+        for (var k = lo; k <= hi; k++) { if (q.way < 0 ? B.h[k] > B.h[i] : B.l[k] < B.l[i]) { i = k; } }
+        return {left: left, clear: q.way < 0 ? yHigh(i) : yLow(i)};
+      });
+    });
+    // Where one label goes, given those placed: the spot nearest its marker, or null. A spot
+    // across a turn still to be placed on the same side would block that turn's line, so it
+    // costs more than sliding aside.
+    function spot(q, placed) {
+      var way = q.way, x = q.x, w = q.w, tip = q.tip, best = null;
+      q.sides.forEach(function (side, k) {
+        var left = side.left, clear = side.clear;
+        var blocks = shown.filter(function (t) {
+          return t.n.turn && t !== q && t.way === way && t.x > left - 6 && t.x < left + w + 6
+            && !placed.some(function (p) { return p.x === t.x; });
+        }).length;
+        for (var step = 0; step < 7; step++) {
+          var mid = clear + way * (16 + step * LINE), cost = Math.abs(mid - tip) + (k ? 6 : 0) + 45 * blocks;
+          if (mid < 8 || mid > H - 8 || (best && cost >= best.cost)) { return; }
+          var box = [left - 4, mid - 7, left + w + 4, mid + 7], y0 = Math.min(tip, mid), y1 = Math.max(tip, mid);
+          // Clear of the other labels and their stems, and this stem clear of their labels.
+          var busy = placed.some(function (p) {
+            var b = p.box;
+            return (box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])
+              || (p.x > box[0] && p.x < box[2] && p.y0 < box[3] && p.y1 > box[1])
+              || (x > b[0] && x < b[2] && y0 < b[3] && y1 > b[1]);
+          });
+          if (!busy) { best = {box: box, x: x, y0: y0, y1: y1, left: left, mid: mid, cost: cost}; return; }
+        }
+      });
+      return best;
+    }
+    var most = -1;
+    for (var round = 0; round < 16; round++) {
+      var placed = [], lost = null, turnsNamed = 0;
+      var tried = shown.slice().sort(function (a, b) {
+        return (b.n.date === hit) - (a.n.date === hit) || ahead.indexOf(b.n.date) - ahead.indexOf(a.n.date)
+          || !!b.n.turn - !!a.n.turn || b.i - a.i;
+      }).map(function (q) {
+        var s = spot(q, placed);
+        if (s) { placed.push(s); turnsNamed += q.n.turn ? 1 : 0; } else if (q.n.turn && !lost) { lost = q.n.date; }
+        return {q: q, x: q.x, tip: q.tip, way: q.way, left: s ? s.left : 0, mid: s ? s.mid : null};
+      });
+      if (turnsNamed * 100 + placed.length > most) { most = turnsNamed * 100 + placed.length; shapes = tried; }
+      if (!lost) { break; }
+      ahead = ahead.filter(function (d) { return d !== lost; }).concat(lost);
+    }
+    shapes.forEach(function (s) {
+      var on = s.q.n.date === hit, turn = !!s.q.n.turn;
+      var ink = on ? token('--ticker') : turn ? token('--ink') : token('--ink-2');
+      if (s.mid !== null) {
+        add('line', {x1: s.x, x2: s.x, y1: s.tip, y2: s.mid - s.way * 7, stroke: ink, 'stroke-width': 1,
+                     'stroke-opacity': turn || on ? 0.9 : 0.5, 'stroke-dasharray': s.q.n.story ? '2 3' : 'none'});
+      }
+      add('circle', {cx: s.x, cy: s.tip, r: turn ? 3.2 : 2.6, stroke: ink, 'stroke-width': 1.4,
+                     fill: s.q.n.story ? token('--surface') : ink});
+      if (s.mid !== null) {
+        add('text', {x: s.left, y: s.mid, 'dominant-baseline': 'central', 'class': on ? 'hit' : turn ? '' : 'sm'}, s.q.n.label);
+      }
+    });
+  }
+  var queued = false;
+  function redraw() {
+    if (queued) { return; }
+    queued = true;
+    requestAnimationFrame(function () { queued = false; draw(); });
+  }
+  // The labels are drawn inside the library's own paint, where its scales have settled. A
+  // range change is announced before that, and labels drawn on it sat one step behind.
+  var pane = [{renderer: function () { return {draw: draw}; }}];
+  series.attachPrimitive({paneViews: function () { return pane; }});
+  time.subscribeVisibleLogicalRangeChange(function () { goal = null; mark(); });
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { widths = {}; redraw(); }); }
+
+  function tell(i) {
+    var d = dates[i], move = i ? (B.c[i] / B.c[i - 1] - 1) * 100 : null;
+    var note = NOTES.filter(function (n) { return n.date === d; })[0];
+    read.textContent = '';
+    var b = document.createElement('b');
+    b.textContent = said(d) + (note ? ' · ' + note.label : '');
+    read.appendChild(b);
+    read.appendChild(document.createTextNode('  ' + grid.dataset.symbol + ' ' + B.c[i].toFixed(2)
+      + (move === null ? '' : ', ' + (move < 0 ? '−' : '+') + Math.abs(move).toFixed(1) + '%') + '. '
+      + (note ? (note.story ? 'No headline that day. ' : '') + note.text : '')));
+    if (hit !== (note ? d : null)) { hit = note ? d : null; redraw(); }
+  }
+  // A session is a few pixels wide: near a note counts as on it.
+  function near(param) {
+    if (!param.point || param.logical === undefined || param.logical === null) { return null; }
+    var i = Math.max(0, Math.min(N - 1, Math.round(param.logical))), best = null, reach = 7;
+    NOTES.forEach(function (n) {
+      var x = time.logicalToCoordinate(at[n.date]);
+      if (x !== null && Math.abs(x - param.point.x) <= reach) { reach = Math.abs(x - param.point.x); best = at[n.date]; }
+    });
+    return best === null ? i : best;
+  }
+  // Only for a real pointer: the library also reports a crosshair that the chart moved under.
+  function follow(param) { var i = param.sourceEvent ? near(param) : null; if (i !== null) { tell(i); } }
+  chart.subscribeCrosshairMove(follow);
+  chart.subscribeClick(follow);
+
+  // The time scale's range is in sessions, with a little room after the newest.
+  // `goal` is a range asked for and not yet applied, so quick clicks add up.
+  var ROOM = 3, goal = null, buttons = [].slice.call(document.querySelectorAll('.nwin button'));
+  function view(to, sessions) {
+    sessions = Math.max(15, Math.min(sessions, N));
+    to = Math.min(N - 1 + ROOM, Math.max(to, sessions));
+    goal = {from: to - sessions, to: to};
+    time.setVisibleLogicalRange(goal);
+  }
+  function mark() {
+    var r = time.getVisibleLogicalRange();
+    if (!r) { return; }
+    var len = r.to - r.from, home = Math.abs(r.to - (N - 1 + ROOM)) < 1.5;
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', home && Math.abs((+b.dataset.sessions || N) - len) < 1.5 ? 'true' : 'false');
+    });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { view(N - 1 + ROOM, +b.dataset.sessions || N); });
+  });
+  document.querySelectorAll('.nzoom button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var r = goal || time.getVisibleLogicalRange();
+      if (!r) { return; }
+      var len = r.to - r.from, next = b.dataset.zoom === 'in' ? len / 1.6 : len * 1.6;
+      // Hold the newest session if it is on screen, the middle if not.
+      view(r.to >= N - 1 ? r.to : (r.from + r.to) / 2 + next / 2, next);
+    });
+  });
+  document.querySelectorAll('.nlist button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = at[b.dataset.note], r = time.getVisibleLogicalRange(), len = r ? Math.min(r.to - r.from, 126) : 63;
+      view(i + len / 2, len);
+      tell(i);
+      el.scrollIntoView({block: 'center'});
+    });
+  });
+  document.querySelector('.nwbar').hidden = false;
+  view(N - 1 + ROOM, +buttons[0].dataset.sessions);
+})();
+""".replace("__CARD__", CARD_ID)

@@ -74,6 +74,27 @@ from those closes over the whole history, not just the window. Without the scrip
 panel is the line it always was. Opens on candles with the averages and volume; the
 choices are kept in the browser beside the window and the row switches.
 
+## The Nasdaq and its news (since 2026-12-23)
+
+The card under the history: QQQ's daily candles with a note at each high and low a move
+of 6% or more followed, and at the other big stories between them. It opens on three
+months, pans on a drag, zooms on a pinch or its buttons, and leaves the mouse wheel to
+the page. It draws from the bars the history card embeds.
+
+- **The notes are written by hand**, in `src/components/nasdaq_news.py`, and start in
+  January 2026. Add one by appending to `NOTES` in date order. The build prints any turn
+  that has no note yet ("QQQ low of 2027-01-14 has no news note") and any note whose
+  session is no longer a turn; neither stops the publish.
+- **Two kinds.** `NEWS` happened that day or the next session, and the text says which.
+  `STORY` marks a turn with no headline: the note is what the market was talking about,
+  it is drawn dashed, and the list says "No headline".
+- **A note never says the news caused the move.** That has not been tested. Notes are in
+  the page's own words and name no commentator or publisher.
+- The labels are the card's own overlay (`nasdaq_news_card.py`), because the chart
+  library's marker text does not avoid the candles or other text. A turn is named before
+  another story; what finds no room keeps its dot, and every note is in the list below
+  the chart, which also serves a reader without the script.
+
 Outside the count the page also carries (since 2026-11-18): the VIX against VIX3M
 (inverted or normal, with the VIX's percentile since 1990) and under it the MOVE index
 (Treasury implied volatility, its level and percentile since 2002; marketdata's `MOVE`,

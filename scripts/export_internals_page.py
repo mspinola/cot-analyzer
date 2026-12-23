@@ -32,7 +32,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     import viz_config
-    from components import market_internals, market_internals_static, plot_colors
+    from components import market_internals, market_internals_static, nasdaq_news, plot_colors
 
     # build_snapshot, not snapshot(): one read per run, nothing to cache.
     snap = market_internals.build_snapshot()
@@ -40,6 +40,11 @@ def main(argv=None) -> int:
         print(f"export-internals: awaiting {', '.join(snap.awaiting)}", file=sys.stderr)
     for note in market_internals.stale_notes(snap):
         print(f"export-internals: trailing: {note}", file=sys.stderr)
+    # The news card's notes are written by hand: say which turn is waiting for one.
+    for date, turn in nasdaq_news.missing_turns(snap.history):
+        print(f"export-internals: QQQ {turn} of {date} has no news note", file=sys.stderr)
+    for date, turn in nasdaq_news.stale_turns(snap.history):
+        print(f"export-internals: news note {date} says {turn}, the bars do not", file=sys.stderr)
     # The sentiment and positioning strip: context, so a part the stores cannot serve is
     # left off the page and named here, and never stops the publish.
     parts = {"naaim": None, "votes": None, "allocation": None, "positioning": ()}
