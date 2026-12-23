@@ -130,6 +130,10 @@ NOTES = (
     Note("2026-12-15", "Oracle eases AI fears",
          "Oracle's strong results, out after the previous close, calmed worries about how AI is "
          "being financed. The Nasdaq made its low and rose about 4% two days later.", NEWS, LOW),
+    Note("2026-12-17", "Nvidia up 11%",
+         "The Nasdaq rose more than 4% and Nvidia about 11%. President Trump was reported to be open "
+         "to selling China less advanced AI chips, and the Commerce Secretary defended the handling "
+         "of chip exports before the Senate."),
 )
 
 
