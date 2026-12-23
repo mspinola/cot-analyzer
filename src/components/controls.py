@@ -247,10 +247,14 @@ def midweek_levels(asset, indexer=None):
 def midweek_index(asset, lookback, basis, indexer=None):
     """The provisional mid-week index for `asset`'s index panel, or None.
 
-    `CotIndexer.get_midweek_index`: each Monday snapshot scored inside the weekly
-    window, on the same `lookback` family and `basis` as the frame the panel draws
+    `CotIndexer.get_midweek_index`: each Monday snapshot that is not a row of the
+    frame, on the same `lookback` family and `basis` as the frame the panel draws
     (pass the two exactly as they were passed to `get_symbols_data`, or the point
-    and the line it hangs off are on different scales). For drawing only.
+    and the line it hangs off are on different scales). On the latest view it is
+    scored the way that view scores its rows, against every report in the lookback's
+    calendar span (cotmetrics 0.25.0), so a replaced Monday reads back as the number
+    the board showed while it was the newest row. For drawing, and for saying what
+    changed since that report (`setup_changes`); never a setup of record.
 
     Usually None now: the latest view carries the newest snapshot as its own last row,
     and the Friday view shows no mid-week data. It still draws when the latest index
