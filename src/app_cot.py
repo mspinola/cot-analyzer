@@ -820,6 +820,11 @@ def _new_monitor_urls():
             if name in sites and sentiment_static.is_new(name)}
 
 
+def _new_chip_class(href):
+    """The class custom.css draws the "New" chip from, or None once its day has passed."""
+    return "nav-new-after" if href in _new_monitor_urls() else None
+
+
 def _nav_dropdown_item(label, href, external=False, new_tab=False):
     """One menu entry, with the id its active-state callback keys on.
 
@@ -838,7 +843,7 @@ def _nav_dropdown_item(label, href, external=False, new_tab=False):
     return dbc.DropdownMenuItem(
         label, href=href, external_link=external,
         target="_blank" if new_tab else None,
-        className="nav-new-after" if href in _new_monitor_urls() else None,
+        className=_new_chip_class(href),
         id={'type': 'nav_dropdown_item', 'href': href})
 
 
@@ -898,6 +903,13 @@ navbar = dbc.Navbar(
                     # start, and the board is simply what the start shows.
                     dbc.NavItem(dbc.NavLink("Home", href="/", active="exact")),
                     dbc.NavItem(dbc.NavLink("Setups", href="/setups", active="exact")),
+                    # The one monitor with a link of its own in the row, as well as its
+                    # entry under Monitors. Off-origin like the rest of them, so
+                    # external_link and a new tab, and no active state to keep.
+                    dbc.NavItem(dbc.NavLink(
+                        "Consensus", href=routing.CONSENSUS_URL,
+                        external_link=True, target="_blank",
+                        className=_new_chip_class(routing.CONSENSUS_URL))),
                     # The boards (the one-screen sweeps across every market)
                     # fold into Views so the header row stays short. Exposure
                     # and OI Alignment are per-market reads and live in
