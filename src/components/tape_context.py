@@ -120,7 +120,7 @@ def ratio_series(ratio, get_bars=None):
     return weekly
 
 
-def window_index_frame(series):
+def window_index_frame(series, superseded=None):
     """One series' four window-index columns plus the change column.
 
     The board's data rule, in one place for both the markets and these rows.
@@ -128,17 +128,21 @@ def window_index_frame(series):
     scores the COT index on; full history is the same function over the whole series
     with a two-year floor. Columns keyed by WINDOW_LABELS, plus "move", the
     MOMENTUM_PERIOD-week change of the 52-week index.
+
+    `superseded` is a market's replaced reports for the same quantity
+    (`controls.superseded_series`), and with it the windows are the ones the latest
+    view's index is scored on: every report in the lookback, the Monday snapshots a
+    Friday report replaced included, so the 6M and 12M columns are the 26- and 52-week
+    index the other pages print. None, which is every ratio row and every market on
+    the Friday view, is the row-count rule above and nothing else. The arithmetic is
+    cotmetrics' either way (`indicators.every_report_range_index`).
     """
     out = pd.DataFrame(index=series.index)
     for weeks, label in zip(board_traces.WINDOW_WEEKS, board_traces.WINDOW_LABELS):
-        if weeks is None:
-            window = len(series)
-            min_periods = min(FULL_HISTORY_MIN_WEEKS, int(series.notna().sum()))
-        else:
-            window = weeks + 1
-            min_periods = window
-        out[label] = indicators.calculate_range_index(
-            series, window=window, min_periods=min_periods)
+        min_periods = (min(FULL_HISTORY_MIN_WEEKS, int(series.notna().sum()))
+                       if weeks is None else None)
+        out[label] = indicators.every_report_range_index(
+            series, superseded, weeks, min_periods=min_periods)
     year_label = board_traces.WINDOW_LABELS[2]
     out["move"] = out[year_label] - out[year_label].shift(const.MOMENTUM_PERIOD)
     out.attrs["history_weeks"] = int(series.notna().sum())

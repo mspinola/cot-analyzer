@@ -137,7 +137,12 @@ dependencies = [
     # calendar span, the Monday snapshot a Friday report replaced included. Nothing here
     # calls a new name, so 0.24.1 would still boot: the floor is here because the pages
     # describe that window, and against 0.24.1 they would describe an index they do not show.
-    "cotmetrics[options]>=0.25.0",
+    #
+    # 0.26.0 added `indicators.every_report_range` / `every_report_range_index` and
+    # `CotIndexer.get_superseded_levels`, which the crowd board, the internals page and
+    # the Net Positions band call so their windows are the index's. Against 0.25.0 the
+    # two indicators do not exist and those pages raise.
+    "cotmetrics[options]>=0.26.0",
 ]
 
 [project.optional-dependencies]

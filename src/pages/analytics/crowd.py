@@ -22,6 +22,13 @@ Two compositional choices that would otherwise look arbitrary:
   53 observations, and `categories.build_category_frame` already passes `window=lb+1`
   to match. This page does the same, so its 12M column and the Strip's 52-week
   reading are the same number rather than neighbours.
+- **On the latest view the windows hold every report, as the index does.** There the
+  frame's 0-100 indexes count the Monday snapshot a Friday report replaced
+  (cotmetrics `cadence`), so a window over the frame's rows alone would put the 12M
+  column a few points off the 52-week index in any market where a Monday set the
+  high or low. The replaced reports come from `controls.superseded_series` and the
+  window from `indicators.every_report_range_index`; on the Friday view there are
+  none and the rule above is the whole of it.
 - **Full history is the same function with `window=len(series)`.** A rolling window
   covering the whole series IS the expanding window, position by position, so no new
   metric exists here. If cotmetrics ever grows an explicit expanding form (the
@@ -142,8 +149,11 @@ def _market_indices(asset, basis, newest_date):
     if net.notna().sum() < 2:
         return None
 
-    # One window rule for the markets and the tape-context rows under them.
-    return tape_context.window_index_frame(net)
+    # One window rule for the markets and the tape-context rows under them. On the
+    # latest view a market's windows also hold the reports its rows replaced, as its
+    # index does; None on the Friday view.
+    return tape_context.window_index_frame(
+        net, superseded=controls.superseded_series(asset, col))
 
 
 def _clean(value):

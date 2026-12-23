@@ -1177,7 +1177,12 @@ def equity_positioning(get_positioning=None):
     raised: this is context on a page whose count does not depend on it."""
     import cotmetrics.models as models
 
-    from components import board_traces, tape_context
+    from components import board_traces, controls, tape_context
+    # The reports a market's rows replaced, which the crowd board's windows count on
+    # the latest view. Read from the live index only when the frames are too: a caller
+    # that hands in its own frames gets them scored as they stand.
+    get_superseded = (controls.superseded_series if get_positioning is None
+                      else (lambda market, column: None))
     get_positioning = get_positioning or _indexer_positioning
     column = (const.COMM_NET_NORM if models.DEFAULT_MODEL.basis == const.BASIS_OI_NORM
               else const.COMM_NET)
@@ -1193,7 +1198,8 @@ def equity_positioning(get_positioning=None):
             continue
         if net.notna().sum() < 2 or share.empty:
             continue
-        index = tape_context.window_index_frame(net)
+        index = tape_context.window_index_frame(
+            net, superseded=get_superseded(market, column))
         latest = index.iloc[-1]
 
         def clean(v):

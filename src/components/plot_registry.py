@@ -100,6 +100,11 @@ class PlotCtx:
     # weekly frame leaves out, drawn as marks on the weekly series. None draws the
     # panel exactly as before.
     midweek: object = None
+    # CotIndexer.get_superseded_levels for this asset (`controls.superseded_levels`),
+    # set by the page for the same panels: the reports this market's rows replaced,
+    # which its index still counts on the latest view, so the range band counts them
+    # too. None draws the band over the bars alone, as on the Friday view.
+    superseded: object = None
     # CotIndexer.get_midweek_index for this asset on this panel's lookback and basis
     # (`controls.midweek_index`), set by the page for the index panel only. The
     # newest Monday snapshot is drawn as a hollow provisional point; the setup
@@ -161,7 +166,8 @@ def _oi_pct(ctx):
     # The Net Positions column view on the percent columns; no price, no second axis.
     return h.get_open_interest_percent_plot(ctx.fig, ctx.df, ctx.row, ctx.col,
                                             ctx.palette, range_weeks=ctx.range_weeks,
-                                            midweek=ctx.midweek)
+                                            midweek=ctx.midweek,
+                                            superseded=ctx.superseded)
 
 
 def _net_pos(ctx):
@@ -173,7 +179,8 @@ def _net_pos(ctx):
     # No show_price: this panel draws no price, and no second axis at all.
     return h.get_net_pos_plot(ctx.fig, ctx.df, comm, lrg, sml, ctx.row, ctx.col,
                               ctx.palette, y_title=ctx.y_title,
-                              range_weeks=ctx.range_weeks, midweek=ctx.midweek)
+                              range_weeks=ctx.range_weeks, midweek=ctx.midweek,
+                              superseded=ctx.superseded)
 
 
 def _open_interest(ctx):
@@ -396,7 +403,7 @@ NET_POS_HINT = _hint(
     "its bottom edge index 0. Top-left: each group's latest print.",
     "One bar a week, from its newest report. A light tick on a bar is where that",
     "group stood on the Monday of the same week. The index counts those Mondays",
-    "too, so a tick outside the band widens the range the index is scored on.",
+    "too, and so does the band.",
 )
 
 CATEGORY_NET_HINT = _hint(

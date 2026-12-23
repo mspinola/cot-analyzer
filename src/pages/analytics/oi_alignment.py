@@ -741,6 +741,10 @@ def update_oi_alignment_stack(palette_name, asset, lookback, selected_plots, num
                     palette=color_palette, show_price=True, asset=asset, model=model,
                     range_weeks=controls.lookback_weeks(lookback, asset),
                     setup_comms_only=setup_comms_only, category=category)
+                if p in registry.MIDWEEK_LEVEL_PLOTS:
+                    # No Monday ticks on this page, but its band is the index's window
+                    # all the same, and on the latest view that holds the replaced reports.
+                    ctx.superseded = controls.superseded_levels(asset, indexer=get_indexer())
                 fig = spec.build(ctx) or fig
                 if spec.decorate:
                     ctx.fig = fig
