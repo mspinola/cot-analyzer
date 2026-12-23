@@ -4,7 +4,7 @@
 # is the announcement. Nasdaq's and other third-party calendars are not to be used: their
 # terms forbid automated capture and republication (checked 2026-11-21). Companies announce
 # a date two to four weeks ahead, so most rows are blank between reporting seasons.
-# Last checked against company announcements 2026-12-09. HPQ (reported Nov 24) and HPE (Nov 23)
+# Last checked against company announcements 2026-12-23. HPQ (reported Nov 24) and HPE (Nov 23)
 # are not megacaps; they are listed as reads on PC and server demand, next dates not announced.
 symbol,name,date,timing,source
 NVDA,NVIDIA,,,
@@ -13,7 +13,7 @@ MSFT,Microsoft,,,
 GOOGL,Alphabet,,,
 AMZN,Amazon,,,
 META,Meta Platforms,,,
-AVGO,Broadcom,2026-12-09,after close,https://investors.broadcom.com/ (release of 2026-11-09)
+AVGO,Broadcom,,,
 TSLA,Tesla,,,
 BRK.B,Berkshire Hathaway,,,
 LLY,Eli Lilly,,,
@@ -21,21 +21,21 @@ JPM,JPMorgan Chase,2027-01-14,before open,"https://www.jpmorganchase.com/ir/even
 WMT,Walmart,,,
 V,Visa,,,
 MA,Mastercard,,,
-ORCL,Oracle,2026-12-14,after close,https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/default.aspx (call 4:00 pm CT)
+ORCL,Oracle,,,
 XOM,Exxon Mobil,,,
-NFLX,Netflix,,,
-COST,Costco,2026-12-10,after close,https://investor.costco.com/events-and-presentations/default.aspx (Q1 2027 results and call listed for 12/10; Costco releases after the close)
-JNJ,Johnson & Johnson,,,
-HD,Home Depot,,,
-PG,Procter & Gamble,,,
+NFLX,Netflix,2027-01-21,after close,"https://ir.netflix.net/ (release of 2026-12-14; results about 4:01 pm ET)"
+COST,Costco,,,
+JNJ,Johnson & Johnson,2027-01-26,before open,"https://www.investor.jnj.com/ (release of 2026-12-16; results about 6:45 am ET, call 8:30 am ET)"
+HD,Home Depot,2027-02-23,before open,"https://ir.homedepot.com/events-and-presentations (listed for 9:00 am ET, the call; Home Depot releases before the open)"
+PG,Procter & Gamble,2027-01-22,before open,"https://www.pginvestor.com/ (release of 2026-12-18; webcast 8:30 am ET. The release gives no results time; P&G releases before the open)"
 ABBV,AbbVie,,,
 BAC,Bank of America,2027-01-15,before open,"https://investor.bankofamerica.com/ (next quarterly earnings release Friday, January 15, 2027; BAC releases before the open)"
-UNH,UnitedHealth,,,
+UNH,UnitedHealth,2027-01-15,before open,"https://www.unitedhealthgroup.com/investors.html (release of 2026-12-21; before the market opens, call 8:00 am ET)"
 PLTR,Palantir,,,
 AMD,AMD,,,
 CRM,Salesforce,,,
 DELL,Dell Technologies,,,
-ADBE,Adobe,2026-12-09,after close,https://www.adobe.com/investor-relations.html (call 2:00 pm PT)
-MU,Micron,2026-12-17,after close,https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/default.aspx (call 2:30 pm MT)
+ADBE,Adobe,,,
+MU,Micron,,,
 HPQ,HP Inc.,,,
 HPE,Hewlett Packard Enterprise,,,
