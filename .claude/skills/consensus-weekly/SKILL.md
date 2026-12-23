@@ -171,12 +171,19 @@ Work down `INDEX.md`, camp by camp. Budget up to 90 minutes; the first full run 
   refusal. INDEX.md gives the counts; "left unread" videos fall back to title and
   description, and a STOPPED line goes in the coverage note. Never work around a refusal
   by fetching captions another way in the same run: it lengthens the block.
-- **Podcast audio.** CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise
-  publish no transcripts, so the gatherer transcribes their newest episodes on this Mac
+- **Podcast audio.** CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise,
+  WSJ Take On the Week, FT Unhedged, Schwab On Investing, Motley Fool, Reuters Morning Bid
+  and Eisman publish no transcripts, so the gatherer transcribes their newest episodes on this Mac
   (mlx-whisper; about a minute per quarter hour of audio, so a full week adds up to 50
   minutes to the gather; episodes done on Wednesday are not redone). The files sit beside
   the voice file like the others. They spell names by ear (Cramer comes out as "Kramer"), open with advertisements and carry no speaker
   labels: skip the ad reads, and tell panelists apart by how the host addresses them.
+  **A transcript is a full read only for the assets the show discussed.** Score those from
+  it, with no `basis`; an asset that rests only on the outlet's headlines keeps
+  `"basis": "headlines"` even when another row of the same outlet does not. A guest's view
+  is not the outlet's: weigh the hosts and the week's several guests, and where one guest is
+  the whole show say so in the voices table. Motley Fool's weekend episodes and any
+  personal-finance or company-profile episode are not market reads.
   For Halftime and Mad Money, picks named on air count like Quiver's tracked picks.
 - **Where the transcripts come from.** The Windows producer makes both kinds daily
   (`scripts/consensus_media.py`) into the store's `social/consensus_media/`, and the
@@ -248,8 +255,8 @@ Leave `basis` out for a full read.
   defend in one line.
 - Mainstream is usually thin, and Matt has **no** Barron's, WSJ or Bloomberg
   subscription: use only the free proxies in the source list (headline RSS, YouTube clips,
-  podcast transcripts on audioscrape, intellicurious.com's Barron's summary). Score each
-  outlet from those headlines (share bullish vs bearish) so the camp has at least five
+  podcast transcripts, intellicurious.com's Barron's summary). Score each
+  outlet from its transcripts first and its headlines (share bullish vs bearish) where it has none, so the camp has at least five
   rows. An outlet with nothing reachable goes to "Not covered"; three weeks running,
   propose dropping it in the PR.
 

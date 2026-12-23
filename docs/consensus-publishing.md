@@ -60,7 +60,8 @@ never quoted at length or attached.
 ## The daily media collector
 
 Some voices only talk: podcasts with no transcript (CNBC Halftime, Mad Money, Squawk Pod,
-Barron's Live and Streetwise) and YouTube channels. `scripts/consensus_media.py collect`
+Barron's Live and Streetwise, WSJ Take On the Week, FT Unhedged, Schwab On Investing, Motley
+Fool, Reuters Morning Bid, Eisman) and YouTube channels. `scripts/consensus_media.py collect`
 turns them into text a little at a time on the always-on Windows producer, into the
 marketdata store, so the Sunday and Wednesday jobs on the Mac only read.
 
@@ -85,8 +86,8 @@ flowchart LR
 | `social/consensus_media/_state/` | the collector's notes (YouTube channel ids) | yes |
 | `_raw/consensus_media/consensus_media.log` | the task log | no |
 
-Why daily and why there: a week of the five audio feeds is about 13 hours of audio, which
-is 50 minutes even on the Mac's GPU; YouTube refuses an address that asks for dozens of
+Why daily and why there: a week of the audio feeds is roughly 20 hours of audio, which
+is over an hour even on the Mac's GPU; YouTube refuses an address that asks for dozens of
 captions at once (the Mac was blocked on Dec 20, 2026, after about 45 requests in a few
 minutes) and a busy channel's feed only holds its newest 15 uploads. A few requests a
 day avoids both. A refusal or a missing package is logged and the pass still exits 0; the
@@ -143,9 +144,9 @@ flowchart LR
   each voice's newest long videos (`youtube-transcript-api`, the `consensus` extra in
   `pyproject.toml`), paced (45 requests a run, four seconds apart, each video once) because YouTube blocks
   an address that asks faster, and stops for the run if YouTube refuses. Podcasts with no
-  transcript at all (CNBC Halftime, Mad Money, Squawk Pod, Barron's Live and Streetwise, Eisman Playbook;
-  `audio` in the source list) are transcribed on the Mac from their audio with
-  `mlx-whisper`, once per episode, cached in `~/.cache/consensus-weekly/audio`.
+  transcript at all (the CNBC shows, Barron's, WSJ Take On the Week, FT Unhedged, Schwab, Motley Fool, Reuters
+  Morning Bid, Eisman; `audio` in the source list) are transcribed by the daily collector,
+  or on the Mac with `mlx-whisper` when it has not got to them, once per episode, cached in `~/.cache/consensus-weekly/audio`.
 - `scripts/consensus_gather.py`: the mechanical half. No scores, nothing committed; its
   output (including licensed survey numbers) stays in `~/.cache`.
 - `.claude/skills/consensus-weekly/SKILL.md`: the runbook the task follows: rules, the

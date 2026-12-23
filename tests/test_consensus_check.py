@@ -375,6 +375,26 @@ def test_captions_go_round_the_voices_under_a_ceiling_and_are_cached(tmp_path, m
     assert asked[4:] == ids("K3") and tally["cached"] == 3 and tally["read"] == 1 and tally["none"] == 1
 
 
+def test_captions_first_words_put_market_videos_ahead_of_newer_ones():
+    v = _yt_voice("Y", 4, captions_first=["stocks", "S&P", "Fed"])
+    for i, title in zip(v["items"], ("Sell what you don't wear", "Federal parks, explained",
+                                     "Why stocks fell", "S&P 500 outlook")):
+        i["title"] = title
+    assert [i["title"] for i in gather.captions_queue(v, 3)] == [
+        "Why stocks fell", "S&P 500 outlook", "Sell what you don't wear"]
+    v["captions_first"] = []
+    assert gather.captions_queue(v, 1)[0]["title"] == "Sell what you don't wear"
+
+
+def test_mainstream_outlets_with_free_audio_are_transcribed():
+    voices = {v["name"]: v for v in gather.tomllib.loads(
+        gather.SOURCES.read_text(encoding="utf-8"))["voice"]}
+    for name in ("Barron's", "Wall Street Journal", "FT Unhedged", "Schwab On Investing",
+                 "The Motley Fool", "Reuters markets"):
+        assert voices[name].get("audio"), name
+        assert not set(voices[name]["audio"]) & set(voices[name].get("feeds", [])), name
+
+
 def test_a_youtube_block_stops_caption_requests_for_the_whole_run(tmp_path, monkeypatch):
     class IpBlocked(Exception):
         pass
