@@ -32,6 +32,20 @@ def _snap(drop=()):
     return mi.build_snapshot(_bars(frames))
 
 
+def _snap_with_news(monkeypatch):
+    """A snapshot whose history has price bars and a note, so the news card is drawn: the
+    synthetic store gives closes only, on sessions no real note sits on."""
+    from dataclasses import replace
+
+    from components import nasdaq_news as news
+    snap = _snap()
+    h = snap.history
+    monkeypatch.setattr(news, "NOTES", (news.Note(h.dates[-9], "A <high>", "Something & something.", news.NEWS, news.HIGH),
+                                        news.Note(h.dates[-4], "The mood", "Talk of the day.", news.STORY, news.LOW),
+                                        news.Note("1999-01-04", "Before it all", "Not held.", news.NEWS)))
+    return replace(snap, history=replace(h, bars=tuple((p, p, p, p, 0.0) for p in h.price)))
+
+
 def _payload(page):
     m = re.search(rf'<script type="application/json" id="{st.DATA_ID}">(.*?)</script>',
                   page, re.S)
@@ -737,14 +751,14 @@ def test_the_headline_says_how_long_the_count_has_stood():
     assert view.headline_since(dataclasses.replace(snap, history=None)) is None
 
 
-def test_jump_links_name_only_the_sections_on_the_page():
+def test_jump_links_name_only_the_sections_on_the_page(monkeypatch):
     plain = st.render(_snap(), COLORS)
     links = re.findall(r'<a href="#([a-z]+)">', plain.split('<nav class="jumps"')[1].split("</nav>")[0])
     assert links == [st.HEADWINDS_ID, st.HISTORY_ID, st.CONTEXT_ID, st.ANOMALIES_ID,
                      st.DETAIL_ID]
     assert all(f'id="{anchor}"' in plain for anchor in links)
     from tests.test_macro_calendar import calendar
-    full = st.render(_snap(), COLORS, positioning=_positioning(), calendar=calendar(),
+    full = st.render(_snap_with_news(monkeypatch), COLORS, positioning=_positioning(), calendar=calendar(),
                      **_survey_parts())
     links = re.findall(r'<a href="#([a-z]+)">', full.split('<nav class="jumps"')[1].split("</nav>")[0])
     assert links == [anchor for anchor, _ in st.JUMPS]
@@ -893,9 +907,9 @@ def test_the_anomaly_cards_draw_a_cell_a_session_and_shade_the_flagged_days():
     assert view.anomaly_badge(snap.anomalies[0]) in ("Anomaly", "Normal")
 
 
-def test_the_anomalies_sit_below_sentiment_and_positioning():
+def test_the_anomalies_sit_below_sentiment_and_positioning(monkeypatch):
     from tests.test_macro_calendar import calendar
-    page = st.render(_snap(), COLORS, positioning=_positioning(), calendar=calendar(),
+    page = st.render(_snap_with_news(monkeypatch), COLORS, positioning=_positioning(), calendar=calendar(),
                      **_survey_parts())
     at = {anchor: page.index(f'id="{anchor}"') for anchor, _ in st.JUMPS}
     assert at[st.SENTIMENT_ID] < at[st.POSITIONING_ID] < at[st.ANOMALIES_ID] < at[st.DETAIL_ID]

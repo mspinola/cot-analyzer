@@ -21,7 +21,9 @@ chart that pans steals the page's scroll on a phone); the crosshair is what the 
 is here for, the value and date under the cursor. Its licence (Apache 2.0) asks for the
 attribution notice and a link to tradingview.com on the page: both are in the footer
 (`ATTRIBUTION`), which is why the per-chart logo is switched off. The table's
-sparklines are inline SVG, nine charts not worth nine chart instances.
+sparklines are inline SVG, nine charts not worth nine chart instances. The one chart that
+does pan and zoom is the Nasdaq's news (`nasdaq_news_card`), whose point is the history
+behind it; it leaves the wheel and an up-and-down swipe to the page.
 
 `generated_at` is written as `"generated_at":"..."` on purpose: publish_pages masks
 that exact spelling when deciding whether anything changed, so a rebuild with no new
@@ -37,7 +39,7 @@ from pathlib import Path
 
 import components.market_internals as mi
 import components.market_internals_view as view
-from components import board_traces, macro_calendar, plot_colors, sentiment
+from components import board_traces, macro_calendar, nasdaq_news_card, plot_colors, sentiment
 from components import sentiment_static as surveys
 
 TITLE = "Market Internals"
@@ -75,6 +77,7 @@ ATTRIBUTION_URL = "https://www.tradingview.com/"
 DATA_ID = "internals-data"
 HEADWINDS_ID = "headwinds"
 HISTORY_ID = "history"
+NEWS_ID = nasdaq_news_card.CARD_ID
 CALENDAR_ID = "calendar"
 POSITIONING_ID = "positioning"
 SENTIMENT_ID = "sentiment"
@@ -380,6 +383,15 @@ def history_card(history, colors):
                  f'{_esc(view.history_summary(history))}</div>')
 
 
+def news_card(history, colors):
+    """QQQ with the news beside its highs and lows (`nasdaq_news_card`), drawn from the
+    history card's bars, so it is left out wherever they are."""
+    parts = nasdaq_news_card.body(history, colors.bull, colors.bear, HISTORY_ID)
+    if parts is None:
+        return ""
+    return _card(nasdaq_news_card.TITLE, nasdaq_news_card.SUBTITLE, nasdaq_news_card.HOW, *parts)
+
+
 def _across(cards):
     """The grid class for a row of cards, so no count leaves a hole: three across,
     except five (three, then two sharing the row) and an even count (two across)."""
@@ -388,7 +400,7 @@ def _across(cards):
 
 
 #: The page's sections in order, (anchor, label): the jump links under the title.
-JUMPS = ((HEADWINDS_ID, "Headwinds"), (HISTORY_ID, "History"), (CALENDAR_ID, "Calendar"),
+JUMPS = ((HEADWINDS_ID, "Headwinds"), (HISTORY_ID, "History"), (NEWS_ID, "News"), (CALENDAR_ID, "Calendar"),
          (CONTEXT_ID, "Context"), (SENTIMENT_ID, "Sentiment"), (POSITIONING_ID, "Positioning"),
          (ANOMALIES_ID, "Anomalies"), (DETAIL_ID, "Detail"))
 
@@ -418,7 +430,8 @@ def headwinds_section(snap, colors):
             + f'<div class="cards{_across(snap.headwinds)}" id="{HEADWINDS_ID}">\n'
             + "".join(headwind_card(h, colors, _prov(snap, h.key), extra.get(h.key, ""))
                       for h in snap.headwinds) + f'</div>\n{note}'
-            + history_card(snap.history, colors))
+            + history_card(snap.history, colors)
+            + news_card(snap.history, colors))
 
 
 def fomo_card(read, colors, chip=""):
@@ -1150,7 +1163,7 @@ td.sym {{ font-weight: 600; }}
 .notes p, footer {{ font-size: 0.8rem; line-height: 1.45; }}
 footer {{ color: var(--muted); border-top: 1px solid var(--line); margin-top: 18px; padding-top: 10px; }}
 footer a {{ color: var(--ink-2); }}
-</style>
+{nasdaq_news_card.STYLE}</style>
 <script src="{lightweight_charts_url()}" charset="utf-8"></script>
 </head>
 <body>
@@ -1667,6 +1680,7 @@ if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) {{
   }});
 }})();
 </script>
+<script>{nasdaq_news_card.SCRIPT}</script>
 </body>
 </html>
 """
