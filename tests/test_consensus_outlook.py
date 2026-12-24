@@ -83,6 +83,26 @@ def test_the_page_escapes_text_and_draws_uncounted_calls_hollow():
     assert out.count('<i class="off"') == 1
 
 
+def test_the_summary_chart_marks_the_middle_half_only_with_enough_houses():
+    few = [_call(f"H{i}", 7500 + 100 * i) for i in range(4)]
+    assert ol.consensus(_doc(*few), SPX)["middle"] is None
+    glance = ol._glance(_doc(*few), [])
+    assert 'class="all" style="left:62.' in glance and 'class="half" style' not in glance
+    more = few + [_call("H4", 7900)]
+    assert ol.consensus(_doc(*more), SPX)["middle"] == (7600, 7800)
+    assert 'class="half" style' in ol._glance(_doc(*more), [])
+
+
+def test_dots_that_would_overlap_are_stacked():
+    calls = ol.current(_doc(_call("A", 7500), _call("B", 7505), _call("C", 8000)), SPX)
+    strip = ol._strip(SPX, calls)
+    assert strip.count("bottom:4px") == 2 and strip.count("bottom:15px") == 1
+
+
+def test_a_forecast_equal_to_today_still_draws():
+    assert "7,000–7,000" in ol.render(_doc(_call("A", 7000)), "", "")
+
+
 def test_the_page_says_when_todays_levels_were_read():
     assert "Jan 3 close" in ol.render(_doc(_call("A", 8000)), "", "")
 
