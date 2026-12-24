@@ -268,11 +268,11 @@ other section is drawn when present and skipped when not, so a thin week still r
 
 **Page order.** The page opens with the landing: bottom line (text only),
 what's driving the story, and the herd as one trader. Under a "The detail" divider come
-the favorite fades, agreement (with the camp columns), camp by camp, surveys, numbers and catalysts,
-details and coverage (`SECTIONS` in `src/consensus_page.py`; Matt's order, Dec 17; the Ags
-section joined after the surveys on Dec 22). A
-pinned bar under the title links to each of those sections and to the year page. Key
-numbers, catalysts, details and coverage start folded; a click on the title, a jump-bar
+the favorite fades, agreement (with the camp columns), camp by camp, Ags, surveys, numbers and catalysts,
+details and coverage (`SECTIONS` in `src/consensus_page.py`; Matt's order, Dec 17, with
+Ags above the surveys from Dec 23). A
+pinned bar under the title links to each of those sections and to the year page. The
+surveys comparison, key numbers, catalysts, details and coverage start folded; a click on the title, a jump-bar
 link or Export PDF opens them.
 
 | Key | Shape | Drawn as |
@@ -289,7 +289,7 @@ link or Export PDF opens them.
 | `scoreboard` | table, optional `note`, plus `row_assets` (per row, the `stances` asset it covers, or null) and `camp_groups` (camp column header → `group`) | the camp columns of the Agreement table (there is no separate scoreboard section): each camp's written call, with that camp's mean score and source count under it (no cell colour and no bar; every call gets a small muted dot, "No read" and neutral calls are greyed, a bracketed "(Nathan only)" is printed small under the call; Matt, Dec 17). The reading notes sit under a "How to read this" fold. A row with a null asset (Fed policy) is printed as a line under the table. The `Consensus call`, `Agreement` and `Why` columns are still written and checked, but only the camp cells are drawn |
 | `camps` | list of `{name, lean, bullets?, table?, link?}`, link `{label, url}` | one box per camp, link at its foot |
 | `fades` | `{intro, table, bullets}` | the fades card |
-| `ags` | `{intro, usda: {date, next}, funds_date, funds_prev, crops: [{crop, price, usda, analysts: [{name, show, lean, view}], funds: {net, change, low, high}}], bullets, links, note}` | "Ags: corn, soybeans and wheat", after the surveys (below). Beside the score, never in it |
+| `ags` | `{intro, usda: {date, next}, funds_date, funds_prev, crops: [{crop, price, usda, analysts: [{name, show, lean, view}], funds: {net, change, low, high}}], bullets, links, note}` | "Ags: corn, soybeans and wheat", before the surveys (below). Beside the score, never in it |
 | `numbers` | table | key numbers |
 | `catalysts` | list of text | next week's catalysts |
 | `details` | list of tables with `title` | folded supporting tables |

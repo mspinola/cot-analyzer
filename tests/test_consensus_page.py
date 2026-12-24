@@ -294,12 +294,13 @@ def test_the_landing_comes_first_then_the_detail_in_the_bar_order():
 def test_the_bottom_sections_start_folded_and_the_rest_do_not():
     table = {"columns": ["Camp"], "rows": [["x"]]}
     out = cp.render(_doc(details=[{"title": "More", **table}], coverage=table, numbers=table,
+                         beside={"tiles": [{"name": "n", "read": "r"}]},
                          catalysts=["x"]))
-    for sid in ("details", "coverage"):
+    for sid in ("surveys", "details", "coverage"):
         assert f'<section id="{sid}" class="card "><details class="sect"><summary><h2>' in out
     for title in ("Key numbers", "Catalysts ahead"):
         assert f'<details class="sect"><summary><h2>{title}</h2></summary>' in out
-    assert out.count('<details class="sect">') == 4
+    assert out.count('<details class="sect">') == 5
     assert cp.OPEN_SCRIPT in out  # a jump-bar link opens the section it lands on
 
 
@@ -407,10 +408,10 @@ def _ags(**kw):
     return a
 
 
-def test_ags_sits_after_the_surveys_and_says_it_is_not_scored():
+def test_ags_sits_before_the_surveys_and_says_it_is_not_scored():
     out = cp.render(_doc(ags=_ags(), beside={"tiles": [{"name": "n", "read": "r"}]},
                          numbers={"columns": ["Number"], "rows": [["x"]]}))
-    assert out.index('id="surveys"') < out.index('id="ags"') < out.index('id="numbers"')
+    assert out.index('id="ags"') < out.index('id="surveys"') < out.index('id="numbers"')
     assert '<a href="#ags">Ags</a>' in out
     assert "Not part of the consensus score" in out and "due Jan 12" in out
     assert "Stocks &lt;up&gt;." in out
