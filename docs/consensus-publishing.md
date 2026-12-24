@@ -424,6 +424,11 @@ drawn as diamonds beside them. A `full-year average` is shown and not counted. A
 published or confirmed in 75 days is drawn hollow and drops out, so set `confirmed` to the
 day a list still shows an unchanged number.
 
+**Layout** (Matt, Dec 24, 2026): "At a glance" draws each asset's range on its own scale,
+with the median, today's level and, from five counted houses up, the middle half. Below it
+the dot cards sit two to a row; the dollar card keeps the full width for its signs table,
+and any card takes the full width while its list of calls is open. Phones get one column.
+
 ## Previewing a week by hand
 
     PYTHONPATH=src .venv/bin/python scripts/export_consensus_page.py /tmp/consensus

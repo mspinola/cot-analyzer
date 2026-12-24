@@ -24,7 +24,7 @@ import html
 import json
 import re
 from datetime import date, timedelta
-from statistics import median
+from statistics import median, quantiles
 
 SCHEMA = 1
 FILE_RE = re.compile(r"^\d{4}$")
@@ -34,6 +34,10 @@ STALE_DAYS = 75
 MOVED_DAYS, NEW_DAYS = 45, 7
 #: Fewer counted houses than this and the median is marked thin.
 THIN = 3
+#: Counted houses needed before the summary chart marks the middle half of them.
+MIDDLE = 5
+#: Dots closer than this, in percent of the strip, would hide each other, so they are stacked.
+TOUCH = 1.75
 #: Horizons that count toward the year-end median. "full-year" is earnings per share,
 #: which has no year-end level.
 COUNTED = ("year-end", "12-month", "Q4 average", "H2 average", "full-year")
@@ -124,7 +128,9 @@ def consensus(doc, metric):
     if not vals:
         return None
     sides = [side(metric, v) for v in vals]
+    quarter = quantiles(vals, n=4, method="inclusive") if len(vals) >= MIDDLE else None
     return {"n": len(vals), "median": median(vals), "low": min(vals), "high": max(vals),
+            "middle": (quarter[0], quarter[2]) if quarter else None,
             "thin": len(vals) < THIN, **{s: sides.count(s) for s in ("up", "down", "flat")}}
 
 
@@ -193,10 +199,10 @@ def _tbl(cols, rows, cls=""):
             f'<tbody>{body}</tbody></table></div>')
 
 
-def _card(title, body, sub="", sid=""):
+def _card(title, body, sub="", sid="", cls=""):
     sub = f'<p class="lede">{_e(sub)}</p>' if sub else ""
     sid = f' id="{sid}"' if sid else ""
-    return f'<section class="card"{sid}><h2>{_e(title)}</h2>{sub}{body}</section>'
+    return f'<section class="card{cls}"{sid}><h2>{_e(title)}</h2>{sub}{body}</section>'
 
 
 def _split(m, c):
@@ -210,6 +216,29 @@ def _split(m, c):
     return "Split: " + ", ".join(f"{c[s]} {w}" for s, w in words.items() if c[s])
 
 
+def _range(m, c):
+    """One asset's range on its own scale: a line from the lowest counted call to the highest,
+    a thick bar over the middle half, the median, and today's level."""
+    now = m.get("now")
+    ends = [c["low"], c["high"]] + ([now] if now is not None else [])
+    lo, width = min(ends), (max(ends) - min(ends)) or 1
+
+    def x(v):
+        return 1 + 98 * (v - lo) / width
+
+    def bar(cls, a, b):
+        return f'<i class="{cls}" style="left:{x(a):.1f}%;width:{x(b) - x(a):.1f}%"></i>'
+
+    text = f'{_num(m, c["low"])}–{_num(m, c["high"])}'
+    marks = bar("all", c["low"], c["high"])
+    if c["middle"]:
+        marks += bar("half", *c["middle"])
+    if now is not None:
+        marks += f'<s class="now" style="left:{x(now):.1f}%"></s>'
+    marks += f'<s class="med" style="left:{x(c["median"]):.1f}%"></s>'
+    return f'<span class="rb" aria-hidden="true">{marks}</span><small>{text}</small>'
+
+
 def _glance(doc, moved):
     rows = []
     for m in doc["metrics"]:
@@ -221,17 +250,18 @@ def _glance(doc, moved):
         if not c:
             rows.append([name, now, "No current forecast", "–", "–", "–"])
             continue
-        def f(v, m=m):
-            return _num(m, v)
-
-        mid = f'<b>{f(c["median"])}</b>' + (
+        mid = f'<b>{_num(m, c["median"])}</b>' + (
             f'<small>thin: {c["n"]} houses</small>' if c["thin"] else "")
         ways = [x["way"] for x in moved if x["metric"] == m["id"]]
         shifted = ", ".join(f"{ways.count(w)} {w.lower()}" for w in (m["up"], m["down"])
                             if w in ways) or '<span class="nt">None</span>'
-        rows.append([name, now, mid, f'{f(c["low"])}–{f(c["high"])}', _split(m, c), shifted])
-    return _tbl(["", "Now", f"End of {doc['year']} (median)", "Range", "Against today",
-                 f"Calls moved, {MOVED_DAYS} days"], rows, "duo")
+        rows.append([name, now, _range(m, c), mid, _split(m, c), shifted])
+    key = ('<p class="note key"><span><s class="now"></s>today</span>'
+           '<span><s class="med"></s>median</span>'
+           '<span><i class="half"></i>middle half of the forecasts</span>'
+           '<span><i class="all"></i>lowest to highest</span></p>')
+    return _tbl(["", "Now", f"Forecasts for the end of {doc['year']}", "Median", "Against today",
+                 f"Calls moved, {MOVED_DAYS} days"], rows, "duo glance") + key
 
 
 def _strip(m, calls):
@@ -245,16 +275,17 @@ def _strip(m, calls):
     def x(v):
         return 100 * (v - lo) / (hi - lo)
 
-    marks, height = [], {}
+    marks, rows = [], []          # rows: where the marks on each level sit
     for c in calls:
-        slot = round(x(c["value"]) / 1.8)          # dots closer than this are stacked
-        level = height.get(slot, 0)
-        height[slot] = level + 1
+        at, level = x(c["value"]), 0
+        while level < len(rows) and any(abs(at - o) < TOUCH for o in rows[level]):
+            level += 1
+        rows[level:level + 1] = [rows[level] + [at] if level < len(rows) else [at]]
         cls = "ref" if c["kind"] != "house" else "" if c["counted"] else "off"
         tip = f'{c["source"]}: {_value(m, c)} ({c.get("basis", "year-end")}, {_when(c)})'
-        marks.append(f'<i class="{cls}" style="left:{x(c["value"]):.1f}%;'
+        marks.append(f'<i class="{cls}" style="left:{at:.1f}%;'
                      f'bottom:{4 + 11 * level}px" title="{_e(tip)}"></i>')
-    tall = 11 * max(height.values()) + 8
+    tall = 11 * len(rows) + 8
     counted = [c["value"] for c in calls if c["counted"]]
     lines = ""
 
@@ -303,7 +334,8 @@ def _metric_card(doc, m):
         body += _signals(doc["signals"])
     body += (f'<details class="fold"><summary>All {len(calls)} calls</summary>'
              f'{_calls_table(m, calls)}</details>')
-    return _card(m["name"], body, sub=m["axis"], sid=m["id"])
+    wide = m["id"] == "eurusd" and bool(doc.get("signals"))      # its table needs the width
+    return _card(m["name"], body, sub=m["axis"], sid=m["id"], cls=" wide" if wide else "")
 
 
 def _moved_card(moved):
@@ -359,7 +391,10 @@ def _levels_note(doc):
     return f'<p class="note">Levels in “Now” are the {d:%b} {d.day} close.</p>'
 
 
-HOW = (f"<li>One team, one vote: the median counts each forecasting team's newest call for the "
+HOW = (f"<li>In the chart above, each row has its own scale. The middle half is marked only "
+       f"when at least {MIDDLE} teams count. The dollar is the euro in dollars, so further right "
+       f"means a weaker dollar.</li>"
+       f"<li>One team, one vote: the median counts each forecasting team's newest call for the "
        f"end of the year, or twelve months out, or the last quarter or half.</li>"
        f"<li>Polls, surveys and official forecasts are diamonds and are not counted, because "
        f"they already average many forecasters.</li>"
@@ -388,7 +423,7 @@ def render(doc, nav, base_css):
               + f'<details class="fold how"><summary>How to read this</summary><ul>{HOW}</ul>'
                 '</details>'),
         _moved_card(moved)]
-    parts += [_metric_card(doc, m) for m in doc["metrics"]]
+    parts += ['<div class="pairs">', *(_metric_card(doc, m) for m in doc["metrics"]), '</div>']
     parts += [_reads_card(doc), _outliers_card(doc),
               '<footer><p>Forecasts are collected by Claude from public write-ups, and each '
               'name links to where its number was read. This page describes what others '
@@ -418,12 +453,40 @@ s.med { border-left: 2px solid var(--ticker); }
 .ends { display: flex; justify-content: space-between; gap: 10px; font-size: 0.75rem;
   color: var(--muted); margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
 .ends s { display: inline-block; height: 10px; margin: 0 5px 0 8px; vertical-align: -1px; }
+/* The range chart in "At a glance". */
+.rb { display: block; position: relative; height: 20px; min-width: 200px; }
+.rb i { position: absolute; }
+i.all { height: 4px; border-radius: 2px; background: var(--muted); opacity: .45; }
+i.half { height: 10px; border-radius: 4px; background: var(--muted); }
+.rb i.all { top: 8px; }
+.rb i.half { top: 5px; }
+.rb s { position: absolute; top: 0; bottom: 0; width: 0; margin-left: -1px; }
+.rb s.now { border-color: var(--ink); }
+.rb s.med { border-left-width: 3px; }
+.glance td { vertical-align: middle; }
+.glance th:nth-child(3) { width: 36%; }
+.card > p.note { font-size: 0.78rem; }
+.card .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.75rem;
+  color: var(--muted); margin: 8px 0 4px; }
+.key s { display: inline-block; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.key s.now { border-color: var(--ink); }
+.key i { display: inline-block; width: 18px; margin-right: 5px; vertical-align: middle; }
+/* Asset cards sit two to a row. One whose list of calls is open takes the full width, and
+   the others close up around it. */
+.pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  grid-auto-flow: dense; margin-bottom: 12px; }
+.pairs > .card { margin: 0; }
+.pairs > .wide, .pairs > .card:has(> details[open]) { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .pairs { grid-template-columns: minmax(0, 1fr); }
+}
 .st { color: var(--muted); white-space: nowrap; }
 .st.yes, .st.watch { color: var(--ink); font-weight: 600; }
 @media (max-width: 600px) {
   .ends { flex-wrap: wrap; }
   /* Short cells sit two to a line, so a row takes half the height. */
   .tw.duo tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-  .tw.duo td.k { grid-column: 1 / -1; }
+  .tw.duo td.k, .tw.glance td:has(.rb) { grid-column: 1 / -1; }
+  .tw.glance td:has(.rb) { order: 1; }
 }
 """
