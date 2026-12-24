@@ -480,7 +480,7 @@ def _beside(b, stances, focus):
     return _card(b.get("title") or "Commentary vs surveys and Wall Street",
                  f'<div class="tiles">{html_}</div>'
                  + (f'<p class="note">{_e(b["note"])}</p>' if b.get("note") else ""),
-                 sub=b.get("intro"))
+                 sub=b.get("intro"), closed=True)
 
 
 def _short_date(day):
@@ -678,8 +678,9 @@ EXPORT_SCRIPT = """<script>
 })();
 </script>"""
 
-#: Key numbers, Catalysts ahead, Details and Coverage start folded (Matt, Dec 22). A link to a folded section (the jump
-#: bar, or an address ending in #coverage) opens it, so it never lands on a bare title.
+#: Commentary vs surveys, Key numbers, Catalysts ahead, Details and Coverage start folded
+#: (Matt, Dec 22 and 23). A link to a folded section (the jump bar, or an address ending in
+#: #coverage) opens it, so it never lands on a bare title.
 OPEN_SCRIPT = """<script>
 (function () {
   function openFor(hash) {
@@ -726,11 +727,11 @@ def _header(doc):
             f'</div><div class="asof">{asof}</div></header>')
 
 
-#: The detail sections under the landing, in page order (Matt's order, Dec 17): id, the
-#: label in the jump bar. The landing itself (bottom line, drivers, herd trader) comes first
-#: and is not in the bar.
+#: The detail sections under the landing, in page order (Matt's order, Dec 17; Ags above
+#: the surveys, Dec 23): id, the label in the jump bar. The landing itself (bottom line,
+#: drivers, herd trader) comes first and is not in the bar.
 SECTIONS = (("fades", "Favorite fades"), ("agreement", "Agreement"), ("camps", "Camp by camp"),
-            ("surveys", "Surveys"), ("ags", "Ags"),
+            ("ags", "Ags"), ("surveys", "Surveys"),
             ("numbers", "Numbers and catalysts"), ("details", "Details"),
             ("coverage", "Coverage"))
 
