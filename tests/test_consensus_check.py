@@ -822,3 +822,15 @@ def test_fund_positioning_uses_only_reports_out_by_the_sunday(tmp_path, monkeypa
     _fake_cot(monkeypatch, {"ZC": df, "ZS": df, "ZW": df.iloc[:2]})   # a half-synced store
     note = gather.ags(tmp_path, dt.date(2026, 12, 27), {"ags": [{"name": "USDA", "note": "n"}]})
     assert "NOT READ" in note and "different reports" in note and "- USDA: n" in note
+
+
+def test_dollar_index_positioning_skips_monday_snapshots_and_unpublished_reports():
+    def row(date, net):
+        return {"report_date_as_yyyy_mm_dd": f"{date}T00:00:00.000",
+                "noncomm_positions_long_all": str(100 + net), "noncomm_positions_short_all": "100"}
+    rows = [row("2026-12-23", 99), row("2026-12-21", 80), row("2026-12-16", 40),
+            row("2026-12-14", 70), row("2026-12-08", 10), row("2026-12-01", 50)]
+    assert gather.dollar_cot(rows, dt.date(2026, 12, 24)) == {
+        "date": "2026-12-16", "net": 40, "low": 10, "high": 50, "pct": 50}
+    with pytest.raises(ValueError):
+        gather.dollar_cot(rows[:1], dt.date(2026, 12, 24))

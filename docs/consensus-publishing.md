@@ -415,7 +415,7 @@ moved" table are all computed from the rows.
 | `calls` | `{metric, source, date, value, url}` plus optional `low`/`high`, `basis`, `was`, `listed`, `confirmed`, `note` | `date` is the forecast's own date (or `YYYY-MM`); `listed: true` when only the day it was seen listed is known. `was` is for an earlier number known only from the report of the change |
 | `reads` | `{topic, source, date, lean, view, url}` | views without a year-end number; a changed `lean` is a move |
 | `kinds` | `{source: poll, survey, official or newsletter}` | anything not named is a `house` |
-| `signals` | `{title, intro, rows: [{sign, now, status}]}` | signs the dollar is turning; status `yes`, `watch` or `no` |
+| `signals` | `{title, intro, rows: [{sign, now, status}]}` | signs the dollar is turning; status `yes`, `watch` or `no`. A row can carry `cot: {date, net, low, high, pct}`: speculators' net position in dollar index futures, its three-year range, and the share of those weekly reports with a lower net. `consensus_gather.py` writes it to `outlook.md` from the CFTC's public data |
 | `outliers` | `{source, date, view, links}` | BCA Research: shown for contrast, never counted |
 
 **What counts toward the median**: houses only, on a `year-end`, `12-month`, `Q4 average`,

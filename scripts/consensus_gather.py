@@ -28,6 +28,7 @@ Output, in OUT (default ~/.cache/consensus-weekly/<week>/, outside the public re
     prices.md          the week's closes from the marketdata store, for the numbers table
     ags.md             fund positioning in corn, soybeans and wheat, and what to read for
                        the rest of the Ags section
+    outlook.md         speculators' dollar index position, for the year-ahead page
     retail_social.json the collector's weekly summary, when found
 
 Usage, from the repo root:
@@ -53,6 +54,7 @@ import subprocess
 import sys
 import textwrap
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -790,6 +792,50 @@ def ags(store: Path, day: dt.date, config: dict, read: dict[str, str] | None = N
     return "\n".join(head + funds + todo + ["", "Closes: the ZC, ZS and ZW rows of prices.md.", ""])
 
 
+# --- the year-ahead page: dollar index positioning --------------------------------------
+
+CFTC_LEGACY = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"   # futures only
+DOLLAR_INDEX = "098662"
+
+
+def dollar_cot(rows: list[dict], day: dt.date) -> dict:
+    """Speculators' (non-commercial) net position in dollar index futures as of the newest
+    weekly report out by `day`, with its three-year range. `pct` is the share of the other
+    reports in that range with a lower net. `rows` are the CFTC's own, in any order.
+
+    The Monday snapshots the CFTC began on 2026-12-14 are dropped, as on the rest of the
+    page, and a report counts from two days after its date, when it is published."""
+    net = {}
+    for r in rows:
+        d = dt.date.fromisoformat(r["report_date_as_yyyy_mm_dd"][:10])
+        if d > day - dt.timedelta(days=2) or (d >= dt.date(2026, 12, 14) and d.weekday() == 0):
+            continue
+        net[d] = int(r["noncomm_positions_long_all"]) - int(r["noncomm_positions_short_all"])
+    dates = sorted(net)[-AG_RANGE_WEEKS:]
+    if len(dates) < 2:
+        raise ValueError("no weekly dollar index reports")
+    span = [net[d] for d in dates]
+    now = span[-1]
+    return {"date": dates[-1].isoformat(), "net": now, "low": min(span), "high": max(span),
+            "pct": round(100 * sum(v < now for v in span[:-1]) / (len(span) - 1))}
+
+
+def outlook_inputs(day: dt.date) -> str:
+    """outlook.md: the `cot` block for the crowded long-dollar row, ready to paste."""
+    head = f"# Year-ahead page, inputs up to {day}\n\n"
+    query = urllib.parse.urlencode({
+        "$select": "report_date_as_yyyy_mm_dd,noncomm_positions_long_all,noncomm_positions_short_all",
+        "$where": f"cftc_contract_market_code='{DOLLAR_INDEX}'",
+        "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "250"})
+    try:
+        cot = dollar_cot(json.loads(fetch(f"{CFTC_LEGACY}?{query}")), day)
+    except Exception as e:  # noqa: BLE001 - no report is a note for the scorer, not a crash
+        return head + (f"Dollar index positioning NOT READ ({type(e).__name__}: {str(e)[:200]}). "
+                       "Keep last week's `cot` block with its date.\n")
+    return head + ("`cot` for the \"long-dollar trade gets crowded\" row, from the CFTC. Copy as "
+                   f"is:\n```json\n{json.dumps(cot, indent=1)}\n```\n")
+
+
 # --- surveys, retail, last week ---------------------------------------------------------
 
 def surveys(store: Path) -> str:
@@ -997,6 +1043,8 @@ def main(argv=None) -> int:
         (out / "ags.md").write_text(
             ags(Path(args.cot_store).expanduser(), dt.date.today() if week > dt.date.today()
                 else week, config, ag_podcasts(config, start, end, out)), encoding="utf-8")
+        (out / "outlook.md").write_text(outlook_inputs(min(week, dt.date.today())),
+                                        encoding="utf-8")
     store = Path(args.store).expanduser()
     retail, retail_status = retail_summary(args.vps, midweek or week, store, live=bool(midweek))
     if retail is not None:
@@ -1035,7 +1083,8 @@ def main(argv=None) -> int:
                f"Previous week: {prev or 'none'}", f"Retail social summary: {retail_status}",
                "Surveys: surveys.md",
                "Closes for the numbers table: prices.md",
-               "Ags section (funds computed, USDA and the grain analysts to read): ags.md", ""]
+               "Ags section (funds computed, USDA and the grain analysts to read): ags.md",
+               "Dollar index positioning for the year-ahead page: outlook.md", ""]
         for c in captures:
             idx.insert(-1, f"Midweek capture (headlines the short feeds have since dropped): {c}/INDEX.md")
     idx.insert(-1, f"YouTube captions: {caps['read']} videos read, {caps['cached']} already "
