@@ -389,7 +389,8 @@ first can appear.
 
 `outlook-YYYY.html` tracks year-ahead forecasts: the dollar, S&P 500, 2027 earnings, fed
 funds, the 10-year yield, gold and Brent. Banks, strategists, surveys, newsletters and
-official forecasts only: no retail and no YouTube (Matt, Dec 21, 2026). Every weekly page links to the
+official forecasts only: no retail and no YouTube (Matt, Dec 21, 2026), with one exception he asked for on
+Dec 24: the RiskReversal desk (Danny Moses, Vincent Daniel and Porter Collins). Every weekly page links to the
 newest one. `src/consensus_outlook.py` renders it from `consensus/outlook/YYYY.json`.
 
 ```mermaid

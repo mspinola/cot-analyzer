@@ -83,6 +83,10 @@ def test_the_page_escapes_text_and_draws_uncounted_calls_hollow():
     assert out.count('<i class="off"') == 1
 
 
+def test_the_page_says_when_todays_levels_were_read():
+    assert "Jan 3 close" in ol.render(_doc(_call("A", 8000)), "", "")
+
+
 @pytest.mark.parametrize("change, message", [
     ({"date": "2027-02-01"}, "after `updated`"),
     ({"value": "8000"}, "not a number"),

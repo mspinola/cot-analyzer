@@ -3,7 +3,7 @@
 `outlook-YYYY.html` on consensus.bluemagicai.com, beside the weekly snapshot. The snapshot
 asks what the crowd thinks this week; this page asks where banks, strategists, surveys and
 official forecasters see the year ending, and who has changed their mind. No retail and no
-YouTube (Matt, Dec 21 2026). docs/consensus-publishing.md has the file's schema.
+YouTube (Matt, Dec 21 2026), except the RiskReversal desk, which he asked for (Dec 24). docs/consensus-publishing.md has the file's schema.
 
 **The data is one JSON file per year, `consensus/outlook/YYYY.json`, and it is a ledger.**
 A forecaster who changes a number gets a new row in `calls`; the old row stays. So "what
@@ -350,6 +350,15 @@ def _outliers_card(doc):
                  sub="Watched for contrast and not counted anywhere above.")
 
 
+def _levels_note(doc):
+    """When the "Now" column was read, which can be days before the page's own date."""
+    days = {day(m["now_date"]) for m in doc["metrics"] if m.get("now_date")}
+    if not days:
+        return ""
+    d = min(days)
+    return f'<p class="note">Levels in “Now” are the {d:%b} {d.day} close.</p>'
+
+
 HOW = (f"<li>One team, one vote: the median counts each forecasting team's newest call for the "
        f"end of the year, or twelve months out, or the last quarter or half.</li>"
        f"<li>Polls, surveys and official forecasts are diamonds and are not counted, because "
@@ -375,7 +384,7 @@ def render(doc, nav, base_css):
         f'What moved</a>{jump}</nav>',
         f'<section class="card bottom"><h2>Bottom line</h2><p>{_e(doc["summary"])}</p>'
         '</section>',
-        _card("At a glance", _glance(doc, moved)
+        _card("At a glance", _glance(doc, moved) + _levels_note(doc)
               + f'<details class="fold how"><summary>How to read this</summary><ul>{HOW}</ul>'
                 '</details>'),
         _moved_card(moved)]
