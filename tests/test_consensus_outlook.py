@@ -140,3 +140,21 @@ def test_the_committed_outlooks_pass_and_are_published(tmp_path, monkeypatch):
     name = f"outlook-{files[-1].stem}.html"
     assert name in written
     assert f'href="{name}"' in written["index.html"].read_text(encoding="utf-8")
+
+
+def test_a_sign_can_carry_dollar_index_positioning(tmp_path):
+    cot = {"date": "2026-12-30", "net": 17617, "low": -16347, "high": 22499, "pct": 94}
+    sig = {"title": "T", "intro": "I", "rows": [
+        {"sign": "Crowded", "now": "BofA says so", "status": "yes", "cot": cot}]}
+    assert "net long 17,617 dollar index contracts, higher than 94%" in ol._signals(sig)
+    path = tmp_path / "2027.json"
+
+    def check(**change):
+        sig["rows"][0]["cot"] = {**cot, **change}
+        path.write_text(json.dumps(_doc(_call("A", 8000), signals=sig, summary="Up.")))
+        return consensus_check.check_outlook(path)
+
+    assert check() == ([], [])
+    assert "between low and high" in check(net=30000)[0][0]
+    assert "after `updated`" in check(date="2027-01-04")[0][0]
+    assert "newer CFTC report" in check(date="2026-12-16")[1][0]

@@ -536,6 +536,26 @@ def check_midweek(path: Path) -> tuple[list[str], list[str]]:
     return errors, warnings
 
 
+def _outlook_cot(c, doc, warnings):
+    """The dollar index positioning on a signs row: copied from the gather's outlook.md."""
+    where = "signals cot"
+    nums = [c.get(k) for k in ("net", "low", "high", "pct")]
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in nums):
+        return [f"{where}: net, low, high and pct must be whole numbers"]
+    try:
+        d, updated = dt.date.fromisoformat(c["date"]), dt.date.fromisoformat(doc["updated"])
+    except (KeyError, TypeError, ValueError):
+        return [f"{where}: date must be YYYY-MM-DD"]
+    errors = []
+    if not c["low"] <= c["net"] <= c["high"] or not 0 <= c["pct"] <= 100:
+        errors.append(f"{where}: net must sit between low and high, and pct in 0-100")
+    if d > updated:
+        errors.append(f"{where}: {d} is after `updated`")
+    elif (updated - d).days > 12:
+        warnings.append(f"{where}: positions are from {d}; is there a newer CFTC report?")
+    return errors
+
+
 def check_outlook(path: Path) -> tuple[list[str], list[str]]:
     """(errors, warnings) for a year-ahead outlook, consensus/outlook/<year>.json."""
     import consensus_outlook as ol
@@ -612,6 +632,8 @@ def check_outlook(path: Path) -> tuple[list[str], list[str]]:
         if r.get("status") not in ol.STATUS:
             errors.append(f"signals {r.get('sign')!r}: status must be one of "
                           f"{', '.join(ol.STATUS)}")
+        if r.get("cot"):
+            errors += _outlook_cot(r["cot"], doc, warnings)
     if not errors:
         for m in metrics.values():
             old = [c["source"] for c in ol.current(doc, m) if c["stale"]]

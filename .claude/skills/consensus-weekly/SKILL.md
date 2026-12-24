@@ -413,8 +413,11 @@ into trouble, leave the file as it was, say so in the PR, and carry on with the 
    was read. An unchanged number still on a current list: set `confirmed` to today on its
    newest row (the one edit allowed). A changed view: a new `reads` row with a new `lean`.
    A write-up repeating an old forecast is not a new call: check its date first.
-4. Update the `signals` rows, and rewrite `summary` (three or four sentences) only when the
-   picture changed. Read it against the computed table before committing.
+4. Update the `signals` rows. On the crowded long-dollar row, copy the `cot` block from
+   `outlook.md` in the gather folder as it is. Its status is `yes` when the BofA survey names
+   long dollar the most crowded trade and `cot.pct` is 90 or more, `watch` when only one of
+   the two holds, `no` when neither does. Then rewrite `summary` (three or four sentences)
+   only when the picture changed. Read it against the computed table before committing.
 5. `scripts/consensus_check.py consensus/outlook/<year>.json`. List every move in the PR,
    dollar first (it is Matt's main concern).
 

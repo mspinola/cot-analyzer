@@ -317,8 +317,15 @@ def _calls_table(m, calls):
     return _tbl(["Source", "Call", "Horizon", "Published", "Was", "Note"], rows, "duo")
 
 
+def _cot_line(c):
+    """Speculators' net position in dollar index futures, and how unusual it is."""
+    d, side = day(c["date"]), "long" if c["net"] >= 0 else "short"
+    return (f'<br>Speculators net {side} {abs(c["net"]):,} dollar index contracts, higher than '
+            f'{c["pct"]}% of the past three years (COT, {d:%b} {d.day})')
+
+
 def _signals(sig):
-    rows = [[_e(r["sign"]), _e(r["now"]),
+    rows = [[_e(r["sign"]), _e(r["now"]) + (_cot_line(r["cot"]) if r.get("cot") else ""),
              f'<span class="st {r["status"]}">{STATUS[r["status"]]}</span>']
             for r in sig["rows"]]
     return (f'<h3>{_e(sig["title"])}</h3><p class="lede">{_e(sig["intro"])}</p>'
