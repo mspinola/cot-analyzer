@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "year": 2027,
- "updated": "2026-12-22",
+ "updated": "2026-12-24",
  "summary": "The professionals expect a good year for stocks, a Fed that finishes hiking in the first half, lower oil and higher gold. Most banks also see a weaker dollar by December, but usually after a strong first quarter, and JPMorgan sees it stronger. Bond yields split them: about flat for three big banks, lower for the rest.",
  "metrics": [
   {"id": "eurusd", "name": "US dollar", "axis": "Euro in dollars (higher means a weaker dollar)", "now": 1.0697, "now_date": "2026-12-21", "fmt": "${:.2f}", "flat": 0.015, "shift": 0.02, "up": "Weaker", "down": "Stronger"},
@@ -53,6 +53,55 @@
      "url": "https://www.investing.com/news/economy-news/why-bca-says-we-are-seeing-the-end-of-the-real-asset-bull-market-5096544"
     }
    ]
+  }
+ ],
+ "long_shots": [
+  {
+   "title": "Long shots",
+   "intro": "Not forecasts: tail scenarios their authors call possible but not probable. Nothing here is counted above.",
+   "source": "Moses, Daniel and Collins (RiskReversal)",
+   "date": "2026-12-23",
+   "label": "10 Wild \"Predictions\" for 2027",
+   "url": "https://www.youtube.com/watch?v=HnsJNknfX-s",
+   "rows": [
+    {
+     "call": "Gold back above $4,500, replacing the 10-year as the safe haven, while stocks fall",
+     "crowd": "Close to the banks' median, so not far out on price"
+    },
+    {
+     "call": "Fed funds end 2027 lower than they start, after a January hike proves a mistake",
+     "crowd": "Only Citi and MUFG are below today's rate"
+    },
+    {
+     "call": "WTI oil falls below its pre-war $66 with no Iran deal; natural gas squeezes in the second half",
+     "crowd": "JPMorgan is near it: Brent in the high $60s in the second half"
+    },
+    {
+     "call": "Bitcoin breaks its 2022 low and Strategy is forced to sell",
+     "crowd": "Not tracked here"
+    },
+    {
+     "call": "South Korea is the best major stock market, led by memory chips",
+     "crowd": "Not tracked here"
+    },
+    {
+     "call": "Tesla trades like a car company after a failed SpaceX merger; Uber gains 50%",
+     "crowd": "Not tracked here"
+    },
+    {
+     "call": "Both parties agree to spend more, deficits beat projections and the Fed prints",
+     "crowd": "Not tracked here"
+    },
+    {
+     "call": "OpenAI stays private and raises money below a $1.25 trillion valuation",
+     "crowd": "Not tracked here"
+    },
+    {
+     "call": "Washington starts talking about a rescue for AI and private credit",
+     "crowd": "BofA's managers name an AI credit event as a top fear"
+    }
+   ],
+   "note": "Nine of their ten; the other is a cabinet resignation. Taken from the video's captions, so small details may be off."
   }
  ],
  "kinds": {
@@ -168,6 +217,11 @@
   {"topic": "Fed", "source": "BofA fund manager survey", "date": "2026-12-10", "lean": "Hikes end early", "view": "Almost 9 in 10 expect the last hike in the first half", "url": "https://macenews.com/bofa-global-research-fund-manager-survey-despite-lower-growth-expectations-better-inflation-outlook-has-managers-bullish-about-2027-prospects/"},
   {"topic": "Fed", "source": "Spectra trader survey", "date": "2026-12-16", "lean": "Hike, then cut", "view": "94% expect at least one hike and 67% at least one cut", "url": "https://www.spectramarkets.com/"},
   {"topic": "Stocks", "source": "BofA fund manager survey", "date": "2026-12-10", "lean": "Already invested", "view": "Net 51% overweight global stocks; cash only 3.5%", "url": "https://macenews.com/bofa-global-research-fund-manager-survey-despite-lower-growth-expectations-better-inflation-outlook-has-managers-bullish-about-2027-prospects/"},
-  {"topic": "Earnings", "source": "FactSet", "date": "2026-12-18", "lean": "Growing", "view": "Analysts expect 2027 profits up 16.4%, after 16.3% a week earlier", "url": "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf"}
+  {"topic": "Earnings", "source": "FactSet", "date": "2026-12-18", "lean": "Growing", "view": "Analysts expect 2027 profits up 16.4%, after 16.3% a week earlier", "url": "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf"},
+  {"topic": "Stocks", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Cautious", "view": "Daniel leans short while the Fed is tight; Moses sees a good year for picking stocks and bonds", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
+  {"topic": "Earnings", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "At risk", "view": "Collins expects Nvidia's to fall, and estimates have not moved yet", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
+  {"topic": "Fed", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Lower", "view": "Daniel's only question on rates is whether cuts come early or late in the year", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
+  {"topic": "Gold", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Higher", "view": "All three are long-term bulls; a stronger dollar is the first thing that would stop it", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
+  {"topic": "Oil", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Lower possible", "view": "Collins sees no quick end to the Iran war, but more supply and soft demand", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"}
  ]
 }

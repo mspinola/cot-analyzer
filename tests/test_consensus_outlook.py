@@ -83,6 +83,21 @@ def test_the_page_escapes_text_and_draws_uncounted_calls_hollow():
     assert out.count('<i class="off"') == 1
 
 
+def test_long_shots_get_their_own_card_and_never_count():
+    shot = {"title": "Long shots", "intro": "Not forecasts.", "source": "Desk",
+            "date": "2026-12-23", "label": "Show", "url": "https://example.com/",
+            "rows": [{"call": "S&P 500 at 3,000", "crowd": "Far below"}]}
+    doc = _doc(_call("A", 8000), long_shots=[shot])
+    assert ol.consensus(doc, SPX)["n"] == 1 and ol.moves(doc) == []
+    out = ol.render(doc, "", "")
+    assert 'id="long-shots"' in out and "S&amp;P 500 at 3,000" in out
+    assert "long-shots" not in ol.render(_doc(_call("A", 8000)), "", "")
+
+
+def test_the_page_says_when_todays_levels_were_read():
+    assert "Jan 3 close" in ol.render(_doc(_call("A", 8000)), "", "")
+
+
 @pytest.mark.parametrize("change, message", [
     ({"date": "2027-02-01"}, "after `updated`"),
     ({"value": "8000"}, "not a number"),
