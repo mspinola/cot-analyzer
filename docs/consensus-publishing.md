@@ -417,7 +417,6 @@ moved" table are all computed from the rows.
 | `kinds` | `{source: poll, survey, official or newsletter}` | anything not named is a `house` |
 | `signals` | `{title, intro, rows: [{sign, now, status}]}` | signs the dollar is turning; status `yes`, `watch` or `no` |
 | `outliers` | `{source, date, view, links}` | BCA Research: shown for contrast, never counted |
-| `long_shots` | `[{title, intro, source, date, label, url, rows: [{call, crowd}], note}]` | tail scenarios such as RiskReversal's yearly "Padillas", which their authors call possible but not probable. In a card of their own; never in `calls` or `reads` |
 
 **What counts toward the median**: houses only, on a `year-end`, `12-month`, `Q4 average`,
 `H2 average` or `full-year` (earnings) call. Polls, surveys and official forecasts are

@@ -406,7 +406,7 @@ into trouble, leave the file as it was, say so in the PR, and carry on with the 
    | Gold | bank year-end targets | weekly look |
    | Surveys | the BofA fund manager survey (macenews.com), Spectra's reader survey when one runs, the Philadelphia Fed's survey of forecasters | monthly / occasional / quarterly |
    | Newsletters, KKR and other research | the week's voices and the Idea Farm digest, only where they give a view on the whole year | weekly |
-   | RiskReversal guests Danny Moses, Vincent Daniel and Porter Collins | the week's RiskReversal transcripts, already read for the snapshot | when they give a view on the whole year: a `reads` row under "Moses, Daniel and Collins (RiskReversal)", or a `calls` row (kind `newsletter`) if one names a year-end number. Their "Padillas" are `long_shots`, not views. Dan Nathan's own positions stay in the weekly snapshot |
+   | RiskReversal guests Danny Moses, Vincent Daniel and Porter Collins | the week's RiskReversal transcripts, already read for the snapshot | when they give a view on the whole year: a `reads` row under "Moses, Daniel and Collins (RiskReversal)", or a `calls` row (kind `newsletter`) if one names a year-end number. Their yearly "Padillas" are deliberate long shots, not views: leave them out (Matt, Dec 24). Dan Nathan's own positions stay in the weekly snapshot |
    | BCA Research | public headlines only; `outliers`, never a call | when seen |
 
 3. A changed number is a new `calls` row with the forecast's own date and a link to where it

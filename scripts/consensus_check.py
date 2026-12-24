@@ -608,13 +608,6 @@ def check_outlook(path: Path) -> tuple[list[str], list[str]]:
         if not all(r.get(k) for k in ("topic", "source", "lean", "view", "url")):
             errors.append(f"{where}: needs topic, source, lean, view and url")
         dates(where, r)
-    for i, o in enumerate(doc.get("long_shots", [])):
-        where = f"long_shots[{i}]"
-        if not all(o.get(k) for k in ("title", "intro", "source", "label", "url", "rows")):
-            errors.append(f"{where}: needs title, intro, source, label, url and rows")
-        elif not all(r.get("call") and r.get("crowd") for r in o["rows"]):
-            errors.append(f"{where}: every row needs call and crowd")
-        dates(where, o)
     for r in (doc.get("signals") or {}).get("rows", []):
         if r.get("status") not in ol.STATUS:
             errors.append(f"signals {r.get('sign')!r}: status must be one of "

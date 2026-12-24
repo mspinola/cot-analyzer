@@ -350,20 +350,6 @@ def _outliers_card(doc):
                  sub="Watched for contrast and not counted anywhere above.")
 
 
-def _long_shots_card(doc):
-    """Tail scenarios, one card per author: possible, not probable, and never counted."""
-    cards = []
-    for i, o in enumerate(doc.get("long_shots", [])):
-        note = f' {_e(o["note"])}' if o.get("note") else ""
-        body = (_tbl(["What if", "Against the crowd"],
-                     [[_e(r["call"]), _e(r["crowd"])] for r in o["rows"]])
-                + f'<p class="note">{_e(o["source"])}, {_link(o["label"], o["url"])}, '
-                  f'{_e(_when(o))}.{note}</p>')
-        cards.append(_card(o["title"], body, sub=o["intro"],
-                           sid="long-shots" if i == 0 else ""))
-    return "".join(cards)
-
-
 def _levels_note(doc):
     """When the "Now" column was read, which can be days before the page's own date."""
     days = {day(m["now_date"]) for m in doc["metrics"] if m.get("now_date")}
@@ -387,7 +373,6 @@ def render(doc, nav, base_css):
     year, moved = doc["year"], moves(doc)
     d = day(doc["updated"])
     jump = "".join(f'<a href="#{m["id"]}">{_e(m["name"])}</a>' for m in doc["metrics"])
-    shots = '<a href="#long-shots">Long shots</a>' if doc.get("long_shots") else ""
     parts = [
         nav,
         '<header class="top"><div><div class="eyebrow">Banks · strategists · surveys · '
@@ -396,7 +381,7 @@ def render(doc, nav, base_css):
         f'</h1></div><div class="asof">Updated <b>{d:%b} {d.day}, {d:%Y}</b><br>'
         '<a class="mail" href="./">&larr; This week\'s snapshot</a></div></header>',
         f'<nav class="jump" aria-label="Sections"><span>Jump to</span><a href="#moved">'
-        f'What moved</a>{jump}{shots}</nav>',
+        f'What moved</a>{jump}</nav>',
         f'<section class="card bottom"><h2>Bottom line</h2><p>{_e(doc["summary"])}</p>'
         '</section>',
         _card("At a glance", _glance(doc, moved) + _levels_note(doc)
@@ -404,7 +389,7 @@ def render(doc, nav, base_css):
                 '</details>'),
         _moved_card(moved)]
     parts += [_metric_card(doc, m) for m in doc["metrics"]]
-    parts += [_reads_card(doc), _outliers_card(doc), _long_shots_card(doc),
+    parts += [_reads_card(doc), _outliers_card(doc),
               '<footer><p>Forecasts are collected by Claude from public write-ups, and each '
               'name links to where its number was read. This page describes what others '
               'expect; it is not advice.</p></footer>']

@@ -55,55 +55,6 @@
    ]
   }
  ],
- "long_shots": [
-  {
-   "title": "Long shots",
-   "intro": "Not forecasts: tail scenarios their authors call possible but not probable. Nothing here is counted above.",
-   "source": "Moses, Daniel and Collins (RiskReversal)",
-   "date": "2026-12-23",
-   "label": "10 Wild \"Predictions\" for 2027",
-   "url": "https://www.youtube.com/watch?v=HnsJNknfX-s",
-   "rows": [
-    {
-     "call": "Gold back above $4,500, replacing the 10-year as the safe haven, while stocks fall",
-     "crowd": "Close to the banks' median, so not far out on price"
-    },
-    {
-     "call": "Fed funds end 2027 lower than they start, after a January hike proves a mistake",
-     "crowd": "Only Citi and MUFG are below today's rate"
-    },
-    {
-     "call": "WTI oil falls below its pre-war $66 with no Iran deal; natural gas squeezes in the second half",
-     "crowd": "JPMorgan is near it: Brent in the high $60s in the second half"
-    },
-    {
-     "call": "Bitcoin breaks its 2022 low and Strategy is forced to sell",
-     "crowd": "Not tracked here"
-    },
-    {
-     "call": "South Korea is the best major stock market, led by memory chips",
-     "crowd": "Not tracked here"
-    },
-    {
-     "call": "Tesla trades like a car company after a failed SpaceX merger; Uber gains 50%",
-     "crowd": "Not tracked here"
-    },
-    {
-     "call": "Both parties agree to spend more, deficits beat projections and the Fed prints",
-     "crowd": "Not tracked here"
-    },
-    {
-     "call": "OpenAI stays private and raises money below a $1.25 trillion valuation",
-     "crowd": "Not tracked here"
-    },
-    {
-     "call": "Washington starts talking about a rescue for AI and private credit",
-     "crowd": "BofA's managers name an AI credit event as a top fear"
-    }
-   ],
-   "note": "Nine of their ten; the other is a cabinet resignation. Taken from the video's captions, so small details may be off."
-  }
- ],
  "kinds": {
   "Reuters FX poll": "poll",
   "Reuters bond poll": "poll",
