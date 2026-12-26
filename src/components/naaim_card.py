@@ -282,5 +282,6 @@ def latest_figure(naaim, palette, name=PERCENTILE_NAME):
 def figures(naaim, colors, palette):
     """The card's three blocks, (recent, change, history). The percentile block moved to
     the percentiles card on 2026-11-12 (`latest_figure`)."""
-    return (recent_figure(naaim, palette), change_figure(naaim, colors),
-            history_figure(naaim, palette))
+    return aaii_votes.fold_hover_name(
+        recent_figure(naaim, palette), change_figure(naaim, colors),
+        history_figure(naaim, palette))

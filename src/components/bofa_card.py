@@ -224,5 +224,6 @@ def tail_figure(fms):
 
 def figures(fms):
     """The card's six blocks, (cash, stocks, crowded, growth, inflation, tail)."""
-    return (cash_figure(fms), stocks_figure(fms), crowded_figure(fms), growth_figure(fms),
-            inflation_figure(fms), tail_figure(fms))
+    return aaii_votes.fold_hover_name(
+        cash_figure(fms), stocks_figure(fms), crowded_figure(fms), growth_figure(fms),
+        inflation_figure(fms), tail_figure(fms))

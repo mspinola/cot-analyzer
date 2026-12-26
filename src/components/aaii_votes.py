@@ -60,6 +60,7 @@ of every stored week; the high is the largest share in the 365 days ending on th
 newest week (53 surveys). Nothing is smoothed or indexed. This repo computes no metrics
 of its own, and none of this is one: it is the survey's own numbers, rearranged.
 """
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -313,6 +314,26 @@ def _bar(key, label, colors):
                 textposition="inside", insidetextanchor="middle",
                 insidetextfont=dict(color=segment_ink(key, fill), size=11),
                 cliponaxis=False)
+
+
+_SIDE_BOX = re.compile(r"^(.*)<extra>(.+)</extra>$", re.S)
+
+
+def fold_hover_name(*figs):
+    """Move each trace's `<extra>` text into the hover label as a bold first line, and
+    return the figures. Plotly draws `<extra>` in a side box whose fill it derives from
+    the label's own colour, with no attribute to set it: against the dark label that box
+    is white, under the trace's pale ink, so the date in it cannot be read. Figures with
+    a unified hover are left alone, since they draw no side box."""
+    for fig in figs:
+        if "unified" in str(fig.layout.hovermode or ""):
+            continue
+        for trace in fig.data:
+            template = getattr(trace, "hovertemplate", None)
+            found = _SIDE_BOX.match(template) if isinstance(template, str) else None
+            if found:
+                trace.hovertemplate = f"<b>{found[2]}</b><br>{found[1]}<extra></extra>"
+    return figs
 
 
 def _finish(fig, title, rows):
@@ -609,5 +630,5 @@ def latest_figure(votes, colors, name=PERCENTILE_NAME):
 def figures(votes, colors):
     """The card's three blocks, (recent, history, spread). The fourth, the percentile
     block, moved to the percentiles card on 2026-11-12 (`latest_figure`)."""
-    return (recent_figure(votes, colors), history_figure(votes, colors),
-            spread_figure(votes, colors))
+    return fold_hover_name(recent_figure(votes, colors), history_figure(votes, colors),
+                           spread_figure(votes, colors))

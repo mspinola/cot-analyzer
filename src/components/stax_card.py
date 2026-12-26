@@ -33,7 +33,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 import viz_constants as vc
-from components import bofa_card
+from components import aaii_votes, bofa_card
 from components.plot_colors import hex_to_rgba
 
 #: The history as read on 2026-12-21: the store file's seed, and its stand-in.
@@ -202,4 +202,5 @@ def sold_figure(stax):
 
 def figures(stax):
     """The card's four blocks, (score, change, bought, sold)."""
-    return score_figure(stax), change_figure(stax), bought_figure(stax), sold_figure(stax)
+    return aaii_votes.fold_hover_name(
+        score_figure(stax), change_figure(stax), bought_figure(stax), sold_figure(stax))

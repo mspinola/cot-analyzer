@@ -457,3 +457,23 @@ def test_a_provisional_newest_week_is_ranked_on_official_weeks_and_not_tagged():
     dots = av.latest_figure(votes, COLORS).data[3:]
     assert all(d.marker.opacity is None for d in dots)
     assert not any("provisional" in h for d in dots for h in d.customdata)
+
+
+def test_fold_hover_name_moves_the_side_box_into_the_label():
+    """Plotly paints the `<extra>` side box white against the dark label, so a date in it
+    cannot be read. The text belongs in the label itself, as a bold first line."""
+    import plotly.graph_objects as go
+
+    from components import aaii_votes
+
+    fig = go.Figure(go.Bar(x=[1], y=[2], hovertemplate="Up %{y:.1f}%<br>x<extra>%{customdata}</extra>"))
+    fig.add_trace(go.Bar(x=[1], y=[2], hovertemplate="plain<extra></extra>"))
+    unified = go.Figure(go.Scatter(x=[1], y=[2], hovertemplate="SPY %{y}<extra>SPY</extra>"))
+    unified.update_layout(hovermode="x unified")
+
+    out = aaii_votes.fold_hover_name(fig, unified)
+
+    assert out == (fig, unified)
+    assert fig.data[0].hovertemplate == "<b>%{customdata}</b><br>Up %{y:.1f}%<br>x<extra></extra>"
+    assert fig.data[1].hovertemplate == "plain<extra></extra>"
+    assert unified.data[0].hovertemplate == "SPY %{y}<extra>SPY</extra>"

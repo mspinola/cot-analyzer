@@ -312,9 +312,10 @@ def figures(alloc, colors):
     same day ("the aaii allocation percentiles should move to the aaii asset allocation
     card"): a monthly holding beside two weekly opinions read as a third survey of the
     same kind. Here it is as tall as the other blocks, so the grid lines up."""
-    return (recent_figure(alloc, colors), history_figure(alloc, colors),
-            stock_gap_figure(alloc, colors),
-            latest_figure(alloc, colors, n_rows=len(alloc.recent)))
+    return aaii_votes.fold_hover_name(
+        recent_figure(alloc, colors), history_figure(alloc, colors),
+        stock_gap_figure(alloc, colors),
+        latest_figure(alloc, colors, n_rows=len(alloc.recent)))
 
 
 PRICE_TITLE = "AAII allocation against price"
