@@ -59,8 +59,8 @@ series alone, and showed yesterday's FOMO and net new highs under today's date.
 
 **Daily, not the board's Tuesday.** Every one of these moves session to session
 (`docs/analysis/2026-09-16-fomo-weekly-sampling.md` measured why FOMO cannot be a
-weekly row), so this module reads the daily frames and never goes through
-`tape_context.weekly_close`.
+weekly row), so this module reads the daily frames and never resamples them to
+the board's Tuesday close.
 
 **agi owns the design of the Caruso reads; this page owns how they are drawn.**
 Four of the reads here are the exposure inputs M-106 names, and agi's `/market`
@@ -84,7 +84,7 @@ only a count of reads on each side.
 **Data arrives on its own schedule.** A symbol the store does not hold yet (the
 series domain before the box's routine has delivered, DIA / USO / JNK / IBIT before
 the equities task has fetched them) yields no card and is named as awaiting data,
-never a blank card and never an error. The tape_context rule.
+never a blank card and never an error.
 """
 
 from dataclasses import dataclass
@@ -138,7 +138,7 @@ LOWS_SHARE_LINE = 4.0
 # That is wrong: the notch is a discontinuity in the price which the trailing
 # average smooths over 20 sessions, so it opens a gap rather than cancelling.
 CREDIT_SYMBOL, CREDIT_TIER, CREDIT_AVERAGE = "JNK", "total", 20
-# The ratio on the total tier, the tape_context rule: XLP distributes ~2.5%/yr
+# The ratio on the total tier: XLP distributes ~2.5%/yr
 # against QQQ's <1%, so a split-tier ratio drifts in QQQ's favor.
 ROTATION_NUMER, ROTATION_DENOM, ROTATION_TIER, ROTATION_AVERAGE = "XLP", "QQQ", "total", 50
 # Up/down volume and the asset table stay on the split tier: an up session is a
