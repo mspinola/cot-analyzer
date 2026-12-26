@@ -65,14 +65,14 @@ def test_the_blocks_label_months_and_line_up():
     _, get_bars = _alloc_bars()
     alloc = aa.read(get_bars)
     recent, history, gap, latest = aa.figures(alloc, COLORS)
-    months = [f"{d:%Y-%m}" for d in alloc.recent.index]
+    months = [f"{sentiment.month(d)}" for d in alloc.recent.index]
     assert list(recent.data[0].y) == months and list(gap.data[0].y) == months
     assert list(history.data[0].y) == ["Average", "Stocks high", "Bonds high", "Cash high"]
     assert len({f.layout.height for f in (recent, history, gap, latest)}) == 1
     for trace, key in zip(recent.data, ("stocks", "bonds", "cash")):
         np.testing.assert_allclose(trace.x, alloc.recent[key].round(1))
     dated = [a.text.strip() for a in history.layout.annotations[:3]]
-    assert dated == [f"{alloc.highs[k][1]:%Y-%m}" for k in ("stocks", "bonds", "cash")]
+    assert dated == [f"{sentiment.month(alloc.highs[k][1])}" for k in ("stocks", "bonds", "cash")]
 
 
 def test_stocks_against_the_average_on_a_fixed_scale():
@@ -179,7 +179,7 @@ def test_the_price_chart_stacks_every_month_under_spy():
         k: v for k, v in s.PRICE_REFIT[exposure_traces.REFIT_META].items() if k != "axes"}
     last = alloc.months.iloc[-1]
     assert fig.layout.annotations[1].text == (
-        f"AAII allocation, {alloc.last:%Y-%m}<br>Stocks {last['stocks']:.1f}, "
+        f"AAII allocation, {sentiment.month(alloc.last)}<br>Stocks {last['stocks']:.1f}, "
         f"bonds {last['bonds']:.1f}, cash {last['cash']:.1f}")
 
 
@@ -298,13 +298,13 @@ def test_the_summary_names_the_newest_month_and_the_gap_from_average():
     row = alloc.months.iloc[-1]
     gap = row["stocks"] - alloc.average["stocks"]
     line = aa.summary(alloc)
-    assert line.startswith(f"AAII asset allocation, {alloc.last:%Y-%m}: "
+    assert line.startswith(f"AAII asset allocation, {sentiment.month(alloc.last)}: "
                            f"stocks {row['stocks']:.1f}%, bonds {row['bonds']:.1f}%, "
                            f"cash {row['cash']:.1f}%.")
     assert (f"{abs(gap):.1f} points {'above' if gap >= 0 else 'below'} their average "
             f"since {alloc.since.year} ({alloc.average['stocks']:.1f}%)") in line
     notes = aa.caption(alloc)
-    assert f"({alloc.last:%Y-%m})" in notes[0] and "about a month old" in notes[0]
+    assert f"({sentiment.month(alloc.last)})" in notes[0] and "about a month old" in notes[0]
     assert notes[-1] == aa.FOLLOWS_NOTE and "Context, not signal" in notes[-1]
 
 
@@ -337,8 +337,10 @@ def test_the_published_page_names_the_allocation_survey_outside_its_cards():
     notes = html.split(f'<div class="notes" id="{st.ALLOCATION_NOTES_ID}" data-survey="aaii">'
                        )[1].split("</div>")[0]
     assert notes.count("<p>") == len(aa.caption(alloc)) and "Context, not signal" in notes
-    # Outside the two elements the lookback toggle rewrites.
-    assert html.index('id="notes"') < html.index(f'id="{st.ALLOCATION_NOTES_ID}"')
+    # Under the allocation's own price chart, in its card, and outside the element the
+    # lookback toggle rewrites (which sits in the price card, further down).
+    assert html.index(f'<div id="{st.ALLOCATION_PRICE_ID}">') \
+        < html.index(f'id="{st.ALLOCATION_NOTES_ID}"') < html.index('id="notes"')
     assert "Asset Allocation Survey (aaii.com)" in html.split("<footer>")[1]
     bare = st.render(_reads(), COLORS, PALETTE)
     for gone in (f'data-key="{st.STOCKS_KEY}"', st.ALLOCATION_NOTES_ID, "Asset Allocation"):
@@ -351,13 +353,16 @@ def test_the_published_page_draws_the_price_chart_once_and_refits_it():
     html = st.render(_reads(), COLORS, PALETTE, allocation=aa.read(alloc_bars))
     assert html.count(f'<div id="{st.ALLOCATION_PRICE_ID}">') == 1 and aa.PRICE_TITLE in html
     assert st.ALLOCATION_PRICE_KEY in _payload(html)
-    # The allocation card leads with the current readings; its price history closes
-    # the page, after the two cards the lookback redraws.
-    assert html.index(f'id="{st.ALLOCATION_ID}"') < html.index(f'id="{st.COLUMNS_ID}"') \
-        < html.index(f'id="{st.ALLOCATION_PRICE_ID}"') < html.index('id="notes"')
+    # The allocation card leads with the current readings and its price history
+    # follows it, with the rest of AAII, above the two cards the lookback redraws.
+    assert html.index(f'id="{st.ALLOCATION_ID}"') < html.index(f'id="{st.ALLOCATION_PRICE_ID}"') \
+        < html.index(f'id="{st.PRICE_ID}"') < html.index(f'id="{st.COLUMNS_ID}"')
     # Drawn outside the lookback loop, but hooked to the same refit as the price chart.
     assert f"'{st.ALLOCATION_PRICE_ID}': '{st.ALLOCATION_PRICE_KEY}'" in html
-    assert "IDS.concat(Object.keys(ONCE)" in html
+    # Drawn when its card is first shown, then hooked to that refit.
+    draw = html.split("function drawShown()")[1].split("IDS.forEach")[0]
+    assert "Object.keys(ONCE).forEach" in draw and "el.offsetParent === null" in draw
+    assert "el.on('plotly_relayout'" in draw and "refit(ev, id)" in draw
     bare = st.render(_reads(), COLORS, PALETTE)
     assert f'id="{st.ALLOCATION_PRICE_ID}"' not in bare
     assert st.ALLOCATION_PRICE_KEY not in _payload(bare)

@@ -396,7 +396,22 @@ PRICE_HOW_TO_READ = (
     "\"As read\" swaps the index for each survey's own number (NAAIM's exposure, AAII "
     f"bulls minus bears in points) with a faint {RAW_AVERAGE_WEEKS}-week average, and "
     "the shading and SPY switches hide the drawdown bands and the price panel.")
-COLUMNS_TITLE = "Weekly columns"
+#: A short lead for the study's finding, shown on the card itself: the full note
+#: (STUDY_NOTE) sat seven paragraphs down the page, where few readers reached it.
+STUDY_LEAD = ("Context, not signal: the one pre-registered test of these surveys found "
+              "only a marginal lean. The notes under the chart give the detail.")
+COLUMNS_TITLE = "Weekly readings beside SPY's return"
+COLUMNS_SUBTITLE = (
+    f"Four rows of weekly bars on one time axis: SPY's {SPY_RETURN_WEEKS}-week return, "
+    "NAAIM against its own average, AAII bulls minus bears, and ES commercials as a "
+    "contrast.")
+COLUMNS_HOW_TO_READ = (
+    f"SPY: total return over the {SPY_RETURN_WEEKS} weeks to each Friday, the move both "
+    "surveys track most closely. NAAIM: exposure minus its average over the lookback, "
+    "so above zero managers are more invested than their recent normal. AAII: bulls "
+    "minus bears in points, as read, so the lookback does not change it. ES "
+    "commercials: net position as a share of open interest, as on the COT chart, drawn "
+    "as a contrast because it barely moves with SPY's return.")
 
 
 @dataclass(frozen=True)
@@ -596,7 +611,18 @@ def _dated(read, key):
     2026-11-12 the page says once, in its footer (`provisional_note`), where the newest
     weeks come from, and draws and dates them as any other week. Readers did not use
     the distinction, and it was on every date, title, hover and chart."""
-    return f"{read.last[key]:%Y-%m-%d}"
+    return day(read.last[key])
+
+
+def day(d):
+    """Dec 23, 2026: the one spelling of a date on this page, cards and charts alike
+    (the charts said 2026-12-23 beside cards that said Dec 23, 2026, until 2026-12-26)."""
+    return f"{d:%b} {d.day}, {d:%Y}"
+
+
+def month(d):
+    """Nov 2026, for the monthly surveys."""
+    return f"{d:%b %Y}"
 
 
 def provisional_note(read):
@@ -1336,7 +1362,7 @@ def caption(read, local=True):
     `local=False` is the published copy (sentiment_static), which drops the local-only
     line: that copy IS the publication."""
     names = {"spy": "SPY", "naaim": "NAAIM", "aaii": "AAII", "comm": "ES COT"}
-    dated = ", ".join(f"{names[k]} {read.last[k]:%Y-%m-%d}"
+    dated = ", ".join(f"{names[k]} {day(read.last[k])}"
                       for k in names if k in read.last)
     parts = []
     if dated:

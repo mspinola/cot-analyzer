@@ -107,7 +107,7 @@ def test_the_figure_draws_spy_both_percentiles_and_the_gap_on_fixed_scales():
     # Only SPY refits on zoom; the lower panels keep their scales.
     assert fig.layout.meta == sentiment.PRICE_REFIT
     newest = x.months.dropna(subset=["gap"]).iloc[-1]
-    assert f"{newest.name:%Y-%m}: {newest['gap']:+.0f}" in fig.layout.annotations[2].text
+    assert f"{sentiment.month(newest.name)}: {newest['gap']:+.0f}" in fig.layout.annotations[2].text
 
 
 def test_without_spy_the_chart_still_draws():

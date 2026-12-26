@@ -356,28 +356,44 @@ def _moved(change, unit, since):
 
 def bofa_tile(fms):
     """Fund managers' average cash, the survey's headline number, against the month
-    before. No percentile yet (see `bofa_card`)."""
+    before, led by where it sits against BofA's own rule lines (the two drawn on the
+    card's cash chart). No percentile yet (see `bofa_card`)."""
     cash = fms.frame["cash"].dropna()
+    sell, buy = bofa_card.SELL_AT, bofa_card.BUY_AT
+    now = float(cash.iloc[-1])
+    state = (f"At or under BofA's {sell:g}% sell line" if now <= sell
+             else f"At or over BofA's {buy:g}% buy line" if now >= buy
+             else f"Between BofA's {sell:g}% sell and {buy:g}% buy lines")
     context = (_moved(float(cash.iloc[-1] - cash.iloc[-2]), " points", cash.index[-2])
                if len(cash) > 1 else "first month on file")
     return {"key": BOFA, "label": "BofA fund manager cash", "value": f"{cash.iloc[-1]:.1f}%",
-            "context": context, "foot": f"{cash.index[-1]:%b %Y}"}
+            "state": state, "context": context, "foot": f"{cash.index[-1]:%b %Y}"}
 
 
 def stax_tile(stax):
-    """Schwab's trading activity score against the month before, no percentile for the
-    same reason as BofA's."""
+    """Schwab's trading activity score against the month before, led by the range it
+    has kept since the file begins. A range, not a percentile, for the same reason as
+    BofA's: the history is too short to rank against."""
     score = stax.frame["score"].dropna()
+    state = (f"Range since {score.index[0]:%b %Y}: {score.min():.1f} to {score.max():.1f}"
+             if len(score) > 1 else None)
     context = (_moved(float(score.iloc[-1] - score.iloc[-2]), "", score.index[-2])
                if len(score) > 1 else "first month on file")
     return {"key": SCHWAB, "label": "Schwab STAX (stock exposure)", "value": f"{score.iloc[-1]:.2f}",
-            "context": context, "foot": f"{score.index[-1]:%b %Y}"}
+            "state": state, "context": context, "foot": f"{score.index[-1]:%b %Y}"}
 
 
 def meisler_tile(poll):
-    """The newest Saturday poll's net spread (Up minus Down) against the week before. No
-    percentile badge: the card's history block ranks it among every poll instead."""
+    """The newest Saturday poll's net spread (Up minus Down) against the week before, led
+    by its rank among every poll in the file (`meisler_card.rank`, the count the card's
+    history block titles itself with), from whichever end it is nearer. No percentile
+    badge: about two years of polls is a rank, not a distribution."""
     net = poll.frame["net"]
+    below, total = meisler_card.rank(poll)
+    from_top = total - below + 1
+    state = (f"{meisler_card._ordinal(from_top)} most bullish of {total} polls"
+             if from_top <= below else
+             f"{meisler_card._ordinal(below)} most bearish of {total} polls") if total > 1 else None
     if len(net) > 1:
         # Weekly, so the week before is named by its day, not only its month.
         prev = net.index[-2]
@@ -386,7 +402,7 @@ def meisler_tile(poll):
     else:
         context = "first poll on file"
     return {"key": MEISLER, "label": "Meisler poll, net Up", "value": f"{net.iloc[-1]:+.1f}",
-            "context": context, "foot": _date(poll.last)}
+            "state": state, "context": context, "foot": _date(poll.last)}
 
 
 def _tiles(tiles):
@@ -412,16 +428,27 @@ def _tiles(tiles):
                 f'<div class="tier">{esc(words)} since {since}</div>')
         return badge, body, tier
 
+    def label(t, survey):
+        # The label is a link to its survey's view, and its ::after covers the tile, so
+        # the whole tile is the click target while the link stays one a keyboard and a
+        # screen reader find (the page's script switches the view; the href is the same
+        # hash the filter writes). A tile for both surveys has no view of its own.
+        text = esc(t["label"])
+        return text if survey == BOTH else f'<a href="#{survey}">{text}</a>'
+
     out = []
     for t in tiles:
         badge, body, tier = rank(t) if t.get("rank") else ("", "", sentiment.TIER_MID)
+        survey = TILE_SURVEY.get(t["key"], BOTH)
         out.append(f'<div class="tile tier-{tier}" data-key="{esc(t["key"])}"'
-                   f' data-survey="{TILE_SURVEY.get(t["key"], BOTH)}">'
-                   f'<div class="head"><div class="label">{esc(t["label"])}</div>{badge}</div>'
+                   f' data-survey="{survey}">'
+                   f'<div class="head"><div class="label">{label(t, survey)}</div>{badge}</div>'
                    f'<div class="value">{esc(t["value"])}</div>'
                    + body + context(t)
                    + f'<div class="foot">{esc(t["foot"])}</div></div>')
-    return (f'<div class="tiles" id="{READINGS_ID}" data-summary role="group" aria-label="Latest readings">'
+    # Six tiles sit three by two; left to the auto-fit they went five and one.
+    by3 = " by3" if len(tiles) == 6 else ""
+    return (f'<div class="tiles{by3}" id="{READINGS_ID}" data-summary role="group" aria-label="Latest readings">'
             + "".join(out) + '</div>\n')
 
 
@@ -476,6 +503,16 @@ def _script_json(value):
     return json.dumps(value, separators=(",", ":")).replace("</", "<\\/")
 
 
+#: Brings the current page's entry into view where the menu scrolls (a phone). It moves
+#: the menu's own scroll position, never the page's. A page of this family runs it in a
+#: script of its own after the body (not in the nav's markup, which stays
+#: dbmf_tracker.sites.nav's tag for tag).
+NAV_JS = ("(function(){var n=document.querySelector('nav.sites'),"
+          "c=n&&n.querySelector('[aria-current]');if(!c){return;}"
+          "n.scrollLeft+=c.getBoundingClientRect().left-n.getBoundingClientRect().left"
+          "-(n.clientWidth-c.offsetWidth)/2;})();")
+
+
 def site_nav(current):
     """Row one of the monitors header with `current` marked. The markup is
     dbmf_tracker.sites.nav's for a page outside the trend group, tag for tag."""
@@ -500,6 +537,17 @@ def _provisional(read):
     return f'<p class="prov">{html.escape(note)}</p>' if note else ""
 
 
+#: Where each survey is published, linked from its date in the header.
+SOURCE_LINKS = {
+    "NAAIM": "https://naaim.org/",
+    "AAII": "https://www.aaii.com/",
+    "AAII allocation": "https://www.aaii.com/",
+    "BofA": "https://macenews.com/",
+    "Schwab": "https://pressroom.aboutschwab.com/",
+    "Meisler": "https://x.com/Chartfest1",
+}
+
+
 def _date(d):
     """Nov 6, 2026: the fund pages' date spelling, without a platform-specific %-d."""
     return f"{d:%b} {d.day}, {d:%Y}"
@@ -513,20 +561,22 @@ def _header(read, allocation=None, bofa=None, stax=None, meisler=None):
     rebuilds with only the JSON stamp masked, so a visible one would force a push
     every run whether or not a reader could see a change.
     """
-    parts = [f"{label} <b>{_date(read.last[key])}</b>"
+    def part(name, when):
+        # Each date is the link to its source: the line under it named two of the
+        # five sources (naaim.org and aaii.com) and none of the later three.
+        return f'<a href="{SOURCE_LINKS[name]}" rel="noopener">{name} <b>{when}</b></a>'
+
+    parts = [part(label, _date(read.last[key]))
              for key, label in (("naaim", "NAAIM"), ("aaii", "AAII")) if key in read.last]
     if allocation is not None:
-        parts.append(f"AAII allocation <b>{allocation.last:%b %Y}</b>")
+        parts.append(part("AAII allocation", f"{allocation.last:%b %Y}"))
     if bofa is not None:
-        parts.append(f"BofA <b>{bofa.last:%b %Y}</b>")
+        parts.append(part("BofA", f"{bofa.last:%b %Y}"))
     if stax is not None:
-        parts.append(f"Schwab <b>{stax.last:%b %Y}</b>")
+        parts.append(part("Schwab", f"{stax.last:%b %Y}"))
     if meisler is not None:
-        parts.append(f"Meisler <b>{_date(meisler.last)}</b>")
-    asof = ("Through " + " · ".join(parts) + "<br>"
-            if parts else "")
-    asof += ('<a href="https://naaim.org/" rel="noopener">naaim.org</a> · '
-             '<a href="https://www.aaii.com/" rel="noopener">aaii.com</a>')
+        parts.append(part("Meisler", _date(meisler.last)))
+    asof = "Through " + " · ".join(parts) if parts else ""
     eyebrow = header_eyebrow(allocation, bofa=bofa, stax=stax, meisler=meisler)
     return ('<header class="top"><div>'
             f'<div class="eyebrow">{html.escape(eyebrow)}</div>'
@@ -582,7 +632,30 @@ h1 {{ color: var(--ink); margin: 2px 0 0; font-size: 26px; line-height: 1.15; fo
 h1 .tk {{ font-family: var(--mono); font-weight: 600; color: var(--ticker); }}
 .asof {{ color: var(--ink-2); font-size: 13px; text-align: right; }}
 .asof b {{ color: var(--ink); font-weight: 600; }}
-.asof a {{ color: var(--ink-2); }}
+.asof a {{ color: var(--ink-2); text-decoration-color: var(--line); text-underline-offset: 3px; }}
+.asof a:hover {{ text-decoration-color: currentColor; }}
+/* On a phone the menu is one row that scrolls sideways (it wrapped to three rows above
+   the title, 2026-12-26), with the current page brought into view by site_nav's
+   script and each edge faded where more of the row lies beyond it. */
+@property --nav-fade-start {{ syntax: "<length>"; inherits: false; initial-value: 0px; }}
+@property --nav-fade-end {{ syntax: "<length>"; inherits: false; initial-value: 0px; }}
+@keyframes nav-fade-start {{ to {{ --nav-fade-start: 2rem; }} }}
+@keyframes nav-fade-end {{ from {{ --nav-fade-end: 2rem; }} }}
+@media (max-width: 600px) {{
+  nav.sites {{ flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 2rem; }}
+  nav.sites::-webkit-scrollbar {{ display: none; }}
+  nav.sites a {{ flex: none; padding: 7px 10px; }}
+  @supports (animation-timeline: scroll()) {{
+    nav.sites {{
+      mask: linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--nav-fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--nav-fade-end) 100% no-repeat no-clip;
+      animation: nav-fade-start linear both, nav-fade-end linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 2rem, calc(100% - 2rem) 100%;
+    }}
+  }}
+}}
 @media (max-width: 600px) {{ nav.sites .home {{ margin-left: 0; }} nav.sites .div {{ display: none; }} .asof {{ text-align: left; }} .card {{ padding: 10px 6px; }} }}
 /* The readings strip: label and percentile badge, value, gauge, tier line, context,
    date. The tier (sentiment.percentile_tier) sets --tone: warm toward the history's
@@ -719,7 +792,7 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
                             f' data-survey="{AAII}">'
                             + "".join(f"<p>{esc(p)}</p>"
                                       for p in aaii_allocation.caption(allocation))
-                            + '</div>\n')
+                            + '</div>')
     sources = SOURCES if allocation is None else SOURCES_ALLOCATION
     if bofa is not None:
         sources = sources.replace(", SPY total", f", {bofa_card.SOURCE}, SPY total")
@@ -760,6 +833,30 @@ footer .prov {{ margin: 0 0 6px; }}
 .card.folded > :not(h2) {{ display: none; }}
 .card.folded h2 {{ margin: 0; }}
 .off {{ display: none !important; }}
+/* The survey filter wraps: seven buttons ran off a phone's right edge (2026-12-26). */
+.pick {{ flex-wrap: wrap; }}
+@media (min-width: 601px) {{ .tiles.by3 {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
+/* A tile opens its survey's view: the label's link is stretched over the tile. The
+   badge stays above it so its own hover text still shows. */
+.tile {{ position: relative; }}
+.tile .label a {{ color: inherit; text-decoration: none; }}
+.tile .label a::after {{ content: ""; position: absolute; inset: 0; border-radius: 6px; }}
+.tile:has(.label a:hover) {{ box-shadow: 0 0 0 1px var(--muted); }}
+.tile .label a:focus-visible {{ outline: none; }}
+.tile .label a:focus-visible::after {{ outline: 2px solid var(--ticker); outline-offset: 1px; }}
+.tile .rank {{ position: relative; z-index: 1; }}
+/* The price card's controls on one wrapping row: the lookback, then its switches. */
+.controls {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 2px 0 8px; }}
+.controls .lookback, .controls .switches {{ margin: 0; }}
+/* A finger needs more than a mouse (the internals page's rule, for every switch here). */
+@media {PHONE_QUERY} {{
+  .pick button, .lookback button, .switches button {{ font-size: 12px; padding: 7px 12px; }}
+  .card .how summary {{ padding: 6px 0; }}
+}}
+/* A card's notes sit under its chart, and its one caveat above it. */
+.card .notes {{ margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink-2); }}
+.card .notes p {{ margin: 0 0 6px; }}
+.card .caveat {{ margin: 0 0 8px; font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); }}
 #{COLUMNS_ID} .annotation, #{COLUMNS_ID} .annotation * {{ cursor: pointer; }}
 </style>
 <script src="{plotly_js_url()}" charset="utf-8"></script>
@@ -768,12 +865,12 @@ footer .prov {{ margin: 0 0 6px; }}
 <main>
 {_nav()}
 {_header(reads[sentiment.DEFAULT_LOOKBACK], allocation, bofa, stax, meisler)}
-{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}{_meisler_card() if meisler is not None else ""}<div class="lookback" data-survey="{BOTH}" data-summary role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>
-{_card_open(sentiment.PRICE_TITLE, PRICE_ID, BOTH, summary=True)}{_sub(sentiment.PRICE_SUBTITLE, sentiment.PRICE_HOW_TO_READ)}{switches}<div id="{PRICE_ID}"><div class="plot"></div></div></section>
-{_card_open(sentiment.COLUMNS_TITLE, COLUMNS_ID, BOTH)}<div id="{COLUMNS_ID}"><div class="plot"></div></div></section>
-{_allocation_price_card() if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}<div class="notes" id="notes" data-survey="{BOTH}">{notes}</div>
-{allocation_notes}<footer>{_provisional(reads[sentiment.DEFAULT_LOOKBACK])}{esc(sources)} Not investment advice.</footer>
+{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_allocation_price_card(allocation_notes) if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}{_meisler_card() if meisler is not None else ""}
+{_card_open(sentiment.PRICE_TITLE, PRICE_ID, BOTH, summary=True)}{_sub(sentiment.PRICE_SUBTITLE, sentiment.PRICE_HOW_TO_READ)}<p class="caveat">{esc(sentiment.STUDY_LEAD)}</p><div class="controls"><div class="lookback" data-survey="{BOTH}" data-summary role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>{switches}</div><div id="{PRICE_ID}"><div class="plot"></div></div><div class="notes" id="notes" data-survey="{BOTH}">{notes}</div></section>
+{_card_open(sentiment.COLUMNS_TITLE, COLUMNS_ID, BOTH)}{_sub(sentiment.COLUMNS_SUBTITLE, sentiment.COLUMNS_HOW_TO_READ)}<div id="{COLUMNS_ID}"><div class="plot"></div></div></section>
+<footer>{_provisional(reads[sentiment.DEFAULT_LOOKBACK])}{esc(sources)} Not investment advice.</footer>
 </main>
+<script>{NAV_JS}</script>
 <script>window.SURVEYS_META={{"generated_at":"{esc(stamp)}"}};</script>
 <script type="application/json" id="surveys-data">{page_ink(_script_json(payload))}</script>
 <script>window.dash_clientside = {{no_update: null}};</script>
@@ -898,7 +995,9 @@ footer .prov {{ margin: 0 0 6px; }}
       var ann = layout.annotations[i];
       ann.y = hi;
       ann.captureevents = true;
-      ann.text = (r.folded ? '\u25b8 ' : '\u25be ') + ann.text;
+      // On a phone a row's sentence ran off the right edge; the card's "How to read
+      // this" carries all four, so the row keeps its name alone.
+      ann.text = (r.folded ? '\u25b8 ' : '\u25be ') + (PHONE ? ann.text.split('<br>')[0] : ann.text);
     }});
     layout.height = newPlotH + t + b;
     var data = fig.data.map(function (tr) {{
@@ -957,19 +1056,33 @@ footer .prov {{ margin: 0 0 6px; }}
     try {{ localStorage.setItem('{PANEL_STORE_KEY}', JSON.stringify(PANELS)); }} catch (e) {{}}
     drawColumns();
   }});
-  {_script_json([list(c) for c in GRID_CARDS])}.forEach(function (card) {{
-    var id = card[0], blocks = DATA[card[1]];
-    if (!blocks) {{ return; }}
-    Object.keys(blocks).forEach(function (half) {{
-      Plotly.newPlot(document.querySelector('#' + id + ' [data-half="' + half + '"]'),
-                     blocks[half].data, blocks[half].layout, CONFIG);
+  // Every other chart is drawn when its card is first shown, not at load: the page
+  // opens on the summary, and drawing all thirty-odd charts behind it (two dozen of
+  // them hidden) was most of the load on a phone (2026-12-26). A chart is drawn once,
+  // at the width it has when shown.
+  var GRID = {_script_json([list(c) for c in GRID_CARDS])};
+  function drawShown() {{
+    GRID.forEach(function (card) {{
+      var id = card[0], blocks = DATA[card[1]];
+      if (!blocks) {{ return; }}
+      Object.keys(blocks).forEach(function (half) {{
+        var el = document.querySelector('#' + id + ' [data-half="' + half + '"]');
+        if (!el || el.dataset.drawn || el.offsetParent === null) {{ return; }}
+        el.dataset.drawn = '1';
+        Plotly.newPlot(el, blocks[half].data, blocks[half].layout, CONFIG);
+      }});
     }});
-  }});
-  Object.keys(ONCE).forEach(function (id) {{
-    var fig = DATA[ONCE[id]];
-    if (fig) {{ Plotly.newPlot(plotOf(id), fig.data, fitted(fig.layout, id), CONFIG); }}
-  }});
-  IDS.concat(Object.keys(ONCE).filter(function (id) {{ return DATA[ONCE[id]]; }})).forEach(function (id) {{
+    Object.keys(ONCE).forEach(function (id) {{
+      var fig = DATA[ONCE[id]], el = plotOf(id);
+      if (!fig || el.dataset.drawn || el.offsetParent === null) {{ return; }}
+      el.dataset.drawn = '1';
+      Plotly.newPlot(el, fig.data, fitted(fig.layout, id), CONFIG);
+      el.on('plotly_relayout', function (ev) {{
+        try {{ refit(ev, id); }} catch (e) {{ console.error(e); }}
+      }});
+    }});
+  }}
+  IDS.forEach(function (id) {{
     plotOf(id).on('plotly_relayout', function (ev) {{
       try {{ refit(ev, id); }} catch (e) {{ console.error(e); }}
     }});
@@ -1009,6 +1122,8 @@ footer .prov {{ margin: 0 0 6px; }}
     }});
     // Not while it is hidden: Plotly would lay it out at no width.
     if (shared) {{ drawPrice(); }}
+    // On the first call the folds are not applied yet; the page's last line draws.
+    if (!first) {{ drawShown(); }}
     document.querySelectorAll('.card:not(.off):not(.folded)').forEach(resizeIn);
     if (!first) {{
       try {{ history.replaceState(null, '', summary
@@ -1019,6 +1134,18 @@ footer .prov {{ margin: 0 0 6px; }}
     b.addEventListener('click', function () {{ setFilter(b.dataset.show, false); }});
   }});
   setFilter(location.hash ? location.hash.slice(1) : '{SUMMARY}', true);
+  // A tile opens its survey's view. The click is handled here so the page does not
+  // also jump to an element whose id happens to be the survey's name.
+  document.querySelectorAll('#{READINGS_ID} .label a').forEach(function (a) {{
+    a.addEventListener('click', function (ev) {{
+      ev.preventDefault();
+      setFilter(a.getAttribute('href').slice(1), false);
+    }});
+  }});
+  // A hash typed, or followed from a link on an already open page.
+  window.addEventListener('hashchange', function () {{
+    setFilter(location.hash ? location.hash.slice(1) : '{SUMMARY}', false);
+  }});
   // Folding. The folded cards are remembered in this browser only, and a page whose
   // storage is blocked opens with every card open.
   function savedFolds() {{
@@ -1034,7 +1161,7 @@ footer .prov {{ margin: 0 0 6px; }}
   function fold(card, folded) {{
     card.classList.toggle('folded', folded);
     card.querySelector('h2 .fold').setAttribute('aria-expanded', folded ? 'false' : 'true');
-    if (!folded) {{ resizeIn(card); }}
+    if (!folded) {{ drawShown(); resizeIn(card); }}
   }}
   var FOLDED = savedFolds();
   document.querySelectorAll('.card[data-card]').forEach(function (card) {{
@@ -1056,6 +1183,7 @@ footer .prov {{ margin: 0 0 6px; }}
       drawPrice();
     }});
   }});
+  drawShown();
 }})();
 </script>
 </body>
@@ -1135,10 +1263,12 @@ def _meisler_card():
                       meisler_card.HOW_TO_READ, grid_class="votes-grid two", survey=MEISLER)
 
 
-def _allocation_price_card():
+def _allocation_price_card(notes=""):
+    """`notes`: the allocation survey's notes, which sit under this chart, in its card
+    (they closed the page, under every other survey, until 2026-12-26)."""
     return (_card_open(aaii_allocation.PRICE_TITLE, ALLOCATION_PRICE_ID, AAII)
             + _sub(aaii_allocation.PRICE_SUBTITLE, aaii_allocation.PRICE_HOW_TO_READ)
-            + f'<div id="{ALLOCATION_PRICE_ID}"><div class="plot"></div></div></section>\n')
+            + f'<div id="{ALLOCATION_PRICE_ID}"><div class="plot"></div></div>{notes}</section>\n')
 
 
 def _survey_filter(absent=()):

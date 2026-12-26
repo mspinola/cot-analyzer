@@ -79,7 +79,8 @@ def test_each_card_opens_on_one_sentence_with_the_rest_behind_a_toggle():
     from components import percentiles_card as pc
     pairs = ((pc.SUBTITLE, pc.HOW_TO_READ),
              (s.PRICE_SUBTITLE, s.PRICE_HOW_TO_READ), (av.SUBTITLE, av.HOW_TO_READ),
-             (aa.SUBTITLE, aa.HOW_TO_READ), (aa.PRICE_SUBTITLE, aa.PRICE_HOW_TO_READ))
+             (aa.SUBTITLE, aa.HOW_TO_READ), (aa.PRICE_SUBTITLE, aa.PRICE_HOW_TO_READ),
+             (s.COLUMNS_SUBTITLE, s.COLUMNS_HOW_TO_READ))
     import html as html_lib
     for lead, how in pairs:
         assert lead.count(". ") == 0 and lead.endswith(".")      # one sentence
@@ -565,3 +566,78 @@ def test_the_eyebrow_names_only_the_sources_on_the_page():
     page = st.render(_reads(), COLORS, PALETTE, stax=stax_card.read())
     assert '<div class="eyebrow">AAII · NAAIM · Schwab STAX · against SPY</div>' in page
     assert f"<title>{st.TITLE}</title>" in page
+
+
+def test_the_later_surveys_tiles_say_where_the_reading_stands():
+    """BofA against its own rule lines, Schwab against its range, Meisler by rank: a
+    change from last month alone does not say whether the number is high or low."""
+    from components import bofa_card, meisler_card, stax_card
+    fms = bofa_card.read()
+    cash = float(fms.frame["cash"].dropna().iloc[-1])
+    state = st.bofa_tile(fms)["state"]
+    assert ("sell line" in state and "buy" not in state) == (cash <= bofa_card.SELL_AT)
+    assert ("buy line" in state and "sell" not in state) == (cash >= bofa_card.BUY_AT)
+    score = stax_card.read().frame["score"].dropna()
+    assert f"{score.min():.1f} to {score.max():.1f}" in st.stax_tile(stax_card.read())["state"]
+    poll = meisler_card.read()
+    below, total = meisler_card.rank(poll)
+    state = st.meisler_tile(poll)["state"]
+    assert state.endswith(f"of {total} polls")
+    # Ranked from the nearer end, so a bearish poll is not "97th most bullish".
+    assert ("bullish" in state) == (total - below + 1 <= below)
+
+
+def test_tiles_open_their_surveys_view_and_six_sit_three_by_two():
+    from components import bofa_card, meisler_card, stax_card
+    page = st.render(_reads(), COLORS, PALETTE, bofa=bofa_card.read(),
+                     stax=stax_card.read(), meisler=meisler_card.read())
+    strip = page.split(f'id="{st.READINGS_ID}"')[1].split('<section')[0]
+    assert set(re.findall(r'<div class="label"><a href="#(\w+)">', strip)) == {
+        st.NAAIM, st.AAII, st.BOFA, st.SCHWAB, st.MEISLER}
+    # Five tiles here (no allocation tile), so the auto-fit row is left alone.
+    assert 'class="tiles"' in page and "#" + st.READINGS_ID + " .label a" in page
+    six = st._tiles([{"key": k, "label": k, "value": "1", "context": "c", "foot": "f"}
+                     for k in ("naaim", "aaii", st.STOCKS_KEY, st.BOFA, st.SCHWAB, st.MEISLER)])
+    assert 'class="tiles by3"' in six
+    assert "hashchange" in page and ".pick {{ flex-wrap: wrap; }}".replace("{{", "{").replace("}}", "}") in page
+
+
+def test_the_lookback_sits_with_the_price_cards_switches():
+    page = st.render(_reads(), COLORS, PALETTE)
+    card = page.split(f'data-card="{st.PRICE_ID}"')[1].split("</section>")[0]
+    assert '<div class="controls"><div class="lookback"' in card
+    assert card.index('class="lookback"') < card.index('class="switches"') < card.index(f'id="{st.PRICE_ID}"')
+
+
+def test_the_later_fixes_of_the_page_review_hold():
+    """2026-12-26: every source linked from its date, AAII's deep dives beside AAII, the
+    notes under their charts, one date spelling, and hidden charts drawn when shown."""
+    import pandas as pd
+
+    from components import aaii_allocation as aa
+    from components import aaii_say_do as sd
+    from components import bofa_card, meisler_card, stax_card
+    from tests.test_aaii_say_do import _bars
+    _, get_bars = _bars()
+    page = st.render(_reads(), COLORS, PALETTE, allocation=aa.read(get_bars),
+                     say_do=sd.read(get_bars), bofa=bofa_card.read(),
+                     stax=stax_card.read(), meisler=meisler_card.read())
+    asof = page.split('<div class="asof">')[1].split("</div>")[0]
+    assert asof.count("<a href=") == 6 and all(url in asof for url in st.SOURCE_LINKS.values())
+    # AAII's own charts sit together, above BofA.
+    order = [page.index(f'data-card="{c}"') for c in (
+        st.ALLOCATION_ID, st.ALLOCATION_PRICE_ID, st.SAY_DO_ID, st.BOFA_ID, st.PRICE_ID, st.COLUMNS_ID)]
+    assert order == sorted(order)
+    # The notes the lookback rewrites are in the price card, under its chart, and the
+    # study's caveat leads that card.
+    price = page.split(f'data-card="{st.PRICE_ID}"')[1].split("</section>")[0]
+    assert price.index(s.STUDY_LEAD[:20]) < price.index(f'<div id="{st.PRICE_ID}">') \
+        < price.index('id="notes"')
+    assert "Context, not signal" in s.STUDY_LEAD and s.STUDY_NOTE.endswith("Context, not signal.")
+    assert s.day(pd.Timestamp("2026-12-03")) == "Dec 3, 2026"
+    assert s.month(pd.Timestamp("2026-11-30")) == "Nov 2026"
+    # Nothing but the two lookback charts is drawn before its card shows.
+    script = page.split("var GRID =")[1]
+    assert script.count("Plotly.newPlot(") == 2 and "drawShown();\n}})();".replace("}}", "}") in page
+    assert "nav.sites { flex-wrap: nowrap; overflow-x: auto;" in page and st.NAV_JS in page
+    assert st.NAV_JS not in page.split("<body>")[1].split("<script")[0]
