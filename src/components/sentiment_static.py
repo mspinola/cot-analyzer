@@ -510,7 +510,31 @@ def _script_json(value):
 NAV_JS = ("(function(){var n=document.querySelector('nav.sites'),"
           "c=n&&n.querySelector('[aria-current]');if(!c){return;}"
           "n.scrollLeft+=c.getBoundingClientRect().left-n.getBoundingClientRect().left"
-          "-(n.clientWidth-c.offsetWidth)/2;})();")
+          "-(n.clientWidth-c.offsetWidth)/2;})();"
+          # The "?" help: its trigger reports open or closed, and where popover="hint"
+          # is unknown (Safari) it turns "auto" as it opens so a click outside closes it.
+          "(function(){var b=document.querySelector('nav.sites .navhelp'),t=b&&document.getElementById('nav-help');if(!t){return;}t.setAttribute('role','tooltip');b.setAttribute('aria-expanded','false');t.addEventListener('toggle',function(e){b.setAttribute('aria-expanded',String(e.newState==='open'));});t.addEventListener('beforetoggle',function(e){if(e.newState==='open'&&t.getAttribute('popover')==='hint'&&t.popover!=='hint'){t.popover='auto';}});})();")
+
+
+#: What the trend group is, for the menu's "?" list (its entry carries no hover text).
+TREND_HELP = "Managed futures funds: " + ", ".join(name for name, _ in TREND)
+NAV_HELP_ID = "nav-help"
+NAV_HELP_LABEL = "What each page is"
+
+
+def help_entries():
+    """(name, what it is) for every public entry of the row, in the row's order."""
+    return [(TREND_GROUP[0], TREND_HELP)] + [(name, SITE_TITLES[name]) for name, _ in SITES]
+
+
+def nav_help(entries):
+    """The "?" that closes the row and the list it opens: what each page is, in words a
+    phone and a keyboard can reach (the entries' title attributes show on hover alone)."""
+    rows = "".join(f"<dt>{html.escape(n)}</dt><dd>{html.escape(d)}</dd>" for n, d in entries)
+    return (f'<button type="button" class="navhelp" popovertarget="{NAV_HELP_ID}" '
+            f'popovertargetaction="show" interestfor="{NAV_HELP_ID}" '
+            f'aria-label="{NAV_HELP_LABEL}">?</button>'
+            f'<div id="{NAV_HELP_ID}" class="navtip" popover="hint"><dl>{rows}</dl></div>')
 
 
 def site_nav(current):
@@ -524,7 +548,8 @@ def site_nav(current):
         links.append(f'<a href="{url}" title="{html.escape(SITE_TITLES[name])}"{mark}>{name}'
                      f'{new_chip_html(name)}</a>')
     return ('<div class="navs"><nav class="sites" aria-label="Monitors">' + "".join(links)
-            + f'<a class="home" href="{HOME}">COT Analyzer &rarr;</a></nav></div>')
+            + f'<a class="home" href="{HOME}">COT Analyzer &rarr;</a>'
+            + nav_help(help_entries()) + '</nav></div>')
 
 
 def _nav():
@@ -655,6 +680,27 @@ h1 .tk {{ font-family: var(--mono); font-weight: 600; color: var(--ticker); }}
       animation-range: 0 2rem, calc(100% - 2rem) 100%;
     }}
   }}
+}}
+/* The "?" that closes the menu opens a list of what each page is. It replaced the entries'
+   title attributes as the place a reader finds that, since a phone and a keyboard never
+   show a title. A click or tap opens it everywhere (popovertarget), hover and focus too
+   where interestfor is native; it sits under the "?" where anchor positioning exists and
+   is the browser's centered popover elsewhere. On a phone the "?" stays at the row's
+   right edge while the row scrolls under it. */
+nav.sites .navhelp {{ flex: none; width: 22px; height: 22px; padding: 0; margin-left: 4px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; anchor-name: --nav-help; }}
+nav.sites .navhelp:hover, nav.sites .navhelp[aria-expanded="true"] {{ color: var(--ink); border-color: var(--ink-2); }}
+nav.sites .navhelp:focus-visible {{ outline: 2px solid var(--ink-2); outline-offset: 1px; }}
+.navtip {{ max-width: min(330px, calc(100vw - 24px)); padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 12.5px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }}
+.navtip:not([popover]) {{ display: none; }}
+.navtip dl {{ margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }}
+.navtip dt {{ font-weight: 600; white-space: nowrap; }}
+.navtip dd {{ margin: 0; color: var(--ink-2); }}
+@supports (position-area: block-end) {{
+  .navtip {{ position-anchor: --nav-help; inset: auto; margin: 6px 0; position-area: block-end span-inline-start; position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline; }}
+}}
+@media (max-width: 600px) {{
+  nav.sites .navhelp {{ position: sticky; right: 0; z-index: 1; width: 34px; height: 33px; margin-left: 6px; border-radius: 6px; font-size: 13px; }}
+  @supports (animation-timeline: scroll()) {{ nav.sites {{ mask-position: 0 0, 0 0, right 40px top 0; }} }}
 }}
 @media (max-width: 600px) {{ nav.sites .home {{ margin-left: 0; }} nav.sites .div {{ display: none; }} .asof {{ text-align: left; }} .card {{ padding: 10px 6px; }} }}
 /* The readings strip: label and percentile badge, value, gauge, tier line, context,

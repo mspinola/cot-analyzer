@@ -641,3 +641,24 @@ def test_the_later_fixes_of_the_page_review_hold():
     assert script.count("Plotly.newPlot(") == 2 and "drawShown();\n}})();".replace("}}", "}") in page
     assert "nav.sites { flex-wrap: nowrap; overflow-x: auto;" in page and st.NAV_JS in page
     assert st.NAV_JS not in page.split("<body>")[1].split("<script")[0]
+
+
+def test_the_menu_closes_on_a_help_list_of_what_each_page_is():
+    """The entries' title attributes show on hover alone; the "?" list says the same to a
+    phone and a keyboard. The consensus pages run the row's script too."""
+    import consensus_page
+    from components import news_failure as nf
+    row = st.site_nav(st.CURRENT)
+    assert row.count('class="navhelp" popovertarget="nav-help"') == 1
+    assert 'id="nav-help" class="navtip" popover="hint"' in row
+    assert row.count("<dt>") == len(st.SITES) + 1
+    for name, _ in st.SITES:
+        assert f"<dt>{name}</dt><dd>{html.escape(st.SITE_TITLES[name])}</dd>" in row
+    assert "nav.sites .navhelp" in st.base_css() and "getElementById('nav-help')" in st.NAV_JS
+    nav = consensus_page._nav()
+    assert nav.endswith(f"<script>{st.NAV_JS}</script>") and nav.count('class="navhelp"') == 1
+    # The Dash copy lists the private pages too, and carries the popover as data-*.
+    kids = nf.site_nav().children.children
+    tip = kids[-1]
+    assert getattr(kids[-2], "data-popovertarget") == tip.id == st.NAV_HELP_ID
+    assert len(tip.children.children) == 2 * (len(st.SITES) + 1 + len(nf.PRIVATE_SITES))
