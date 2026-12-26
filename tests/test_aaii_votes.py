@@ -82,7 +82,7 @@ def test_the_two_halves_stack_the_recent_weeks_and_place_each_high_on_its_own_ro
     assert recent_fig.layout.barmode == history_fig.layout.barmode == "stack"
     recent, history = list(recent_fig.data), list(history_fig.data)
     assert [t.name for t in recent] == [t.name for t in history] == ["Bullish", "Neutral", "Bearish"]
-    dates = [f"{d:%Y-%m-%d}" for d in votes.recent.index]
+    dates = [f"{s.day(d)}" for d in votes.recent.index]
     for trace, key in zip(recent, ("bullish", "neutral", "bearish")):
         assert list(trace.y) == dates
         np.testing.assert_allclose(trace.x, votes.recent[key].round(1))
@@ -94,7 +94,7 @@ def test_the_two_halves_stack_the_recent_weeks_and_place_each_high_on_its_own_ro
         filled = [j for j, v in enumerate(trace.x[1:]) if v is not None]
         assert filled == [i] and trace.x[1 + i] == pytest.approx(round(votes.highs[key][0], 1))
     *dated, title = [a.text.strip() for a in history_fig.layout.annotations]
-    assert dated == [f"{votes.highs[k][1]:%Y-%m-%d}" for k in ("bullish", "neutral", "bearish")]
+    assert dated == [f"{s.day(votes.highs[k][1])}" for k in ("bullish", "neutral", "bearish")]
     assert title.startswith(f"Since {votes.since:%Y}")
 
 
@@ -240,7 +240,7 @@ def test_provisional_rows_draw_and_date_as_any_other_week():
     assert len(votes.provisional) == 2
     fig, *_ = av.figures(votes, COLORS)
     bull = next(t for t in fig.data if t.name == "Bullish")
-    assert list(bull.y) == [f"{d:%Y-%m-%d}" for d in WEEKS[[119, 118, 117, 116]]]
+    assert list(bull.y) == [f"{s.day(d)}" for d in WEEKS[[119, 118, 117, 116]]]
     assert bull.marker.opacity is None
     ink = av.segment_ink("bullish", av.leg_colors(COLORS)["bullish"])
     assert bull.insidetextfont.color == ink
@@ -279,7 +279,7 @@ def test_the_spread_block_is_bulls_minus_bears_for_the_recent_weeks():
     fig = _spread(votes)
     bar = fig.data[0]
     want = (votes.recent["bullish"] - votes.recent["bearish"]).round(1)
-    assert list(bar.y) == [f"{d:%Y-%m-%d}" for d in votes.recent.index]
+    assert list(bar.y) == [f"{s.day(d)}" for d in votes.recent.index]
     np.testing.assert_allclose(bar.x, want.clip(-av.SPREAD_LIMIT, av.SPREAD_LIMIT))
     labels = [a.text.strip() for a in fig.layout.annotations[1:]]
     assert [t.split(" (")[0] for t in labels] == [f"{v:+.1f}" for v in want]
@@ -315,7 +315,7 @@ def test_provisional_weeks_draw_as_any_other_week_in_the_spread_block_too():
     _, get_bars, _ = _with_provisional()
     bar = _spread(av.read(get_bars)).data[0]
     assert bar.marker.opacity is None
-    assert list(bar.y) == [f"{d:%Y-%m-%d}" for d in WEEKS[[119, 118, 117, 116]]]
+    assert list(bar.y) == [f"{s.day(d)}" for d in WEEKS[[119, 118, 117, 116]]]
 
 
 

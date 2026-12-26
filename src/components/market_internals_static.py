@@ -1179,6 +1179,7 @@ footer a {{ color: var(--ink-2); }}
 <p>{_esc(view.METHOD)}</p>
 <p>{_esc(SOURCES)} Charts: <a href="{ATTRIBUTION_URL}" rel="noopener">{_esc(ATTRIBUTION)}</a></p></details></footer>
 </main>
+<script>{surveys.NAV_JS}</script>
 <script>window.INTERNALS_META={{"generated_at":"{_esc(stamp)}"}};</script>
 <script>
 // Old data says so. The reader's clock against the snapshot's date, in whole days.

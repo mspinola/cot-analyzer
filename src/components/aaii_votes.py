@@ -346,7 +346,7 @@ def recent_figure(votes, colors):
     """The last RECENT_WEEKS surveys, newest on top."""
     recent = votes.recent
     spread = (recent["bullish"] - recent["bearish"]).to_numpy()
-    rows = [f"{d:%Y-%m-%d}" for d in recent.index]
+    rows = [sentiment.day(d) for d in recent.index]
     fig = go.Figure()
     for key, _, label in LEGS:
         bar = _bar(key, label, colors)
@@ -376,7 +376,7 @@ def history_figure(votes, colors):
             hovertemplate=f"{label} " + "%{x:.1f}%<extra>%{y}</extra>",
             **_bar(key, label, colors)))
         fig.add_annotation(x=high, y=high_rows[i], xanchor="left", showarrow=False,
-                           text=f"  {when:%Y-%m-%d}", font=dict(size=10, color=vc.TEXT_COLOR))
+                           text=f"  {sentiment.day(when)}", font=dict(size=10, color=vc.TEXT_COLOR))
     return _finish(fig, f"Since {votes.since:%Y}; highs of the last year", len(rows))
 
 
@@ -386,7 +386,7 @@ def spread_figure(votes, colors):
     began is a dashed line across them (the rows stay four, so the blocks line up)."""
     recent = votes.recent
     spread = (recent["bullish"] - recent["bearish"]).round(1)
-    rows = [f"{d:%Y-%m-%d}" for d in recent.index]
+    rows = [sentiment.day(d) for d in recent.index]
     fills = leg_colors(colors)
     color = [hex_to_rgba(fills["bullish" if v >= 0 else "bearish"], BAR_OPACITY)
              for v in spread]

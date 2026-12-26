@@ -217,7 +217,7 @@ def test_the_summary_reads_each_surveys_latest_index():
         raw = s.latest_reading(read, key)
         word, since = s.latest_percentile(read, key)
         assert (f"{name} at {idx.iloc[-1]:.0f} ({s.RAW_NAME[key]} {raw:.1f}, "
-                f"{s.percentile_phrase(word, since)}, {read.last[key]:%Y-%m-%d})") in line
+                f"{s.percentile_phrase(word, since)}, {s.day(read.last[key])})") in line
     assert "quarter behind" in line
 
 
@@ -594,7 +594,7 @@ def test_provisional_weeks_extend_the_official_series_and_only_the_footer_names_
     # Filled by provisional weeks, NAAIM is not a quarter behind, so nothing says so.
     assert "provisional" not in s.summary(read) and "quarter behind" not in s.summary(read)
     text = " ".join(s.caption(read))
-    assert "provisional" not in text and f"NAAIM {read.last['naaim']:%Y-%m-%d}," in text
+    assert "provisional" not in text and f"NAAIM {s.day(read.last['naaim'])}," in text
     note = s.provisional_note(read)
     assert note.startswith("Provisional data: NAAIM's newest 6 weeks are read off")
     assert "AAII" not in note
@@ -782,8 +782,8 @@ def test_the_title_reads_out_the_latest_survey_as_published():
     # As published AND on the panel's own scale, each named: the axis is the index.
     n_idx, a_idx = s.latest_index(read, "naaim"), s.latest_index(read, "aaii")
     assert title == (
-        f"NAAIM {naaim:.1f}, index {n_idx:.0f} ({read.last['naaim']:%Y-%m-%d})<br>"
-        f"AAII {aaii:.1f}, index {a_idx:.0f} ({read.last['aaii']:%Y-%m-%d})")
+        f"NAAIM {naaim:.1f}, index {n_idx:.0f} ({s.day(read.last['naaim'])})<br>"
+        f"AAII {aaii:.1f}, index {a_idx:.0f} ({s.day(read.last['aaii'])})")
     assert n_idx == read.frame["naaim_idx"].dropna().iloc[-1]
     assert naaim == read.frame["naaim"].dropna().iloc[-1]
 
@@ -838,10 +838,10 @@ def test_provisional_aaii_weeks_extend_the_official_legs_and_only_the_footer_nam
         (bull.iloc[181] - bear.iloc[181]) * 100)
     assert read.last["aaii"] == bull.index[181].date()
     summ = s.summary(read)
-    assert "AAII at" in summ and f"{read.last['aaii']:%Y-%m-%d})" in summ
+    assert "AAII at" in summ and f"{s.day(read.last['aaii'])})" in summ
     assert "provisional" not in summ
     text = " ".join(s.caption(read))
-    assert f"AAII {read.last['aaii']:%Y-%m-%d}" in text and "provisional" not in text
+    assert f"AAII {s.day(read.last['aaii'])}" in text and "provisional" not in text
     note = s.provisional_note(read)
     assert "AAII's newest 2 weeks are typed from" in note and "within 0.1 point" in note
     assert "NAAIM" not in note
@@ -882,7 +882,7 @@ def test_provisional_aaii_weeks_draw_as_any_other_week():
     assert marker.marker.color == solid.line.color
     title = fig.layout.annotations[1].text
     assert f"AAII {s.latest_reading(read, 'aaii'):.1f}, index " in title
-    assert title.endswith(f"({read.last['aaii']:%Y-%m-%d})") and "prov" not in title
+    assert title.endswith(f"({s.day(read.last['aaii'])})") and "prov" not in title
     cols = s.columns_figure(read, COLORS, PALETTE)
     bars_ = next(t for t in cols.data if t.name == label)
     assert bars_.marker.opacity is None and bars_.customdata is None

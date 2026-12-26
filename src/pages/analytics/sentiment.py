@@ -261,10 +261,9 @@ def layout(**_):
                   sentiment.price_sentiment_figure(read, colors, palette), PRICE_CHART,
                   controls=price_controls(), export="price",
                   how=sentiment.PRICE_HOW_TO_READ),
-            # No subtitle: each row's header carries the sentence that reads it.
-            _card(sentiment.COLUMNS_TITLE, None,
+            _card(sentiment.COLUMNS_TITLE, sentiment.COLUMNS_SUBTITLE,
                   sentiment.columns_figure(read, colors, palette), COLUMNS_CHART,
-                  export="columns"),
+                  export="columns", how=sentiment.COLUMNS_HOW_TO_READ),
         ]
         if allocation is not None:
             cards.append(_card(aaii_allocation.PRICE_TITLE, aaii_allocation.PRICE_SUBTITLE,

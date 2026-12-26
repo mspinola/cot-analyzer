@@ -170,7 +170,7 @@ def _pct_title(sd):
     row = _newest(sd)
     if row is None:
         return head
-    return (f"{head}<br>{row.name:%Y-%m}: bullish {row['bullish_pct']:.0f}, "
+    return (f"{head}<br>{sentiment.month(row.name)}: bullish {row['bullish_pct']:.0f}, "
             f"stocks {row['stocks_pct']:.0f}")
 
 
@@ -182,7 +182,7 @@ def _gap_title(sd):
     g = row["gap"]
     side = (" (say more than they hold)" if g > 0
             else " (hold more than they say)" if g < 0 else "")
-    return f"{head}<br>{row.name:%Y-%m}: {g:+.0f}{side}"
+    return f"{head}<br>{sentiment.month(row.name)}: {g:+.0f}{side}"
 
 
 def summary(sd):
@@ -190,7 +190,7 @@ def summary(sd):
     row = _newest(sd)
     if row is None:
         return None
-    return (f"AAII say against do, {row.name:%Y-%m}: the bullish vote is at the "
+    return (f"AAII say against do, {sentiment.month(row.name)}: the bullish vote is at the "
             f"{sentiment.ordinal(int(row['bullish_pct']))} percentile of its prior "
             f"{WINDOW_YEARS} years and the stocks share at the "
             f"{sentiment.ordinal(int(row['stocks_pct']))}, a gap of {row['gap']:+.0f}.")

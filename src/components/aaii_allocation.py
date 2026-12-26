@@ -170,7 +170,7 @@ def summary(alloc):
     row = alloc.recent.iloc[0]      # newest first
     gap = row["stocks"] - alloc.average["stocks"]
     side = "above" if gap >= 0 else "below"
-    return (f"AAII asset allocation, {alloc.last:%Y-%m}: stocks {row['stocks']:.1f}%, "
+    return (f"AAII asset allocation, {sentiment.month(alloc.last)}: stocks {row['stocks']:.1f}%, "
             f"bonds {row['bonds']:.1f}%, cash {row['cash']:.1f}%. Stocks are "
             f"{abs(gap):.1f} points {side} their average since {alloc.since.year} "
             f"({alloc.average['stocks']:.1f}%).")
@@ -192,10 +192,10 @@ def caption(alloc):
     """The page's notes on the allocation survey: what it is and how it is dated, then
     what it follows. Paragraphs, like `sentiment.caption`."""
     return [
-        f"AAII's Asset Allocation Survey is monthly, from {alloc.since:%Y-%m}: members' "
+        f"AAII's Asset Allocation Survey is monthly, from {sentiment.month(alloc.since)}: members' "
         "average split between stocks, bonds and cash. Each month is dated on its last "
         "day and AAII publishes it in the first days of the next, so the newest month "
-        f"here ({alloc.last:%Y-%m}) is about a month old by design.",
+        f"here ({sentiment.month(alloc.last)}) is about a month old by design.",
         FOLLOWS_NOTE,
     ]
 
@@ -228,7 +228,7 @@ def _pct(v):
 
 
 def _months(index):
-    return [f"{d:%Y-%m}" for d in index]
+    return [f"{sentiment.month(d)}" for d in index]
 
 
 def recent_figure(alloc, colors):
@@ -259,7 +259,7 @@ def history_figure(alloc, colors):
             hovertemplate=f"{label} " + "%{x:.1f}%<extra>%{y}</extra>",
             **_bar(key, label, colors)))
         fig.add_annotation(x=high, y=high_rows[i], xanchor="left", showarrow=False,
-                           text=f"  {when:%Y-%m}", font=dict(size=10, color=vc.TEXT_COLOR))
+                           text=f"  {sentiment.month(when)}", font=dict(size=10, color=vc.TEXT_COLOR))
     return aaii_votes._finish(fig, f"Since {alloc.since:%Y}; highs of the last year",
                               len(rows))
 
@@ -378,7 +378,7 @@ def _stack_title(alloc):
     row = alloc.months.iloc[-1]
     shares = ", ".join(f"{label if i == 0 else label.lower()} {row[key]:.1f}"
                        for i, (key, _, label) in enumerate(LEGS))
-    return f"AAII allocation, {alloc.last:%Y-%m}<br>{shares}"
+    return f"AAII allocation, {sentiment.month(alloc.last)}<br>{shares}"
 
 
 def _gap_title(gap):

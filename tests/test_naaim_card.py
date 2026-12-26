@@ -97,8 +97,14 @@ def test_the_three_blocks_share_one_height_and_fixed_scales():
     assert list(history.layout.xaxis.range) == nc.X_RANGE
     assert list(change.layout.xaxis.range) == [-nc.CHANGE_LIMIT, nc.CHANGE_LIMIT]
     assert recent.data[0].text[0] == f"47.5 ({s.ordinal(nc.read(get_bars).recent_pct[0])})"
-    # The labels sit past the bar's end, clear of the dashed average.
-    assert list(recent.data[0].textposition) == ["outside"] * 4
+    # The labels sit past the bar's end, clear of the dashed average, except on a bar
+    # that stops short of it and is long enough to hold its own label: outside, that
+    # label would reach across the line.
+    read = nc.read(get_bars)
+    avg = round(read.average, 1)
+    assert list(recent.data[0].textposition) == [
+        "inside" if nc.LABEL_ROOM <= v <= avg else "outside" for v in read.recent]
+    assert "inside" in recent.data[0].textposition and "outside" in recent.data[0].textposition
 
 
 def test_a_long_history_bar_carries_its_date_inside():
@@ -107,7 +113,7 @@ def test_a_long_history_bar_carries_its_date_inside():
     _, get_bars = _naaim_bars(provisional=False, values=vals)
     history = nc.history_figure(nc.read(get_bars), PALETTE)
     high, low = history.layout.annotations[0], history.layout.annotations[1]
-    assert high.x == 0.0 and high.text.strip() == f"{WEEKS[-3]:%Y-%m-%d}"
+    assert high.x == 0.0 and high.text.strip() == f"{s.day(WEEKS[-3])}"
     assert low.x == 50.0
 
 

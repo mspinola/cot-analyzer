@@ -75,6 +75,8 @@ X_RANGE = [0, X_MAX]
 #: Past this reading the recent block's label goes inside its bar: "100.0 (99th)" past
 #: the end would run off a phone-width block.
 LABEL_INSIDE_FROM = 95.0
+#: The shortest bar that holds its own label ("63.9 (37th)") inside, in exposure points.
+LABEL_ROOM = 40.0
 #: Past this reading the history block's high or low date goes inside its bar, at its
 #: start; below it the date follows the bar's end (60.2's fit at 375px, 102.8's did not).
 DATE_INSIDE_FROM = 80.0
@@ -174,7 +176,7 @@ def _ink(fill):
 
 
 def _rows(index):
-    return [f"{d:%Y-%m-%d}" for d in index]
+    return [sentiment.day(d) for d in index]
 
 
 def recent_figure(naaim, palette):
@@ -184,19 +186,23 @@ def recent_figure(naaim, palette):
     rows = _rows(vals.index)
     labels = [f"{v:.1f} ({sentiment.ordinal(p)})" for v, p in zip(vals, naaim.recent_pct)]
     # Labels past the bar's end, clear of the dashed average, which ran through them
-    # inside the bar (72.9 against 67.5); inside only where the end leaves no room.
+    # inside the bar (72.9 against 67.5); inside where the end leaves no room, and
+    # inside for a bar that stops short of the average, whose outside label would
+    # reach across the line (63.9 against 67.5, 2026-12-26).
+    avg = round(naaim.average, 1)
+
+    def inside(v):
+        return v > LABEL_INSIDE_FROM or LABEL_ROOM <= v <= avg
     fig = go.Figure(go.Bar(
         x=vals.clip(lower=0).to_numpy(), y=rows, orientation="h", showlegend=False,
         marker=dict(color=hex_to_rgba(fill, BAR_OPACITY) if fill.startswith("#") else fill),
-        text=labels, textposition=["inside" if v > LABEL_INSIDE_FROM else "outside"
-                                   for v in vals],
+        text=labels, textposition=["inside" if inside(v) else "outside" for v in vals],
         insidetextanchor="end", insidetextfont=dict(color=_ink(fill), size=11),
         outsidetextfont=dict(color=vc.BRIGHTER_TEXT_COLOR, size=11), cliponaxis=False,
         customdata=[sentiment.ordinal(p) for p in naaim.recent_pct],
         hovertemplate=("Exposure %{x:.1f}, %{customdata} percentile since "
                        f"{naaim.since:%Y}<extra>%{{y}}</extra>")))
-    avg = round(naaim.average, 1)
-    fig.add_vline(x=avg, line=dict(color=vc.TEXT_COLOR, width=1, dash="dash"))
+    fig.add_vline(x=avg, line=dict(color=vc.TEXT_COLOR, width=1, dash="dash"), layer="below")
     aaii_votes._finish(fig, f"Recent weeks (avg {avg:.1f} dashed)", len(rows))
     fig.update_xaxes(range=X_RANGE)
     return fig
@@ -249,7 +255,7 @@ def history_figure(naaim, palette):
         # inside, at its start, the value staying at its end.
         inside = value > DATE_INSIDE_FROM
         fig.add_annotation(x=0.0 if inside else max(value, 0.0), y=row, xanchor="left",
-                           showarrow=False, text=f"  {when:%Y-%m-%d}",
+                           showarrow=False, text=f"  {sentiment.day(when)}",
                            font=dict(size=10, color=_ink(fill) if inside else vc.TEXT_COLOR))
     aaii_votes._finish(fig, f"Since {naaim.since:%Y}; the last year", len(rows))
     fig.update_xaxes(range=X_RANGE)
