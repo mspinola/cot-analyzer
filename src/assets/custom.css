@@ -1593,6 +1593,28 @@ body:has(.monitor-page) .navbar-custom { display: none; }
 .monitor-page nav.sites a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--line); background: var(--surface); }
 .monitor-page nav.sites .div { width: 1px; height: 14px; background: var(--line); margin: 0 3px; }
 .monitor-page nav.sites .home { margin-left: auto; }
+/* On a phone the menu is one row that scrolls sideways (it wrapped to three rows above the
+   title), with the current page brought into view by assets/monitor_nav.js and each edge
+   faded where more of the row lies beyond it. The same rules as sentiment_static.base_css. */
+@property --nav-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --nav-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes nav-fade-start { to { --nav-fade-start: 2rem; } }
+@keyframes nav-fade-end { from { --nav-fade-end: 2rem; } }
+@media (max-width: 600px) {
+    .monitor-page nav.sites { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 2rem; }
+    .monitor-page nav.sites::-webkit-scrollbar { display: none; }
+    .monitor-page nav.sites a { flex: none; padding: 7px 10px; }
+    @supports (animation-timeline: scroll()) {
+        .monitor-page nav.sites {
+            mask: linear-gradient(black, black) no-clip subtract,
+                linear-gradient(to right, black, transparent) 0 0 / var(--nav-fade-start) 100% no-repeat no-clip,
+                linear-gradient(to right, transparent, black) 100% 0 / var(--nav-fade-end) 100% no-repeat no-clip;
+            animation: nav-fade-start linear both, nav-fade-end linear both;
+            animation-timeline: scroll(self inline);
+            animation-range: 0 2rem, calc(100% - 2rem) 100%;
+        }
+    }
+}
 .monitor-page nav.sites .new { margin-left: 5px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; color: #fff; background: #268bd2; }
 .monitor-page header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; line-height: 1.5; }
 .monitor-page .eyebrow { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }

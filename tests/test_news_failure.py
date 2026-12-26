@@ -416,3 +416,15 @@ def test_the_header_row_lists_the_monitors_then_the_pages_behind_the_login():
     assert hrefs[-4:-1] == ["/watchlist", "/timeline", "/news-failure"] and hrefs[-1] == "/"
     current = [a.children for a in links if getattr(a, "aria-current", None) == "page"]
     assert current == ["News failure"]
+
+
+def test_the_header_row_scrolls_on_a_phone_and_shows_the_current_entry():
+    """One sideways-scrolling row at phone width (it wrapped to three), as on the static
+    monitor pages, with a script that brings the current entry into view."""
+    from pathlib import Path
+    assets = Path(nf.__file__).resolve().parents[1] / "assets"
+    css = (assets / "custom.css").read_text(encoding="utf-8")
+    assert ".monitor-page nav.sites { flex-wrap: nowrap; overflow-x: auto;" in css
+    assert "@supports (animation-timeline: scroll())" in css
+    js = (assets / "monitor_nav.js").read_text(encoding="utf-8")
+    assert "'.monitor-page nav.sites'" in js and "n.scrollLeft +=" in js and "MutationObserver" in js
