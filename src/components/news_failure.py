@@ -99,6 +99,17 @@ def site_nav(current="News failure"):
         extra = {"aria-current": "page"} if name == current else {}
         links.append(html.A(name, href=url, title=title, **extra))
     links.append(html.A("COT Analyzer \u2192", href="/", className="home"))
+    # The "?" help, as on the static pages (sentiment_static.nav_help). Dash's html
+    # components take no popover attributes, so they ride as data-* and
+    # assets/monitor_nav.js sets the real ones when the row is drawn.
+    entries = surveys.help_entries() + [(name, title) for name, _, title in PRIVATE_SITES]
+    links.append(html.Button("?", className="navhelp", type="button",
+                             **{"data-popovertarget": surveys.NAV_HELP_ID,
+                                "aria-label": surveys.NAV_HELP_LABEL}))
+    links.append(html.Div(html.Dl([c for name, what in entries
+                                   for c in (html.Dt(name), html.Dd(what))]),
+                          id=surveys.NAV_HELP_ID, className="navtip",
+                          **{"data-popover": "hint"}))
     return html.Div(html.Nav(links, className="sites", **{"aria-label": "Monitors"}),
                     className="navs")
 

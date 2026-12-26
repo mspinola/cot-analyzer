@@ -659,6 +659,12 @@ EXPORT_BUTTON = ('<button type="button" class="pdf" id="export-pdf" '
                  'title="Save this week as a PDF (choose Save as PDF in the print dialog)">'
                  'Export PDF</button>')
 
+def _nav():
+    """The monitors row and, after it, the script it needs: on a phone the row scrolls
+    and the script brings this page's entry into view, and it wires the "?" help."""
+    return ss.site_nav(SITE_NAME) + f"<script>{ss.NAV_JS}</script>"
+
+
 EXPORT_SCRIPT = """<script>
 (function () {
   var opened = [], title = document.title;
@@ -825,7 +831,7 @@ def render(doc, all_weeks=(), midweek=None, outlook_year=None):
     week = doc["week"]
     st = doc.get("stances", [])
     blocks = _sections(doc, st)
-    parts = [ss.site_nav(SITE_NAME), _header(doc), _week_nav(week, list(all_weeks)),
+    parts = [_nav(), _header(doc), _week_nav(week, list(all_weeks)),
              _jump_bar(blocks, bool(all_weeks), outlook_year)]
 
     parts.append(f'<section class="card bottom"><h2>Bottom line</h2>'
@@ -899,7 +905,7 @@ def write_site(out_dir):
         for year in tl.years:
             path = out_dir / consensus_timeline.page_name(year, tl.years)
             path.write_text(consensus_timeline.render(
-                tl, year, nav=ss.site_nav(SITE_NAME), base_css=ss.base_css() + CSS),
+                tl, year, nav=_nav(), base_css=ss.base_css() + CSS),
                 encoding="utf-8", newline="")
             written[path.name] = path
     # The year-ahead outlook, one page per file in consensus/outlook/.
@@ -907,7 +913,7 @@ def write_site(out_dir):
         for year in outlook_years:
             path = out_dir / consensus_outlook.page_name(year)
             path.write_text(consensus_outlook.render(
-                consensus_outlook.load(data_dir(), year), nav=ss.site_nav(SITE_NAME),
+                consensus_outlook.load(data_dir(), year), nav=_nav(),
                 base_css=ss.base_css() + CSS), encoding="utf-8", newline="")
             written[path.name] = path
     return written

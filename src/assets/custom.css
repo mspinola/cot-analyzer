@@ -1615,6 +1615,27 @@ body:has(.monitor-page) .navbar-custom { display: none; }
         }
     }
 }
+/* The "?" that closes the menu opens a list of what each page is. It replaced the entries'
+   title attributes as the place a reader finds that, since a phone and a keyboard never
+   show a title. A click or tap opens it everywhere (popovertarget), hover and focus too
+   where interestfor is native; it sits under the "?" where anchor positioning exists and
+   is the browser's centered popover elsewhere. On a phone the "?" stays at the row's
+   right edge while the row scrolls under it. */
+.monitor-page nav.sites .navhelp { flex: none; width: 22px; height: 22px; padding: 0; margin-left: 4px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; anchor-name: --nav-help; }
+.monitor-page nav.sites .navhelp:hover, .monitor-page nav.sites .navhelp[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-2); }
+.monitor-page nav.sites .navhelp:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.navtip { max-width: min(330px, calc(100vw - 24px)); padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 12.5px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.navtip:not([popover]) { display: none; }
+.navtip dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+.navtip dt { font-weight: 600; white-space: nowrap; }
+.navtip dd { margin: 0; color: var(--ink-2); }
+@supports (position-area: block-end) {
+  .navtip { position-anchor: --nav-help; inset: auto; margin: 6px 0; position-area: block-end span-inline-start; position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline; }
+}
+@media (max-width: 600px) {
+  .monitor-page nav.sites .navhelp { position: sticky; right: 0; z-index: 1; width: 34px; height: 33px; margin-left: 6px; border-radius: 6px; font-size: 13px; }
+  @supports (animation-timeline: scroll()) { .monitor-page nav.sites { mask-position: 0 0, 0 0, right 40px top 0; } }
+}
 .monitor-page nav.sites .new { margin-left: 5px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; color: #fff; background: #268bd2; }
 .monitor-page header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; line-height: 1.5; }
 .monitor-page .eyebrow { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
