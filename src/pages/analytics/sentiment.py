@@ -105,15 +105,21 @@ def graph_style(figure):
     return {"height": f"{height}px"} if height else {}
 
 
-def _card(title, subtitle, figure, graph_id=None, controls=None, export=None, how=None):
+def _card(title, subtitle, figure, graph_id=None, controls=None, export=None, how=None,
+          wide=()):
     """A card around one figure, or around several: stacked on a phone, two across from
     Bootstrap's md width (768px), all across from xxl (1400px)
     (aaii_votes.VOTES_SIDE_BY_SIDE_MIN_PX, VOTES_ALL_ACROSS_MIN_PX). The published
-    page stops at two across: its column is capped at 1180px, this page's is not."""
+    page stops at two across: its column is capped at 1180px, this page's is not.
+    `wide`: positions in `figure` that take a whole row, on a card that then stays two
+    across at every width."""
     if isinstance(figure, (list, tuple)):
         # md=6: two across from 768px; xxl: all across from 1400px (12 // n each).
-        graph = dbc.Row([dbc.Col(dcc.Graph(figure=f, config=GRAPH_CONFIG), md=6,
-                                 xxl=12 // len(figure)) for f in figure], className="gx-4")
+        narrow = 6 if wide else 12 // len(figure)
+        graph = dbc.Row([dbc.Col(dcc.Graph(figure=f, config=GRAPH_CONFIG),
+                                 md=12 if i in wide else 6,
+                                 xxl=12 if i in wide else narrow)
+                         for i, f in enumerate(figure)], className="gx-4")
     else:
         graph = (dcc.Graph(id=graph_id, figure=figure, config=GRAPH_CONFIG,
                            style=graph_style(figure)) if graph_id
@@ -250,9 +256,12 @@ def layout(**_):
                                export="stax", how=stax_card.HOW_TO_READ))
         meisler = meisler_card.read()
         if meisler is not None:
+            names = meisler_card.blocks(meisler)
             cards.append(_card(meisler_card.TITLE, meisler_card.SUBTITLE,
                                meisler_card.figures(meisler, read.frame.get("spy")), export="meisler",
-                               how=meisler_card.HOW_TO_READ))
+                               how=meisler_card.HOW_TO_READ,
+                               wide=[i for i, n in enumerate(names)
+                                     if n in meisler_card.WIDE_BLOCKS]))
         # The toggle exists only with the charts it redraws, so its callback never
         # targets a chart the page did not render.
         cards += [

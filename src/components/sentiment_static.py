@@ -868,6 +868,7 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
 {base_css()}.votes-grid {{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 24px; }}
+.votes-grid > .wide {{ grid-column: 1 / -1; }}
 @media (min-width: {aaii_votes.VOTES_SIDE_BY_SIDE_MIN_PX}px) {{ .votes-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 @media (min-width: {aaii_votes.THREE_ACROSS_MIN_PX}px) {{ .votes-grid {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} .votes-grid.two {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 .notes p, footer {{ font-size: 0.8rem; line-height: 1.45; }}
@@ -1117,7 +1118,12 @@ footer .prov {{ margin: 0 0 6px; }}
         var el = document.querySelector('#' + id + ' [data-half="' + half + '"]');
         if (!el || el.dataset.drawn || el.offsetParent === null) {{ return; }}
         el.dataset.drawn = '1';
-        Plotly.newPlot(el, blocks[half].data, blocks[half].layout, CONFIG);
+        var layout = blocks[half].layout;
+        // A block across the whole card is long and low at its half-width height.
+        if (el.classList.contains('wide') && !PHONE) {{
+          layout = Object.assign({{}}, layout, {{ height: {meisler_card.WIDE_HEIGHT} }});
+        }}
+        Plotly.newPlot(el, blocks[half].data, layout, CONFIG);
       }});
     }});
     Object.keys(ONCE).forEach(function (id) {{
@@ -1250,17 +1256,18 @@ def _card_open(title, card, survey, summary=False):
 
 
 def _grid_card(title, subtitle, element_id, blocks, how=None, grid_class="votes-grid",
-               survey=BOTH, block_survey=None, summary=False):
+               survey=BOTH, block_survey=None, summary=False, wide=()):
     """A card of figure blocks in the wrapping grid (`.votes-grid`, named for the first
     card that used it): one across on a phone, two from 768px, three from 1100px
     (`aaii_votes.THREE_ACROSS_MIN_PX`), or never three with `grid_class` "votes-grid
     two" (a four-block card, 2x2). `block_survey` marks blocks for the survey filter
-    on a card that holds both surveys."""
+    on a card that holds both surveys. `wide` names blocks that take a whole row."""
     block_survey = block_survey or {}
 
     def block(h):
         tag = f' data-survey="{block_survey[h]}"' if h in block_survey else ""
-        return f'<div class="plot" data-half="{h}"{tag}></div>'
+        cls = "plot wide" if h in wide else "plot"
+        return f'<div class="{cls}" data-half="{h}"{tag}></div>'
     return (_card_open(title, element_id, survey, summary)
             + _sub(subtitle, how)
             + f'<div id="{element_id}" class="{grid_class}">'
@@ -1308,7 +1315,8 @@ def _stax_card():
 def _meisler_card(blocks=MEISLER_BLOCKS):
     # Four blocks, or six with the scored pair: two across from 768px, never three.
     return _grid_card(meisler_card.TITLE, meisler_card.SUBTITLE, MEISLER_ID, blocks,
-                      meisler_card.HOW_TO_READ, grid_class="votes-grid two", survey=MEISLER)
+                      meisler_card.HOW_TO_READ, grid_class="votes-grid two", survey=MEISLER,
+                      wide=meisler_card.WIDE_BLOCKS)
 
 
 def _allocation_price_card(notes=""):

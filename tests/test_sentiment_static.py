@@ -662,3 +662,28 @@ def test_the_menu_closes_on_a_help_list_of_what_each_page_is():
     tip = kids[-1]
     assert getattr(kids[-2], "data-popovertarget") == tip.id == st.NAV_HELP_ID
     assert len(tip.children.children) == 2 * (len(st.SITES) + 1 + len(nf.PRIVATE_SITES))
+
+
+def test_the_meisler_price_and_index_blocks_take_a_whole_row():
+    """Six and a half years of weekly bars is cramped in half a card."""
+    from components import meisler_card as mc
+    from components import sentiment_static as ss
+
+    card = ss._meisler_card(mc.BLOCKS + mc.SCORED_BLOCKS)
+
+    for name in mc.BLOCKS + mc.SCORED_BLOCKS:
+        cls = "plot wide" if name in mc.WIDE_BLOCKS else "plot"
+        assert f'<div class="{cls}" data-half="{name}">' in card
+    assert set(mc.WIDE_BLOCKS) == {"price", "calls"}
+    assert 'class="plot wide"' not in ss._naaim_card()
+
+
+def test_a_wide_block_is_drawn_taller_off_a_phone():
+    """Across the whole card, a chart at its half-width height is long and low."""
+    from components import meisler_card as mc
+
+    page = st.render(_reads(), COLORS, PALETTE, clientside_js="")
+
+    assert "el.classList.contains('wide') && !PHONE" in page
+    assert f"height: {mc.WIDE_HEIGHT} " in page
+    assert mc.WIDE_HEIGHT > 290
