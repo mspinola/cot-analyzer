@@ -3,7 +3,8 @@
 `outlook-YYYY.html` on consensus.bluemagicai.com, beside the weekly snapshot. The snapshot
 asks what the crowd thinks this week; this page asks where banks, strategists, surveys and
 official forecasters see the year ending, and who has changed their mind. No retail and no
-YouTube (Matt, Dec 21 2026), except the RiskReversal desk, which he asked for (Dec 24). docs/consensus-publishing.md has the file's schema.
+YouTube (Matt, Dec 21 2026), except the two he asked for: the RiskReversal desk (Dec 24)
+and Lyn Alden (Dec 26). docs/consensus-publishing.md has the file's schema.
 
 **The data is one JSON file per year, `consensus/outlook/YYYY.json`, and it is a ledger.**
 A forecaster who changes a number gets a new row in `calls`; the old row stays. So "what

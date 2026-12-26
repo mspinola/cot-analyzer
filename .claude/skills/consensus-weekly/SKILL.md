@@ -387,7 +387,7 @@ sentences, emoji markers 🟢 🔴 🟡 ⚖️ on calls, no paragraphs longer th
 `consensus/outlook/<year>.json` is the running year-ahead page (docs/consensus-publishing.md,
 "The outlook page"). It is **a ledger: add rows, never edit or delete an old call**. The page
 works out the medians and what moved. No retail and no YouTube on it,
-with one exception Matt asked for (Dec 24): the RiskReversal desk, in the table below. If this step runs
+with two exceptions Matt asked for: the RiskReversal desk (Dec 24) and Lyn Alden (Dec 26), in the table below. If this step runs
 into trouble, leave the file as it was, say so in the PR, and carry on with the week.
 
 1. Set `updated` to today and each metric's `now` / `now_date` to the last close, from the
@@ -407,6 +407,7 @@ into trouble, leave the file as it was, say so in the PR, and carry on with the 
    | Surveys | the BofA fund manager survey (macenews.com), Spectra's reader survey when one runs, the Philadelphia Fed's survey of forecasters | monthly / occasional / quarterly |
    | Newsletters, KKR and other research | the week's voices and the Idea Farm digest, only where they give a view on the whole year | weekly |
    | RiskReversal guests Danny Moses, Vincent Daniel and Porter Collins | the week's RiskReversal transcripts, already read for the snapshot | when they give a view on the whole year: a `reads` row under "Moses, Daniel and Collins (RiskReversal)", or a `calls` row (kind `newsletter`) if one names a year-end number. Their yearly "Padillas" are deliberate long shots, not views: leave them out (Matt, Dec 24). Dan Nathan's own positions stay in the weekly snapshot |
+   | Lyn Alden | her interviews and newsletter, where the week's read already found them | when she gives a view on the whole year: `reads` rows under "Lyn Alden", linked to the show's own upload. Clip channels re-upload her interviews: never count a copy |
    | BCA Research | public headlines only; `outliers`, never a call | when seen |
 
 3. A changed number is a new `calls` row with the forecast's own date and a link to where it

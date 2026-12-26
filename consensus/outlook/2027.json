@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "year": 2027,
- "updated": "2026-12-24",
+ "updated": "2026-12-26",
  "summary": "The professionals expect a good year for stocks, a Fed that finishes hiking in the first half, lower oil and higher gold. Most banks also see a weaker dollar by December, but usually after a strong first quarter, and JPMorgan sees it stronger. Bond yields split them: about flat for three big banks, lower for the rest.",
  "metrics": [
   {"id": "eurusd", "name": "US dollar", "axis": "Euro in dollars (higher means a weaker dollar)", "now": 1.0697, "now_date": "2026-12-21", "fmt": "${:.2f}", "flat": 0.015, "shift": 0.02, "up": "Weaker", "down": "Stronger"},
@@ -180,6 +180,11 @@
   {"topic": "Earnings", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "At risk", "view": "Collins expects Nvidia's to fall, and estimates have not moved yet", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
   {"topic": "Fed", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Lower", "view": "Daniel's only question on rates is whether cuts come early or late in the year", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
   {"topic": "Gold", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Higher", "view": "All three are long-term bulls; a stronger dollar is the first thing that would stop it", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
-  {"topic": "Oil", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Lower possible", "view": "Collins sees no quick end to the Iran war, but more supply and soft demand", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"}
+  {"topic": "Oil", "source": "Moses, Daniel and Collins (RiskReversal)", "date": "2026-12-23", "lean": "Lower possible", "view": "Collins sees no quick end to the Iran war, but more supply and soft demand", "url": "https://www.youtube.com/watch?v=HnsJNknfX-s"},
+  {"topic": "US dollar", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Flat to lower", "view": "Index about flat or slightly down by the second half; much depends on the euro", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
+  {"topic": "Earnings", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Slower growth", "view": "Chip companies earn more than in 2026, but growth slows sharply", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
+  {"topic": "Gold", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Higher long term", "view": "Hopes $3,500 holds; sees support at $3,200–3,300 if it does not", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
+  {"topic": "Liquidity", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Slowly rising", "view": "A debt-ceiling standoff lasting into Q3 would add more, as the Treasury spends its cash", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
+  {"topic": "AI spending", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Still growing", "view": "Slower than in 2026 but not rolling over; 2028 is an open question", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"}
  ]
 }
