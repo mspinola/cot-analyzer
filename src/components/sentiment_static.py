@@ -257,7 +257,9 @@ STAX_KEY = "stax"
 STAX_BLOCKS = ("score", "change", "bought", "sold")
 MEISLER_ID = "meisler"
 MEISLER_KEY = "meisler"
-MEISLER_BLOCKS = ("recent", "latest", "price", "after")
+#: Every block the card can hold; `meisler_card.blocks(poll)` is what one page draws
+#: (the last two need the S&P 500 index in the store).
+MEISLER_BLOCKS = meisler_card.BLOCKS + meisler_card.SCORED_BLOCKS
 PERCENTILES_ID = "percentiles"
 PERCENTILES_KEY = "percentiles"
 
@@ -801,7 +803,7 @@ def render(reads, colors, palette, generated_at=None, clientside_js=None, votes=
                              in zip(STAX_BLOCKS, stax_card.figures(stax))}
     if meisler is not None:
         payload[MEISLER_KEY] = {block: json.loads(fig.to_json()) for block, fig
-                                in zip(MEISLER_BLOCKS, meisler_card.figures(
+                                in zip(meisler_card.blocks(meisler), meisler_card.figures(
                                     meisler, reads[sentiment.DEFAULT_LOOKBACK].frame.get("spy")))}
     if say_do is not None:
         payload[SAY_DO_KEY] = json.loads(aaii_say_do.figure(
@@ -911,7 +913,7 @@ footer .prov {{ margin: 0 0 6px; }}
 <main>
 {_nav()}
 {_header(reads[sentiment.DEFAULT_LOOKBACK], allocation, bofa, stax, meisler)}
-{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_allocation_price_card(allocation_notes) if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}{_meisler_card() if meisler is not None else ""}
+{_survey_filter(absent)}{_tiles(tiles)}{_percentiles_card([k for k, _ in pct_blocks]) if pct_blocks else ""}{_naaim_card() if naaim is not None else ""}{_votes_card() if votes is not None else ""}{_allocation_card() if allocation is not None else ""}{_allocation_price_card(allocation_notes) if allocation is not None else ""}{_say_do_card() if say_do is not None else ""}{_bofa_card() if bofa is not None else ""}{_stax_card() if stax is not None else ""}{_meisler_card(meisler_card.blocks(meisler)) if meisler is not None else ""}
 {_card_open(sentiment.PRICE_TITLE, PRICE_ID, BOTH, summary=True)}{_sub(sentiment.PRICE_SUBTITLE, sentiment.PRICE_HOW_TO_READ)}<p class="caveat">{esc(sentiment.STUDY_LEAD)}</p><div class="controls"><div class="lookback" data-survey="{BOTH}" data-summary role="group" aria-label="Index lookback"><span>Index lookback</span>{buttons}</div>{switches}</div><div id="{PRICE_ID}"><div class="plot"></div></div><div class="notes" id="notes" data-survey="{BOTH}">{notes}</div></section>
 {_card_open(sentiment.COLUMNS_TITLE, COLUMNS_ID, BOTH)}{_sub(sentiment.COLUMNS_SUBTITLE, sentiment.COLUMNS_HOW_TO_READ)}<div id="{COLUMNS_ID}"><div class="plot"></div></div></section>
 <footer>{_provisional(reads[sentiment.DEFAULT_LOOKBACK])}{esc(sources)} Not investment advice.</footer>
@@ -1303,9 +1305,9 @@ def _stax_card():
                       stax_card.HOW_TO_READ, grid_class="votes-grid two", survey=SCHWAB)
 
 
-def _meisler_card():
-    # Four blocks: two across from 768px (2x2), like the AAII allocation card.
-    return _grid_card(meisler_card.TITLE, meisler_card.SUBTITLE, MEISLER_ID, MEISLER_BLOCKS,
+def _meisler_card(blocks=MEISLER_BLOCKS):
+    # Four blocks, or six with the scored pair: two across from 768px, never three.
+    return _grid_card(meisler_card.TITLE, meisler_card.SUBTITLE, MEISLER_ID, blocks,
                       meisler_card.HOW_TO_READ, grid_class="votes-grid two", survey=MEISLER)
 
 

@@ -26,13 +26,36 @@ def test_read_adds_the_net_spread_and_survives_a_missing_file(tmp_path):
     assert mc.read(empty) is None
 
 
+def test_the_weeks_read_off_her_chart_are_joined_ahead_and_marked(tmp_path):
+    old = pd.read_csv(mc.CHART, parse_dates=["date"])
+    typed = mc.read(mc.DATA)
+    assert (old["date"].dt.dayofweek == 5).all() and old["date"].is_unique
+    assert old["date"].max() < typed.frame.index[0] and old["votes"].isna().all()
+    assert ((old["up"] + old["down"] - 100).abs() < 0.01).all()
+    assert not typed.frame["estimated"].any() and mc.typed_from(typed) is None
+    poll = mc.read()
+    est = poll.frame["estimated"]
+    assert est.sum() == len(old) and len(poll.frame) == len(old) + (~est).sum()
+    assert poll.frame.index.is_monotonic_increasing and est[: len(old)].all()
+    assert mc.typed_from(poll) == poll.frame.index[len(old)]
+    # A chart week the typed file already has is the typed file's.
+    late = tmp_path / "late.csv"
+    late.write_text("date,up,down,votes,source\n2024-11-30,10,90,,x\n2024-12-07,10,90,,x\n")
+    joined = mc.read(mc.DATA, chart=late).frame
+    assert joined["estimated"].sum() == 1 and joined.loc["2024-12-07", "up"] == typed.frame["up"].iloc[0]
+    price, after = mc.figures(poll, _spy(poll))[2:]
+    assert any(a.text == "read off her chart" for a in price.layout.annotations)
+    assert price.data[0].customdata[0][1] and not price.data[0].customdata[-1][1]
+    assert any(f"{len(old)} read off her chart" in a.text for a in after.layout.annotations)
+
+
 def test_rank_counts_polls_at_or_below_the_newest(tmp_path):
     p = tmp_path / "f.csv"
     p.write_text("date,up,down,votes,source\n2026-01-03,60,40,10,https://x\n"
                  "2026-01-10,40,60,10,https://x\n2026-01-17,55,45,10,https://x\n")
     poll = mc.read(p)
     assert mc.rank(poll) == (2, 3)
-    assert "2nd most bullish of 3" in mc.price_figure(poll).layout.annotations[0].text
+    assert "2nd highest of 3" in mc.price_figure(poll).layout.annotations[0].text
 
 
 def _spy(poll):
@@ -117,7 +140,7 @@ def test_the_first_entry_seeds_the_store_and_the_card_reads_it(tmp_path):
     assert said.startswith("seeded") and "added 2026-12-26: Up 58.4, Down 41.6" in said
     poll = mc.read(store=tmp_path)
     assert mc.source_path(tmp_path) == tmp_path / mc.STORE_FILE
-    assert poll.last == pd.Timestamp("2026-12-26") and len(poll.frame) == len(mc.read(mc.DATA).frame) + 1
+    assert poll.last == pd.Timestamp("2026-12-26") and (~poll.frame["estimated"]).sum() == len(mc.read(mc.DATA).frame) + 1
     new = poll.frame.iloc[-1]
     assert (new["up"], new["down"], new["votes"], new["source"]) == (58.4, 41.6, 1802, URL)
     # Again with the same numbers: nothing to do. With others: refused, file unchanged.
@@ -171,3 +194,50 @@ def test_the_consensus_gather_reads_the_store_file_first(tmp_path):
     text = cg.meisler_poll(tmp_path)
     assert "Newest 2026-12-26: net +16.8" in text
     assert cg.week_saturday(dt.date(2026, 12, 21)) == dt.date(2026, 12, 19)
+
+
+def _scored(tmp_path, closes, rows):
+    """A poll file of `rows` ((Saturday, up), ...) read against daily `closes` from
+    Friday 2026-01-02."""
+    p = tmp_path / "s.csv"
+    p.write_text("date,up,down,votes,source\n" + "".join(
+        f"{d},{u},{100 - u},10,https://x\n" for d, u in rows))
+    index = pd.Series(closes, index=pd.bdate_range("2026-01-02", periods=len(closes)), dtype=float)
+    return mc.read(p, index=index)
+
+
+def test_calls_ask_which_100_points_the_index_closed_beyond_first(tmp_path):
+    # Friday 5000; then 5050, 5099.9 (not yet), 5100 (up, 3rd session); the next Friday
+    # 5120 falls 100 in one session; the last poll has nothing 100 away after it.
+    closes = [5000, 5050, 5099.9, 5100, 5110, 5120, 5020, 5030, 5040, 5050, 5060]
+    poll = _scored(tmp_path, closes, [("2026-01-03", 60), ("2026-01-10", 70),
+                                      ("2026-01-17", 50)])
+    got = mc.calls(poll)
+    assert got["base"].tolist() == [5000, 5120, 5060]
+    assert got["first"].tolist() == ["up", "down", None]
+    assert got["days"].tolist()[:2] == [3, 1]
+    assert got["right"].tolist() == [True, False, None]
+    rows, up_first = mc.hit_rates(poll)
+    assert rows[0] == ("Every decided poll", 1, 2) and up_first == 50
+    assert ("Majority said Up", 1, 2) in rows and all(r[0] != "Majority said Down" for r in rows)
+    assert mc.blocks(poll) == mc.BLOCKS + mc.SCORED_BLOCKS and len(mc.figures(poll)) == 6
+    right, marked = mc.figures(poll)[4:]
+    assert list(right.data[0].x[:1]) == [50] and len(marked.data[1].x) == 3
+
+
+def test_a_tie_a_close_chart_read_and_a_missing_index_get_no_verdict(tmp_path):
+    closes = [5000, 5100, 5200, 5300]
+    tie = _scored(tmp_path, closes, [("2026-01-03", 50)])
+    assert mc.calls(tie)["right"].tolist() == [None] and mc.hit_rates(tie) is None
+    assert mc.blocks(tie) == mc.BLOCKS and len(mc.figures(tie)) == 4
+    # A chart-read week 0.8 from even has a result but no side; 1.2 from even has both.
+    chart = tmp_path / "c.csv"
+    chart.write_text("date,up,down,votes,source\n2026-01-03,50.4,49.6,,x\n2026-01-10,50.6,49.4,,x\n")
+    typed = tmp_path / "t.csv"
+    typed.write_text("date,up,down,votes,source\n2026-01-17,60,40,10,https://x\n")
+    index = pd.Series([5000.0, 5100, 5200, 5300, 5400, 5500, 5600, 5700, 5800, 5900, 6000, 6100],
+                      index=pd.bdate_range("2026-01-02", periods=12))
+    got = mc.calls(mc.read(typed, chart=chart, index=index))
+    assert got["first"].tolist() == ["up", "up", "up"] and got["right"].tolist() == [None, True, True]
+    bare = mc.read(typed)
+    assert bare.index is None and mc.calls(bare) is None and mc.blocks(bare) == mc.BLOCKS
