@@ -1398,7 +1398,7 @@ def caption(read, local=True):
 
 def _stamp():
     """Keyed on the stores' dates rather than the clock: a delivery invalidates the
-    entry and nothing else does (the tape_context convention)."""
+    entry and nothing else does."""
     stamp = []
     for symbol in (NAAIM, NAAIM_PROVISIONAL, AAII_BULL, AAII_BEAR, AAII_BULL_PROVISIONAL,
                    AAII_BEAR_PROVISIONAL, PRICE):

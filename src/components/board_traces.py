@@ -68,9 +68,6 @@ WINDOW_DESC = ("13-week window", "26-week window", "52-week window", "full histo
 # wire format: renaming one silently resets a returning reader's choice.
 ORDER_CLASS = "class"
 
-# The heading of the block of tape-context rows (components.tape_context) drawn under
-# the markets whatever the order: ETF ratios on the board's windows, not positioning.
-CONTEXT_CLASS = "Tape context"
 ORDER_FLAT = "flat"
 ORDER_ALPHA = "alpha"
 
@@ -197,11 +194,10 @@ class MarketRead:
     state: str = const.SETUP_NONE
     is_equity: bool = False
     date: str = None
-    # False for a row with no detail page behind it (the tape-context ratios): its
+    # False for a row with no detail page behind it: its
     # marks carry no click target, so `clicked_market_href` stays put.
     linked: bool = True
-    # What the cells measure, for the hovers. The markets all measure one thing; a
-    # context row names its own ratio.
+    # What the cells measure, for the hovers.
     measure: str = "Commercial index"
     # An extra hover line saying what the poles mean, where "window low" does not.
     note: str = ""
@@ -280,7 +276,7 @@ def build_rows(reads, order=ORDER_CLASS):
     if order == ORDER_FLAT:
         # The Combined equity class (cotmetrics.contracts) is a second reading of
         # markets already on the board, so it stays out of the one ranking and follows
-        # it as its own block, the way the tape context follows the markets.
+        # it as its own block.
         twins = [pair for pair in scored if read_is_twin(pair[1])]
         ranked = sorted((pair for pair in scored if not read_is_twin(pair[1])),
                         key=lambda pair: pair[0], reverse=True)
@@ -319,27 +315,6 @@ def build_rows(reads, order=ORDER_CLASS):
                              asset_class=asset_class, read=read)
                     for _, read in markets)
     return rows, skipped
-
-
-def build_context_rows(reads):
-    """`(rows, skipped)` for the tape-context block: a spacer, its heading, then the
-    rows in the order given, whatever the board's order setting.
-
-    Not folded into `build_rows` because these rows answer to none of its orders:
-    ORDER_FLAT's one-gradient claim is about positioning, and a ratio sorted into the
-    middle of it would read as a market. Empty when nothing is readable, so a board
-    with no price store draws no heading over nothing.
-    """
-    kept, skipped = [], []
-    for read in reads:
-        (kept if crowding_score(read) is not None else skipped).append(read)
-    if not kept:
-        return [], [r.symbol or r.asset for r in skipped]
-    rows = [BoardRow(kind="spacer", label="", asset_class=CONTEXT_CLASS),
-            BoardRow(kind="class", label=CONTEXT_CLASS, asset_class=CONTEXT_CLASS)]
-    rows.extend(BoardRow(kind="market", label=read.asset,
-                         asset_class=CONTEXT_CLASS, read=read) for read in kept)
-    return rows, [r.symbol or r.asset for r in skipped]
 
 
 def figure_height(rows):
