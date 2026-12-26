@@ -82,6 +82,13 @@ Pushes use root's existing GitHub key (the one its other clones use). Then run
   needed for new weeks. The first entry seeds that file from
   `src/components/meisler_poll.csv`, the history read on 2026-12-21. The polls are
   public posts; the page shows the shares, vote counts and links.
+  The weeks before December 2024 (back to May 2020) are estimates read off a chart she
+  posted on 2026-12-20, in `src/components/meisler_poll_chart.csv` (net spread only, no
+  votes; `scripts/read_meisler_chart.py` is how). The card joins them from the repo and
+  marks them; they are never written to the store file.
+  The card's last two blocks (was the majority right) score each poll against the S&P
+  500's daily closes, marketdata's `SPX` (^GSPC, fetched by the 17:30 equities task);
+  where the store has no `SPX` yet the card draws without them.
 - Code: pulled with the app's deploy. A plotly upgrade needs nothing, because the page
   loads the plotly.js release the installed plotly bundles.
 - Log: `/var/log/publish_surveys.log`. Each run starts with a `rendering` line.

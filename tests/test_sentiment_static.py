@@ -465,7 +465,7 @@ def test_the_meisler_card_is_drawn_dated_credited_and_filtered():
     from components import meisler_card as mc
     poll = mc.read()
     page = st.render(_reads(), COLORS, PALETTE, meisler=poll)
-    assert set(_payload(page)[st.MEISLER_KEY]) == set(st.MEISLER_BLOCKS)
+    assert set(_payload(page)[st.MEISLER_KEY]) == set(mc.blocks(poll))
     assert f'data-card="{st.MEISLER_ID}" data-survey="{st.MEISLER}"' in page
     assert f"Meisler <b>{st._date(poll.last)}</b>" in page
     assert html.escape(mc.SOURCE) in page.split("<footer>")[1].split("</footer>")[0]
