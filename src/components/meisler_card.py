@@ -62,7 +62,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 import viz_constants as vc
-from components import bofa_card, sentiment
+from components import aaii_votes, bofa_card, sentiment
 from components.plot_colors import hex_to_rgba
 
 #: The history as read on 2026-12-21: the store file's seed, and its stand-in.
@@ -521,6 +521,6 @@ def figures(poll, spy=None):
     figs = (recent_figure(poll), latest_figure(poll), price_figure(poll, spy),
             outcomes_figure(poll, spy))
     if hit_rates(poll) is None:
-        return figs
-    return figs + (right_figure(poll), calls_figure(poll))
+        return aaii_votes.fold_hover_name(*figs)
+    return aaii_votes.fold_hover_name(*figs, right_figure(poll), calls_figure(poll))
 

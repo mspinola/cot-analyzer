@@ -62,4 +62,5 @@ def figures(colors, palette, naaim=None, votes=None):
     if votes is not None:
         out.append(("votes", aaii_votes.latest_figure(votes, colors)))
         out.append(("bulls_bears", aaii_votes.spread_figure_percentiles(votes, palette)))
+    aaii_votes.fold_hover_name(*(fig for _, fig in out))
     return out
