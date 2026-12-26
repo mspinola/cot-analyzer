@@ -82,6 +82,12 @@ CLOSE_CALL = 1.0
 #: The card's blocks: the first four always, the last two with the index.
 BLOCKS = ("recent", "latest", "price", "after")
 SCORED_BLOCKS = ("right", "calls")
+#: The blocks drawn across the whole card rather than in half of it: six and a half
+#: years of weekly bars, and two years of dots on the index, are cramped at half width.
+WIDE_BLOCKS = ("price", "calls")
+#: A wide block's height on the published page off a phone, in px. At its own height
+#: (230 or 290) a chart drawn across the whole card is long and low.
+WIDE_HEIGHT = 380
 #: Polls on the marked index chart: about two years.
 CALLS_WEEKS = 104
 MUTED_COLOR = "#8b949e"
