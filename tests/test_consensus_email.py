@@ -215,3 +215,18 @@ def test_the_env_file_is_parsed_for_the_wanted_keys_only(tmp_path):
     got = sce.read_env_file(f)
     assert got == {"EMAIL_USER": "later@x.test", "CONSENSUS_EMAIL": "1"}
     assert sce.resolve_env(f, base={"CONSENSUS_EMAIL": "0"})["CONSENSUS_EMAIL"] == "0"
+
+
+def test_the_log_does_not_count_the_operators_own_subscription_as_missed(weeks, env,
+                                                                      monkeypatch):
+    """An operator subscribed to their own list got the operator copy; the log said
+    '0/1 subscribers', which read as a failed send."""
+    lines = []
+    monkeypatch.setattr(subscribers.utils.cot_logger, "info", lines.append)
+    _, t = subscribers.subscribe("operator@example.test", env, list_name="consensus")
+    subscribers.confirm(t, env, list_name="consensus")
+    smtp = StubSMTP()
+    assert subscribers.send_consensus_everywhere(env=env, smtp_factory=lambda: smtp) == 0
+    assert [to for to, _ in smtp.sent] == ["operator@example.test"]
+    assert any("0 of 0 other subscribers (the operator's own subscription" in line
+               for line in lines)

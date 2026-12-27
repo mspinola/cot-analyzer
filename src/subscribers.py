@@ -440,10 +440,11 @@ def send_consensus_everywhere(edition=None, env=None, smtp_factory=None):
         server.login(sender, password)
         operator = consensus_email.build_message(edition, sender, receiver)
         server.sendmail(sender, receiver, operator.as_string())
-        sent = 0
+        sent = skipped = 0
         for email, token in subs:
             if email == normalize_email(receiver):
-                continue  # the operator already has this week's copy
+                skipped += 1  # the operator already has this week's copy
+                continue
             try:
                 msg = consensus_email.build_message(
                     edition, sender, email,
@@ -455,7 +456,13 @@ def send_consensus_everywhere(edition=None, env=None, smtp_factory=None):
                     f"subscribers: consensus send to {email} failed, skipping: {e}")
     finally:
         server.quit()
+    # Said as "N of M" over the subscribers actually mailed, with the operator's own
+    # subscription named, so "0/1" never reads as a failure when the one subscriber
+    # is the operator and already had the copy above.
+    others = len(subs) - skipped
+    note = " (the operator's own subscription was covered by the operator copy)" \
+        if skipped else ""
     utils.cot_logger.info(
         f"subscribers: consensus {edition.week} sent to the operator and "
-        f"{sent}/{len(subs)} subscribers.")
+        f"{sent} of {others} other subscribers{note}.")
     return sent
