@@ -122,7 +122,7 @@
    "Biggest risk to this trader: the breakout sticks. Roberts puts the 200-day at 7,391 and wants one full session above it before adding. A strong breadth day early in the week would pull more fence-sitters in.",
    "What would flip them bullish: dovish Fed minutes on Wednesday, or 42 Macro's model leaving cash (it still expects that within one to two months).",
    "What would flip them back to bearish: a close back under the 200-day average, or a rare-earth ban from Beijing in a thin holiday market.",
-   "Most crowded legs now: short credit, long cyber and long the dollar. Speculators' net long in dollar index futures sits at the 94th percentile of the last three years (Dec 16)."
+   "Most crowded legs now: short credit, long cyber and long the dollar. Speculators' net long in dollar index futures sits at the 94th percentile of the last three years (Dec 21)."
   ],
   "note": "Claude's synthesis of the scores, not any one source's view."
  },
@@ -1318,16 +1318,16 @@
    "date": "2026-12-10",
    "next": "2027-01-12"
   },
-  "funds_date": "2026-12-16",
-  "funds_prev": "2026-12-08",
+  "funds_date": "2026-12-21",
+  "funds_prev": "2026-12-14",
   "crops": [
    {
     "crop": "Corn",
     "price": "$4.46 a bushel, +1.0% on the week (March future, Dec 24)",
     "usda": "US ending stocks raised by 100 million bushels to 1.858 billion on weaker exports; the trade expected 1.775 billion. Farm price unchanged at $4.60.",
     "funds": {
-     "net": -203136,
-     "change": -75895,
+     "net": -227812,
+     "change": -64116,
      "low": -353983,
      "high": 431062
     },
@@ -1350,8 +1350,8 @@
     "price": "$12.79 a bushel, +0.6% on the week (January future, Dec 24)",
     "usda": "US ending stocks unchanged at 300 million bushels, as the trade expected. Farm price unchanged at $12.10.",
     "funds": {
-     "net": 112920,
-     "change": -4441,
+     "net": 122245,
+     "change": -2570,
      "low": -185750,
      "high": 266031
     },
@@ -1374,8 +1374,8 @@
     "price": "$5.50 a bushel, unchanged on the week (March future, Dec 24)",
     "usda": "US ending stocks up 5 million bushels to 748 million; world stocks raised too. Farm price cut by 10 cents to $6.10.",
     "funds": {
-     "net": -86163,
-     "change": -6918,
+     "net": -81876,
+     "change": -2446,
      "low": -126895,
      "high": 14654
     },
@@ -1395,12 +1395,12 @@
    }
   ],
   "bullets": [
-   "Soybeans have the only bull this week, and it is a weather call: Brazil's forecast stayed hot and dry through Dec 24. Funds were already net long.",
-   "The crowded side is short corn. Karen Braun counted 14 straight weeks of fund selling, a record, while weekly corn export sales hit a six-week high.",
+   "Soybeans have the only bull this week, and it is a weather call: Brazil's forecast stayed hot and dry through Dec 24. Funds are already net long, by 122,000 contracts.",
+   "The crowded side is short corn. Funds sold another 64,000 contracts in a week and are net short 228,000, which Karen Braun calls a December record, while weekly corn export sales hit a six-week high.",
    "The US–China truce that was due to run out on Jan 10 was extended to July 10, with no new purchase amounts. China could still answer the chip bill with farm goods.",
    "What could change it: USDA's next supply and demand report on Jan 12, and rain in Brazil before then."
   ],
-  "note": "The fund positions are the same Dec 16 figures as last week; no newer report was in the store on Sunday. Karen Braun and Mike Castle posted data but no price view this week, and Commodity Week had no episode.",
+  "note": "Fund positions are as of Monday Dec 21, compared with Monday Dec 14, a full week apart. The CFTC now reports twice a week, and the Wednesday Dec 23 report was not out by Sunday. The Dec 20 file used Wednesday Dec 16. Karen Braun and Mike Castle posted data but no price view this week, and Commodity Week had no episode.",
   "links": [
    {
     "label": "USDA WASDE, Dec 10",
