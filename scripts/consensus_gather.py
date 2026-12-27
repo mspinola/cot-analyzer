@@ -724,31 +724,59 @@ def prices(store: Path, week: dt.date) -> str:
 
 AG_CROPS = (("ZC", "Corn"), ("ZS", "Soybeans"), ("ZW", "Wheat"))   # ZW: Chicago SRW
 AG_RANGE_WEEKS = 156
+#: The CFTC's first Monday snapshot. From here a Monday-dated report is the mid-week extra
+#: (out on Wednesday) and the Wednesday-dated one (out on Friday) continues the weekly
+#: series; before it, a Monday date was a holiday week's only report.
+SEMIWEEKLY_FROM = dt.date(2026, 12, 14)
+
+
+def cot_reports(dates, day: dt.date) -> tuple[list[dt.date], dt.date]:
+    """(the report dates to read, oldest first, and the one the newest is compared with),
+    from every report date on file, for a page built on `day`.
+
+    The weekly series, unless a Monday snapshot is newer than every weekly report out by
+    then: a holiday held the Wednesday report back (Christmas week 2026 stopped at Dec 16
+    with Dec 21 already in the store). That snapshot then goes on the end, compared with
+    the Monday before it so the change still spans one week, or with the last weekly report
+    at least five days older when there is none.
+
+    A report counts from two days after its date, when it is published, so a rebuilt week
+    never shows numbers its readers could not have had."""
+    out = sorted({d for d in dates if d <= day - dt.timedelta(days=2)})
+    extra = [d for d in out if d >= SEMIWEEKLY_FROM and d.weekday() == 0]
+    weekly = [d for d in out if d not in extra]
+    if extra and weekly and extra[-1] > weekly[-1]:
+        now = extra[-1]
+        before = [d for d in extra if d == now - dt.timedelta(days=7)] \
+            or [d for d in weekly if (now - d).days >= 5]
+        if before:
+            return weekly + [now], before[-1]
+    if len(weekly) < 2:
+        raise ValueError("no weekly reports")
+    return weekly, weekly[-2]
 
 
 def ag_funds(store: Path, day: dt.date) -> dict:
-    """Managed money's net position per crop as of the newest weekly CFTC report released
-    by `day`, in the shape the week's `ags` section takes. Futures and options combined,
-    the basis the grain press quotes. Weekly reports only (cotdata drops the Monday
-    snapshots), so `change` always spans one report week.
-
-    A report counts from two days after its date: positions are as of Wednesday and come
-    out on Friday, so a rebuilt week never shows numbers its readers could not have had."""
+    """Managed money's net position per crop as of the newest CFTC report released by `day`
+    (`cot_reports` picks it), in the shape the week's `ags` section takes. Futures and
+    options combined, the basis the grain press quotes."""
     os.environ.setdefault("COTDATA_STORE", str(store))
     from cotdata import get_cot
     out, dates = {"crops": []}, set()
     for sym, crop in AG_CROPS:
-        df = get_cot(sym, report="disagg", combined=True)
-        df = df[df.index.date <= day - dt.timedelta(days=2)]
-        net = (df["M_Money_Positions_Long_All"].astype(float)
-               - df["M_Money_Positions_Short_All"].astype(float)).dropna()
-        if len(net) < 2:
-            raise ValueError(f"{sym}: no weekly reports in {store}")
-        span = net.iloc[-AG_RANGE_WEEKS:]
-        dates.add((net.index[-1].date().isoformat(), net.index[-2].date().isoformat()))
+        df = get_cot(sym, report="disagg", combined=True, cadence="all")
+        series = (df["M_Money_Positions_Long_All"].astype(float)
+                  - df["M_Money_Positions_Short_All"].astype(float)).dropna()
+        net = {t.date(): int(v) for t, v in series.items()}
+        try:
+            reports, before = cot_reports(net, day)
+        except ValueError as e:
+            raise ValueError(f"{sym}: {e} in {store}") from None
+        now, span = reports[-1], [net[d] for d in reports[-AG_RANGE_WEEKS:]]
+        dates.add((now.isoformat(), before.isoformat()))
         out["crops"].append({"crop": crop, "funds": {
-            "net": int(net.iloc[-1]), "change": int(net.iloc[-1] - net.iloc[-2]),
-            "low": int(span.min()), "high": int(span.max())}})
+            "net": net[now], "change": net[now] - net[before],
+            "low": min(span), "high": max(span)}})
     if len(dates) != 1:
         raise ValueError(f"the crops are on different reports: {sorted(dates)}")
     out["funds_date"], out["funds_prev"] = dates.pop()
@@ -800,20 +828,13 @@ DOLLAR_INDEX = "098662"
 
 def dollar_cot(rows: list[dict], day: dt.date) -> dict:
     """Speculators' (non-commercial) net position in dollar index futures as of the newest
-    weekly report out by `day`, with its three-year range. `pct` is the share of the other
-    reports in that range with a lower net. `rows` are the CFTC's own, in any order.
-
-    The Monday snapshots the CFTC began on 2026-12-14 are dropped, as on the rest of the
-    page, and a report counts from two days after its date, when it is published."""
-    net = {}
-    for r in rows:
-        d = dt.date.fromisoformat(r["report_date_as_yyyy_mm_dd"][:10])
-        if d > day - dt.timedelta(days=2) or (d >= dt.date(2026, 12, 14) and d.weekday() == 0):
-            continue
-        net[d] = int(r["noncomm_positions_long_all"]) - int(r["noncomm_positions_short_all"])
-    dates = sorted(net)[-AG_RANGE_WEEKS:]
-    if len(dates) < 2:
-        raise ValueError("no weekly dollar index reports")
+    report out by `day` (`cot_reports` picks it, as for the grains), with its three-year
+    range. `pct` is the share of the other reports in that range with a lower net. `rows`
+    are the CFTC's own, in any order."""
+    net = {dt.date.fromisoformat(r["report_date_as_yyyy_mm_dd"][:10]):
+           int(r["noncomm_positions_long_all"]) - int(r["noncomm_positions_short_all"])
+           for r in rows}
+    dates = cot_reports(net, day)[0][-AG_RANGE_WEEKS:]
     span = [net[d] for d in dates]
     now = span[-1]
     return {"date": dates[-1].isoformat(), "net": now, "low": min(span), "high": max(span),

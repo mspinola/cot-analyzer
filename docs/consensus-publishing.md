@@ -339,9 +339,12 @@ flowchart LR
 ```
 
 The fund cell is drawn from four numbers per crop: managed money's net position in futures
-and options combined, its change since the weekly report before, and the lowest and highest
-net of the last 156 weekly reports. Since December 16, 2026 the CFTC also publishes a Monday snapshot;
-the section keeps to the weekly series, like the rest of the app. Wheat is Chicago (SRW).
+and options combined, its change since the report a week before, and the lowest and highest
+net of the last 156 weekly reports. Since December 16, 2026 the CFTC also publishes a Monday
+snapshot. The section keeps to the weekly series unless a Monday snapshot is newer than every
+weekly report out by that Sunday, as when a holiday holds up the Friday release; then it shows
+the Monday one against the Monday before it (`cot_reports` in `scripts/consensus_gather.py`).
+The dollar index row on the outlook page follows the same rule. Wheat is Chicago (SRW).
 
 ## The year page: the stories that lasted
 

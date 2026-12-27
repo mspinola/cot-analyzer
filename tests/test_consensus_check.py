@@ -805,7 +805,7 @@ def test_ag_podcasts_are_read_with_transcripts_but_are_not_voices(tmp_path, monk
 def _fake_cot(monkeypatch, frames):
     import types
     mod = types.ModuleType("cotdata")
-    mod.get_cot = lambda sym, report, combined: frames[sym]
+    mod.get_cot = lambda sym, report, combined, cadence: frames[sym]
     monkeypatch.setitem(sys.modules, "cotdata", mod)
 
 
@@ -824,13 +824,53 @@ def test_fund_positioning_uses_only_reports_out_by_the_sunday(tmp_path, monkeypa
     assert "NOT READ" in note and "different reports" in note and "- USDA: n" in note
 
 
+@pytest.mark.parametrize("day, dates, newest, before", [
+    # a normal Sunday: Friday's Wednesday-dated report is out, the Mondays are left out
+    ("2026-12-20", ["12-08", "12-14", "12-16"], "12-16", "12-08"),
+    ("2026-12-27", ["12-08", "12-14", "12-16", "12-21", "12-23"], "12-23", "12-16"),
+    # Christmas week: no Dec 23 report by Sunday, so Monday against the Monday before
+    ("2026-12-27", ["12-08", "12-14", "12-16", "12-21"], "12-21", "12-14"),
+    # no Monday a week earlier: the last weekly report at least five days older
+    ("2026-12-27", ["12-08", "12-16", "12-21"], "12-21", "12-16"),
+    # the first snapshot is six days after the last weekly report
+    ("2026-12-16", ["12-01", "12-08", "12-14"], "12-14", "12-08"),
+    # Monday's report is not out until Wednesday
+    ("2026-12-22", ["12-08", "12-14", "12-16", "12-21"], "12-16", "12-08"),
+    # before the CFTC went to two a week, a Monday date was a holiday week's only report
+    ("2026-12-11", ["11-24", "11-30", "12-08"], "12-08", "11-30"),
+])
+def test_a_monday_report_stands_in_only_when_no_weekly_one_is_newer(day, dates, newest, before):
+    d = lambda s: dt.date.fromisoformat(f"2026-{s}")   # noqa: E731
+    reports, prev = gather.cot_reports(map(d, dates), dt.date.fromisoformat(day))
+    assert (reports[-1], prev) == (d(newest), d(before))
+    # at most one Monday snapshot, on the end: the range stays one reading a week
+    assert not [x for x in reports[:-1] if x >= gather.SEMIWEEKLY_FROM and x.weekday() == 0]
+
+
+def test_fund_positioning_falls_back_to_monday_in_a_holiday_week(tmp_path, monkeypatch):
+    import pandas as pd
+    idx = pd.to_datetime(["2026-12-08", "2026-12-14", "2026-12-16", "2026-12-21"])
+    df = pd.DataFrame({"M_Money_Positions_Long_All": [10, 5, 20, 30],
+                       "M_Money_Positions_Short_All": [40, 95, 25, 80]}, index=idx)
+    _fake_cot(monkeypatch, {"ZC": df, "ZS": df, "ZW": df})
+    got = gather.ag_funds(tmp_path, dt.date(2026, 12, 27))
+    assert (got["funds_date"], got["funds_prev"]) == ("2026-12-21", "2026-12-14")
+    # the change is Monday to Monday; the older Monday's -90 stays out of the range
+    assert got["crops"][0]["funds"] == {"net": -50, "change": 40, "low": -50, "high": -5}
+
+
 def test_dollar_index_positioning_skips_monday_snapshots_and_unpublished_reports():
     def row(date, net):
         return {"report_date_as_yyyy_mm_dd": f"{date}T00:00:00.000",
                 "noncomm_positions_long_all": str(100 + net), "noncomm_positions_short_all": "100"}
     rows = [row("2026-12-23", 99), row("2026-12-21", 80), row("2026-12-16", 40),
             row("2026-12-14", 70), row("2026-12-08", 10), row("2026-12-01", 50)]
+    assert gather.dollar_cot(rows, dt.date(2026, 12, 25)) == {
+        "date": "2026-12-23", "net": 99, "low": 10, "high": 99, "pct": 100}
+    # Dec 23 is not out yet, so Monday's report stands in; the older Monday (70) does not count
     assert gather.dollar_cot(rows, dt.date(2026, 12, 24)) == {
+        "date": "2026-12-21", "net": 80, "low": 10, "high": 80, "pct": 100}
+    assert gather.dollar_cot(rows, dt.date(2026, 12, 20)) == {
         "date": "2026-12-16", "net": 40, "low": 10, "high": 50, "pct": 50}
     with pytest.raises(ValueError):
         gather.dollar_cot(rows[:1], dt.date(2026, 12, 24))
