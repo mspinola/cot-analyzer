@@ -1,16 +1,16 @@
 {
  "schema": 1,
  "year": 2027,
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "summary": "The professionals expect a good year for stocks, a Fed that finishes hiking in the first half, lower oil and higher gold. Most banks also see a weaker dollar by December, but usually after a strong first quarter, and JPMorgan sees it stronger. Bond yields split them: about flat for three big banks, lower for the rest.",
  "metrics": [
-  {"id": "eurusd", "name": "US dollar", "axis": "Euro in dollars (higher means a weaker dollar)", "now": 1.0697, "now_date": "2026-12-21", "fmt": "${:.2f}", "flat": 0.015, "shift": 0.02, "up": "Weaker", "down": "Stronger"},
-  {"id": "spx", "name": "S&P 500", "axis": "Index level", "now": 7349, "now_date": "2026-12-21", "fmt": "{:,.0f}", "flat": 150, "shift": 100, "up": "Higher", "down": "Lower"},
+  {"id": "eurusd", "name": "US dollar", "axis": "Euro in dollars (higher means a weaker dollar)", "now": 1.0709, "now_date": "2026-12-24", "fmt": "${:.2f}", "flat": 0.015, "shift": 0.02, "up": "Weaker", "down": "Stronger"},
+  {"id": "spx", "name": "S&P 500", "axis": "Index level", "now": 7431, "now_date": "2026-12-24", "fmt": "{:,.0f}", "flat": 150, "shift": 100, "up": "Higher", "down": "Lower"},
   {"id": "eps", "name": "S&P 500 earnings", "axis": "2027 earnings per share", "now": null, "now_date": null, "fmt": "${:,.0f}", "flat": 0, "shift": 3, "up": "Higher", "down": "Lower"},
-  {"id": "fedfunds", "name": "Fed funds rate", "axis": "Percent, middle of the range", "now": 4.125, "now_date": "2026-12-21", "fmt": "{:.2f}%", "flat": 0.12, "shift": 0.2, "up": "Higher", "down": "Lower"},
-  {"id": "us10y", "name": "10-year Treasury yield", "axis": "Percent", "now": 5.02, "now_date": "2026-12-21", "fmt": "{:.2f}%", "flat": 0.1, "shift": 0.1, "up": "Higher", "down": "Lower"},
-  {"id": "gold", "name": "Gold", "axis": "Dollars an ounce", "now": 3636, "now_date": "2026-12-21", "fmt": "${:,.0f}", "flat": 100, "shift": 100, "up": "Higher", "down": "Lower"},
-  {"id": "brent", "name": "Brent oil", "axis": "Dollars a barrel", "now": 90.81, "now_date": "2026-12-21", "fmt": "${:,.0f}", "flat": 3, "shift": 3, "up": "Higher", "down": "Lower"}
+  {"id": "fedfunds", "name": "Fed funds rate", "axis": "Percent, middle of the range", "now": 4.125, "now_date": "2026-12-24", "fmt": "{:.2f}%", "flat": 0.12, "shift": 0.2, "up": "Higher", "down": "Lower"},
+  {"id": "us10y", "name": "10-year Treasury yield", "axis": "Percent", "now": 5.03, "now_date": "2026-12-24", "fmt": "{:.2f}%", "flat": 0.1, "shift": 0.1, "up": "Higher", "down": "Lower"},
+  {"id": "gold", "name": "Gold", "axis": "Dollars an ounce", "now": 3647, "now_date": "2026-12-24", "fmt": "${:,.0f}", "flat": 100, "shift": 100, "up": "Higher", "down": "Lower"},
+  {"id": "brent", "name": "Brent oil", "axis": "Dollars a barrel", "now": 87.96, "now_date": "2026-12-24", "fmt": "${:,.0f}", "flat": 3, "shift": 3, "up": "Higher", "down": "Lower"}
  ],
  "signals": {
   "title": "Is the dollar turning?",
@@ -69,7 +69,8 @@
   "Fed officials (median dot)": "official",
   "US Energy Department (EIA)": "official",
   "Analyst consensus (bottom-up)": "poll",
-  "Real Investment Advice / Lance Roberts": "newsletter"
+  "Real Investment Advice / Lance Roberts": "newsletter",
+  "Robin J Brooks": "newsletter"
  },
  "calls": [
   {"metric": "spx", "source": "Deutsche Bank", "date": "2026-12-20", "value": 9000, "listed": true, "url": "https://aktiencheck.de/en/artikel/sp-500-kursziele-2027-wall-street-banken-ueberblick-17-prozent-2026-12-08"},
@@ -157,7 +158,12 @@
   {"metric": "brent", "source": "US Energy Department (EIA)", "date": "2026-12-08", "value": 77, "basis": "Q4 average", "note": "Its full-year average is $85", "url": "https://invezz.com/news/2026/12/21/gold-oil-2027/"},
   {"metric": "brent", "source": "Bank of America", "date": "2026-12-01", "value": 80, "basis": "full-year average", "url": "https://investingnews.com/bofa-global-research-sees-steady-global-economic-growth-in-2027-boosted-by-continued-strong-ai-capex/"},
   {"metric": "brent", "source": "Macquarie", "date": "2026-12-04", "value": 78, "basis": "full-year average", "url": "https://discoveryalert.com/analysis/brent-crude-price-forecast-2027-december-2026/"},
-  {"metric": "brent", "source": "Spectra trader survey", "date": "2026-12-16", "value": 77.5, "low": 70, "high": 85, "note": "Most common answer (50%)", "url": "https://www.spectramarkets.com/"}
+  {"metric": "brent", "source": "Spectra trader survey", "date": "2026-12-16", "value": 77.5, "low": 70, "high": 85, "note": "Most common answer (50%)", "url": "https://www.spectramarkets.com/"},
+  {"metric": "spx", "source": "Real Investment Advice / Lance Roberts", "date": "2026-12-26", "value": 7870, "low": 6440, "high": 9530, "note": "Base case; a recession would take it to 5,670", "url": "https://realinvestmentadvice.com/resources/blog/the-santa-rally-reclaims-the-200-day/"},
+  {"metric": "eurusd", "source": "Crédit Agricole", "date": "2026-12-04", "value": 1.17, "url": "https://pro.edgex.exchange/en-US/news/article/credit-agricole-bearish-us-dollar-2027"},
+  {"metric": "gold", "source": "Robin J Brooks", "date": "2026-12-22", "value": 4000, "note": "More only if the Fed turns, which he thinks needs a sharp fall in stocks", "url": "https://robinjbrooks.substack.com/p/gold-feels-trapped"},
+  {"metric": "gold", "source": "Société Générale", "date": "2026-11-24", "value": 5000, "listed": true, "url": "https://investinglive.com/commodities/gold-s-road-back-to-5-000-four-big-banks-bet-on-recovery-but-the-fed-sets-the-pace/"},
+  {"metric": "brent", "source": "Barclays", "date": "2026-12-10", "value": 88, "was": 85, "basis": "full-year average", "note": "Sees the risks skewed higher (Dec 21)", "url": "https://investinglive.com/commodities/barclays-doubts-the-2027-oil-glut-and-sees-upside-risk-to-its-88-brent-forecast/"}
  ],
  "reads": [
   {"topic": "US dollar", "source": "Spectra trader survey", "date": "2026-12-16", "lean": "Up, then down", "view": "53% see it up in Q1, then down; 20% down all year", "url": "https://www.spectramarkets.com/"},
@@ -185,6 +191,9 @@
   {"topic": "Earnings", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Slower growth", "view": "Chip companies earn more than in 2026, but growth slows sharply", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
   {"topic": "Gold", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Higher long term", "view": "Hopes $3,500 holds; sees support at $3,200–3,300 if it does not", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
   {"topic": "Liquidity", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Slowly rising", "view": "A debt-ceiling standoff lasting into Q3 would add more, as the Treasury spends its cash", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
-  {"topic": "AI spending", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Still growing", "view": "Slower than in 2026 but not rolling over; 2028 is an open question", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"}
+  {"topic": "AI spending", "source": "Lyn Alden", "date": "2026-12-23", "lean": "Still growing", "view": "Slower than in 2026 but not rolling over; 2028 is an open question", "url": "https://www.youtube.com/watch?v=_IgOzpDCL7U"},
+  {"topic": "Growth", "source": "Robin J Brooks", "date": "2026-12-25", "lean": "Slower", "view": "Expects 1.5% growth to late 2027 against a 2.2% consensus, with recession risk", "url": "https://robinjbrooks.substack.com/p/my-outlook-for-us-growth-in-2027"},
+  {"topic": "Fed", "source": "BlacklionCTA", "date": "2026-12-24", "lean": "Lower", "view": "Short rates end 2027 below where they start it; one bear market away from cuts", "url": "https://blacklioncta.substack.com/p/blacklion-preflight-for-2027"},
+  {"topic": "Stocks", "source": "UBS Wealth Management", "date": "2026-12-16", "lean": "Spread out", "view": "Use rallies to cut concentrated positions; prefer equal-weight stocks and high-quality bonds", "url": "https://news.theideafarm.com/p/12-27"}
  ]
 }

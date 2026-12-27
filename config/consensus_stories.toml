@@ -80,3 +80,9 @@ id = "nvidia-hearing"
 title = "Nvidia chip-smuggling hearing"
 theme = "Politics and policy"
 about = "Washington's scrutiny of Nvidia: the chip-smuggling scandal, Senate hearings, subpoenas, export controls. Not the AI selloff as such (ai-unwind)."
+
+[[story]]
+id = "ai-cyberattacks"
+title = "AI-powered hacking"
+theme = "AI and tech"
+about = "AI-driven cyberattacks as a risk to companies, markets or crypto. The fear itself, not the case for owning cybersecurity stocks (cyber-growth-sleeve)."
