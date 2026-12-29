@@ -43,7 +43,7 @@ def test_the_weeks_read_off_her_chart_are_joined_ahead_and_marked(tmp_path):
     late.write_text("date,up,down,votes,source\n2024-11-30,10,90,,x\n2024-12-07,10,90,,x\n")
     joined = mc.read(mc.DATA, chart=late).frame
     assert joined["estimated"].sum() == 1 and joined.loc["2024-12-07", "up"] == typed.frame["up"].iloc[0]
-    price, after = mc.figures(poll, _spy(poll))[2:]
+    price, after = mc.figures(poll, _spy(poll))[2:4]
     assert any(a.text == "read off her chart" for a in price.layout.annotations)
     assert price.data[0].customdata[0][1] and not price.data[0].customdata[-1][1]
     assert any(f"{len(old)} read off her chart" in a.text for a in after.layout.annotations)
@@ -92,7 +92,7 @@ def test_outcomes_group_by_the_up_share(tmp_path):
 def test_the_figures_carry_the_newest_poll():
     poll = mc.read()
     spy = _spy(poll)
-    recent, latest, price, after = mc.figures(poll, spy)
+    recent, latest, price, after = mc.figures(poll, spy)[:4]
     new = poll.frame.iloc[-1]
     assert len(recent.data[0].y) == min(mc.RECENT_WEEKS, len(poll.frame))
     assert recent.data[0].y[-1] == new["net"] and recent.data[0].text[-1] == f"{new['net']:+.0f}"
@@ -108,7 +108,7 @@ def test_the_figures_carry_the_newest_poll():
     cells = [a.text for a in after.layout.annotations]
     assert any(t.startswith("Every poll") for t in cells) and any("% up" in t for t in cells)
     # Without SPY the poll still draws, and the table says why it is empty.
-    _, _, alone, empty = mc.figures(poll)
+    _, _, alone, empty = mc.figures(poll)[:4]
     assert len(alone.data) == 1
     assert any("No SPY" in a.text for a in empty.layout.annotations)
 
