@@ -170,6 +170,16 @@ the 19:00 page went up with yesterday's breadth. Nothing here waits on Norgate: 
 futures run is after both. An unchanged page pushes nothing. Log:
 `/var/log/publish_internals.log`.
 
+## When data stops arriving
+
+`scripts/check_internals_feed.py`, 20:30 daily in the same cron file, mails the operator
+when the last market session is missing from the prices or the breadth series, naming the
+series and what to check. One email per missed session; holidays and weekends are not
+faults. It exists because on 2026-12-28 the Claude app's sign-in on the Windows box had
+expired, both breadth routines were skipped, and the page went up with that day's prices
+beside the breadth of the 24th. Without `--send` it only prints. `--test-email` checks the
+mail setup.
+
 ## View counting
 
 The publisher adds the view beacon (`p=internals`) and the GoatCounter tag (path
