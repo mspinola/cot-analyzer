@@ -180,7 +180,7 @@ SITES = (("ALLW", "https://allw.bluemagicai.com/"),
 #: Hover text per entry, and the entry the divider between the funds and the
 #: market-context sites is drawn before.
 SITE_TITLES = {"ALLW": "Risk parity", "ORR": "Equity long/short",
-               "Roundhill": "Roundhill fund books: DRAM, CHAT, LYTE, HUMN, MARS",
+               "Roundhill": "Roundhill fund books: DRAM, CHAT, LYTE, HUMN, MARS, MEME",
                "Sentiment": "Investor sentiment: AAII, NAAIM, BofA FMS, Schwab STAX, Meisler poll",
                "Market": "Market internals",
                "ETF": "ETF flows and positioning",
