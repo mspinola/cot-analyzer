@@ -13,3 +13,7 @@
 #     crontab -l 2>/dev/null | cat - /root/trading_workspace/cot-analyzer/server-side/publish-internals.cron | crontab -
 0 19 * * * /usr/bin/flock -n /tmp/publish_internals.lock /root/trading_workspace/cot-analyzer/scripts/publish_internals.sh >> /var/log/publish_internals.log 2>&1
 15 20 * * * /usr/bin/flock -n /tmp/publish_internals.lock /root/trading_workspace/cot-analyzer/scripts/publish_internals.sh >> /var/log/publish_internals.log 2>&1
+# 20:30: mail the operator, once per missed session, when the prices or the breadth series
+# did not arrive (scripts/check_internals_feed.py). After the 19:45 breadth retry, which has
+# finished by about 20:10.
+30 20 * * * cd /root/trading_workspace/cot-analyzer && PYTHONPATH=src .venv/bin/python scripts/check_internals_feed.py --send >> /var/log/publish_internals.log 2>&1
