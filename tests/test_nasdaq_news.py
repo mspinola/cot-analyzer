@@ -107,3 +107,13 @@ def test_the_date_under_the_chart_is_the_check_not_the_last_note():
     # A note newer than the check was itself a look at the news.
     assert card.as_of(notes, "2026-12-11") == "News checked through Dec 17, 2026."
     assert card.as_of(notes, None) == "Latest note: Dec 17, 2026."
+
+
+def test_save_image_waits_for_full_width_and_carries_the_page_s_caveats(monkeypatch):
+    snap = _snap_with_news(monkeypatch)
+    page = "".join(card.body(snap.history, COLORS.bull, COLORS.bear, "history"))
+    assert '<button type="button" data-save hidden>Save image</button>' in page
+    assert "save.hidden = !on" in card.SCRIPT
+    # The picture travels without the page, so it says these itself.
+    assert "Context, not signal." in card.SCRIPT and "data-news-asof" in page
+    assert "no headline" in card.SCRIPT

@@ -11,7 +11,10 @@ avoid other text or the candles, and thirty notes in a year need both.
 
 "Full width" stretches the card from the page's column to the window, makes the chart
 taller and shows the last year, so that more of the year's notes are named at once. It is
-offered only where the window is wider than the column.
+offered only where the window is wider than the column. It also opens the list of notes in
+columns under the chart, and offers "Save image": a PNG of the chart as it stands with the
+notes on screen written out below it. The picture is drawn here, on a canvas, from the
+library's own screenshot and the overlay's shapes; nothing is fetched or sent.
 
 Every note is also in the page as text, in the folded list under the chart. That is what
 a reader without the script, or on a screen reader, gets.
@@ -34,7 +37,8 @@ HOW = (
     "A note says what was in the air, not what caused the move. Whether the news moved the price is not tested here.",
     "Drag the chart to move through the history. Zoom with the buttons or a pinch. Point at a session, or tap "
     "it, to read its note.",
-    "Full width, on a wide window, stretches the chart across it and shows the past year.",
+    "Full width, on a wide window, stretches the chart across it and shows the past year, with every note listed "
+    "below. Save image then saves the chart, and the notes it shows, as one picture.",
     "The notes are written by hand and start in January 2026. Before that the chart is price alone.",
 )
 #: (label, sessions; 0 is everything). Opens on the first.
@@ -98,7 +102,8 @@ def body(history, up, down, history_id, checked=None):
         '<div class="lookback nzoom" role="group" aria-label="Zoom the news chart">'
         '<button type="button" data-zoom="out" aria-label="Zoom out">−</button>'
         '<button type="button" data-zoom="in" aria-label="Zoom in">+</button></div>'
-        '<div class="lookback nwide"><button type="button" data-wide aria-pressed="false">Full width</button>'
+        '<div class="lookback nwide"><button type="button" data-save hidden>Save image</button>'
+        '<button type="button" data-wide aria-pressed="false">Full width</button>'
         '</div></div>',
         f'<div class="nchart" id="{CARD_ID}" data-history="{history_id}" data-up="{up}" data-down="{down}" '
         f'style="height:{HEIGHT}px" role="img" aria-label="{_esc(history.price_symbol)} daily candles with the '
@@ -107,7 +112,7 @@ def body(history, up, down, history_id, checked=None):
         f'<script type="application/json" id="{CARD_ID}-notes">{payload}</script>',
         f'<details class="nlist"><summary>All {len(notes)} notes, newest first</summary><ol>'
         + "".join(_item(x, change[x.date]) for x in reversed(notes)) + '</ol></details>',
-        f'<div class="detail">{as_of(notes, checked)}</div>',
+        f'<div class="detail" data-news-asof>{as_of(notes, checked)}</div>',
     )
 
 
@@ -119,6 +124,8 @@ STYLE = """/* The Nasdaq and its news: the chart, its label overlay, and the lis
 .nwide { margin-left: auto; }
 @media (max-width: 1259px) { .nwide { display: none; } }
 .card.wide { box-sizing: border-box; width: var(--wide); margin-inline: calc((100% - var(--wide)) / 2); }
+.card.wide .nlist ol { columns: 2; column-gap: 36px; }
+.card.wide .nlist li { break-inside: avoid; }
 .nread { margin: 8px 0 0; min-height: 2.8em; font-size: 0.85rem; line-height: 1.4; }
 .nread b { color: var(--ink); font-weight: 600; }
 .nchart { position: relative; width: 100%; margin-top: 8px; cursor: grab; }
@@ -396,6 +403,7 @@ SCRIPT = """
   // again after: the last year going wide, and what was on screen before going back.
   var wide = document.querySelector('[data-wide]'), root = document.documentElement, normal = el.style.height;
   var before = null, after = null, column = card.parentElement;
+  var save = document.querySelector('[data-save]'), list = card.querySelector('.nlist'), listed = false;
   function fit() {
     var gutter = parseFloat(getComputedStyle(document.body).paddingLeft) || 0, room = root.clientWidth - 2 * gutter;
     if (room <= column.clientWidth) { widen(false); return; }
@@ -403,7 +411,9 @@ SCRIPT = """
     el.style.height = Math.max(parseFloat(normal), Math.min(window.innerHeight - 220, 820)) + 'px';
   }
   function widen(on) {
-    if (on) { before = goal || time.getVisibleLogicalRange(); }
+    if (on) { before = goal || time.getVisibleLogicalRange(); listed = list.open; }
+    list.open = on || listed;
+    save.hidden = !on;
     after = on ? {from: N - 1 + ROOM - Math.min(252, N), to: N - 1 + ROOM} : before;
     card.classList.toggle('wide', on);
     wide.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -413,6 +423,112 @@ SCRIPT = """
     widen(!card.classList.contains('wide'));
     card.scrollIntoView({block: 'start'});
   });
+  // The picture: a heading, the chart with its labels, and the notes on screen in two
+  // columns, newest first, all at the screen's own pixel density or twice, whichever is finer.
+  function picture() {
+    var W = el.clientWidth, H = el.clientHeight, M = 24, GAP = 36, COL = (W - GAP) / 2, X = Math.max(2, window.devicePixelRatio || 1);
+    var font = getComputedStyle(document.body).fontFamily, ink = token('--ink'), soft = token('--ink-2');
+    // First, because it settles a range change still pending: the labels and the notes must
+    // be that range's.
+    var candles = chart.takeScreenshot();
+    draw();
+    var range = time.getVisibleLogicalRange();
+    var a = Math.max(0, Math.ceil(range.from)), z = Math.min(N - 1, Math.floor(range.to));
+    function set(weight, size) { pen.font = weight + ' ' + size + 'px ' + font; }
+    function wrap(text) {
+      var lines = [''];
+      text.split(' ').forEach(function (word) {
+        var line = lines[lines.length - 1], next = line ? line + ' ' + word : word;
+        if (line && pen.measureText(next).width > COL) { lines.push(word); } else { lines[lines.length - 1] = next; }
+      });
+      return lines;
+    }
+    set(400, 13);
+    var rows = NOTES.filter(function (n) { return at[n.date] >= a && at[n.date] <= z; }).reverse().map(function (n) {
+      var i = at[n.date], move = i ? (B.c[i] / B.c[i - 1] - 1) * 100 : null, lines = wrap(n.text);
+      return {n: n, lines: lines, tall: 34 + lines.length * 18, up: move >= 0,
+              move: move === null ? '' : (move < 0 ? '−' : '+') + Math.abs(move).toFixed(1) + '%'};
+    });
+    var total = rows.reduce(function (t, r) { return t + r.tall; }, 0), left = 0, cut = 0;
+    while (cut < rows.length && left < total / 2) { left += rows[cut].tall; cut++; }
+    var top = M + 52, under = top + H + 20, foot = under + Math.max(left, total - left) + 16;
+    var page = document.createElement('canvas');
+    page.width = Math.round((W + 2 * M) * X);
+    page.height = Math.round((foot + 20 + M) * X);
+    var c = page.getContext('2d');
+    c.scale(X, X);
+    c.fillStyle = token('--surface');
+    c.fillRect(0, 0, W + 2 * M, foot + 20 + M);
+    c.textBaseline = 'middle';
+    function say(text, x, y, color, weight, size, align) {
+      c.font = weight + ' ' + size + 'px ' + font; c.fillStyle = color; c.textAlign = align || 'left';
+      c.fillText(text, x, y);
+      return c.measureText(text).width;
+    }
+    say(card.querySelector('h2').textContent, M, M + 10, ink, 600, 20);
+    say(grid.dataset.symbol + ' daily, ' + said(dates[a]) + ' to ' + said(dates[z]), M, M + 34, soft, 400, 13);
+    c.drawImage(candles, M, top, W, H);
+    // The overlay, shape for shape.
+    c.save();
+    c.translate(M, top);
+    [].forEach.call(svg.children, function (s) {
+      function g(k) { return parseFloat(s.getAttribute(k)); }
+      if (s.tagName === 'text') {
+        var look = getComputedStyle(s);
+        say(s.textContent, g('x'), g('y'), look.fill, look.fontWeight, parseFloat(look.fontSize));
+        return;
+      }
+      var dash = s.getAttribute('stroke-dasharray');
+      c.beginPath();
+      if (s.tagName === 'line') { c.moveTo(g('x1'), g('y1')); c.lineTo(g('x2'), g('y2')); }
+      else if (s.tagName === 'circle') { c.arc(g('cx'), g('cy'), g('r'), 0, 2 * Math.PI); }
+      else { c.roundRect(g('x'), g('y'), g('width'), g('height'), g('rx')); }
+      if (s.tagName !== 'line') { c.fillStyle = s.getAttribute('fill'); c.fill(); }
+      c.setLineDash(dash && dash !== 'none' ? dash.split(' ').map(Number) : []);
+      c.lineWidth = g('stroke-width') || 1;
+      c.globalAlpha = isNaN(g('stroke-opacity')) ? 1 : g('stroke-opacity');
+      c.strokeStyle = s.getAttribute('stroke');
+      c.stroke();
+      c.globalAlpha = 1;
+    });
+    c.restore();
+    var y = under;
+    rows.forEach(function (r, k) {
+      if (k === cut) { y = under; }
+      var x = M + (k < cut ? 0 : COL + GAP);
+      c.fillStyle = token('--line');
+      c.fillRect(x, y, COL, 1);
+      var w = x + say(said(r.n.date), x, y + 16, soft, 400, 13) + 10;
+      w += say(r.move, w, y + 16, r.up ? el.dataset.up : el.dataset.down, 400, 13) + 10;
+      w += say(r.n.label, w, y + 16, ink, 600, 13) + 10;
+      var tag = (r.n.turn ? (r.n.turn === 'high' ? 'High' : 'Low') : '') + (r.n.story ? (r.n.turn ? ', no headline' : 'No headline') : '');
+      if (tag) { say(tag, w, y + 16, soft, 400, 11); }
+      r.lines.forEach(function (line, j) { say(line, x, y + 35 + j * 18, soft, 400, 13); });
+      y += r.tall;
+    });
+    say(card.querySelector('[data-news-asof]').textContent + ' Context, not signal.', M, foot + 10, soft, 400, 12);
+    say('internals.bluemagicai.com', M + W, foot + 10, soft, 400, 12, 'right');
+    return page;
+  }
+  // Two frames on, and only once a resize has had its range set: before that the candles
+  // and the labels can be of two different sizes.
+  function settled(then) {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { if (after) { settled(then); } else { then(); } });
+    });
+  }
+  save.addEventListener('click', function () { settled(download); });
+  function download() {
+    picture().toBlob(function (blob) {
+      if (!blob) { read.textContent = 'The picture could not be made.'; return; }
+      var a = document.createElement('a'), url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = 'nasdaq-news-' + dates[N - 1] + '.png';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      read.textContent = 'Saved ' + a.download + ' to your downloads.';
+    }, 'image/png');
+  }
   window.addEventListener('resize', function () {
     if (card.classList.contains('wide')) { after = after || goal || time.getVisibleLogicalRange(); fit(); }
   });
