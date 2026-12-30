@@ -20,6 +20,9 @@ and scripts/export_internals_page.py prints them on every build.
 """
 from __future__ import annotations
 
+import os
+from datetime import date
+from pathlib import Path
 from typing import NamedTuple
 
 NEWS, STORY = "news", "story"
@@ -28,6 +31,8 @@ HIGH, LOW = "high", "low"
 SWING = 0.06
 #: The first session the notes cover: turns before it are not expected to have one.
 START = "2026-01-02"
+#: Names the file that holds the last session the weekly news check covered.
+CHECKED_ENV = "INTERNALS_NEWS_CHECKED"
 
 
 class Note(NamedTuple):
@@ -166,6 +171,18 @@ def history_turns(history):
         return []
     bars = [b if b is not None else (c,) * 4 for b, c in zip(history.bars, history.price)]
     return turns(history.dates, [b[1] for b in bars], [b[2] for b in bars])
+
+
+def checked_through(env=None):
+    """The last session the weekly news check covered with nothing left to add, as
+    YYYY-MM-DD, or None when it is not known: no file, or one that does not hold a date."""
+    path = (os.environ if env is None else env).get(CHECKED_ENV)
+    if not path:
+        return None
+    try:
+        return date.fromisoformat(Path(path).read_text().strip()).isoformat()
+    except (OSError, ValueError):
+        return None
 
 
 def missing_turns(history, notes=NOTES):

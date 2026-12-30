@@ -79,3 +79,41 @@ def test_the_card_is_left_out_with_nothing_to_draw(history, monkeypatch):
                    replace(snap.history, bars=None) if history == "no bars" else snap.history)
     page = st.render(snap, COLORS)
     assert card.TITLE + "</h2>" not in page and f'href="#{card.CARD_ID}"' not in page
+
+
+def test_full_width_is_one_toggle_offered_only_where_the_window_is_wider_than_the_page(monkeypatch):
+    snap = _snap_with_news(monkeypatch)
+    page = "".join(card.body(snap.history, COLORS.bull, COLORS.bear, "history"))
+    assert page.count("data-wide") == 1
+    assert '<button type="button" data-wide aria-pressed="false">Full width</button>' in page
+    # Below the page's column, gutters and a little to gain, the button is not shown.
+    assert "@media (max-width: 1259px) { .nwide { display: none; } }" in card.STYLE
+    # clientWidth, not 100vw: a scrollbar must not push the page sideways.
+    assert "vw" not in card.STYLE and "root.clientWidth" in card.SCRIPT
+
+
+@pytest.mark.parametrize("held, read", [("2026-12-24\n", "2026-12-24"), ("soon", None), ("", None), (None, None)])
+def test_the_checked_date_is_read_from_its_file_or_unknown(tmp_path, held, read):
+    path = tmp_path / "news_checked.txt"
+    if held is not None:
+        path.write_text(held)
+    assert news.checked_through({news.CHECKED_ENV: str(path)}) == read
+    assert news.checked_through({}) is None
+
+
+def test_the_date_under_the_chart_is_the_check_not_the_last_note():
+    notes = [news.Note("2026-12-17", "A story", "It was.")]
+    assert card.as_of(notes, "2026-12-24") == "News checked through Dec 24, 2026. Latest note: Dec 17, 2026."
+    # A note newer than the check was itself a look at the news.
+    assert card.as_of(notes, "2026-12-11") == "News checked through Dec 17, 2026."
+    assert card.as_of(notes, None) == "Latest note: Dec 17, 2026."
+
+
+def test_save_image_waits_for_full_width_and_carries_the_page_s_caveats(monkeypatch):
+    snap = _snap_with_news(monkeypatch)
+    page = "".join(card.body(snap.history, COLORS.bull, COLORS.bear, "history"))
+    assert '<button type="button" data-save hidden>Save image</button>' in page
+    assert "save.hidden = !on" in card.SCRIPT
+    # The picture travels without the page, so it says these itself.
+    assert "Context, not signal." in card.SCRIPT and "data-news-asof" in page
+    assert "no headline" in card.SCRIPT

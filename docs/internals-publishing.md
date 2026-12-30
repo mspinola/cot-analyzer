@@ -90,6 +90,10 @@ the page. It draws from the bars the history card embeds.
   it is drawn dashed, and the list says "No headline".
 - **A note never says the news caused the move.** That has not been tested. Notes are in
   the page's own words and name no commentator or publisher.
+- **The date under the chart is how far the news was checked**, not the last note's. The
+  weekly check (Mondays, on the Mac) writes the last session it covered to
+  `.local-state/cot-analyzer/news_checked.txt` on the VPS, one YYYY-MM-DD line, when
+  nothing is left to add. No file, and the page says "Latest note" with that note's date.
 - The labels are the card's own overlay (`nasdaq_news_card.py`), because the chart
   library's marker text does not avoid the candles or other text. Each is boxed and
   stands at least `AWAY` pixels off the candles on a stem (less on a phone, to keep as many

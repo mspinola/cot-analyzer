@@ -39,7 +39,14 @@ from pathlib import Path
 
 import components.market_internals as mi
 import components.market_internals_view as view
-from components import board_traces, macro_calendar, nasdaq_news_card, plot_colors, sentiment
+from components import (
+    board_traces,
+    macro_calendar,
+    nasdaq_news,
+    nasdaq_news_card,
+    plot_colors,
+    sentiment,
+)
 from components import sentiment_static as surveys
 
 TITLE = "Market Internals"
@@ -386,7 +393,8 @@ def history_card(history, colors):
 def news_card(history, colors):
     """QQQ with the news beside its highs and lows (`nasdaq_news_card`), drawn from the
     history card's bars, so it is left out wherever they are."""
-    parts = nasdaq_news_card.body(history, colors.bull, colors.bear, HISTORY_ID)
+    parts = nasdaq_news_card.body(history, colors.bull, colors.bear, HISTORY_ID,
+                                  checked=nasdaq_news.checked_through())
     if parts is None:
         return ""
     return _card(nasdaq_news_card.TITLE, nasdaq_news_card.SUBTITLE, nasdaq_news_card.HOW, *parts)
