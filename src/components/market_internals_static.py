@@ -399,7 +399,7 @@ def news_card(history, colors):
     if parts is None:
         return ""
     return _card(nasdaq_news_card.TITLE, nasdaq_news_card.SUBTITLE, nasdaq_news_card.HOW, *parts,
-                 f'<div class="detail"><a href="{year_page.FILE}">{year_page.NAME} {year_page.PUBLISHED}: '
+                 f'<div class="detail year"><a href="{year_page.FILE}">{year_page.NAME} {year_page.PUBLISHED}: '
                  'the Nasdaq 100 on one page →</a></div>')
 
 
@@ -1145,6 +1145,9 @@ nav.jumps a:focus-visible {{ outline: 2px solid var(--ticker); outline-offset: 1
 .big {{ color: var(--ink); font-size: 1.75rem; font-weight: 600; line-height: 1.2; }}
 .big.mid {{ font-size: 1.3rem; }}
 .detail {{ font-size: 0.8rem; }}
+.detail a {{ color: var(--ink); text-underline-offset: 3px; }}
+.detail.year {{ margin-top: 8px; }}
+.detail a:hover {{ color: var(--ticker); }}
 .detail.small {{ font-size: 0.72rem; color: var(--muted); }}
 .name {{ color: var(--ink); }}
 .row {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }}
