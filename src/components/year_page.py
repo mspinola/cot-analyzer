@@ -26,7 +26,7 @@ SYMBOL = "QQQ"
 PUBLISHED = 2026
 FILE = f"year-{PUBLISHED}.html"
 #: The page's title, before the year. The address does not carry it, so it can change.
-NAME = "Nasdaq Wrapped"
+NAME = "The Year on the Tape"
 #: (symbol, name) of the small charts, in page order.
 MARKETS = (("SPY", "S&P 500"), ("DIA", "Dow"), ("IWM", "Small caps"),
            ("EFA", "Stocks abroad"), ("GLD", "Gold"), ("USO", "Oil"),

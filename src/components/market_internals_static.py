@@ -400,7 +400,7 @@ def news_card(history, colors):
         return ""
     return _card(nasdaq_news_card.TITLE, nasdaq_news_card.SUBTITLE, nasdaq_news_card.HOW, *parts,
                  f'<div class="detail"><a href="{year_page.FILE}">{year_page.NAME} {year_page.PUBLISHED}: '
-                 'the year on one page →</a></div>')
+                 'the Nasdaq 100 on one page →</a></div>')
 
 
 def _across(cards):
