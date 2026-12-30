@@ -9,6 +9,10 @@ card already embeds (`market_internals_static.HISTORY_ID`), so it adds only the 
 The labels are the card's own SVG over the chart. The library's marker text does not
 avoid other text or the candles, and thirty notes in a year need both.
 
+"Full width" stretches the card from the page's column to the window, makes the chart
+taller and shows the last year, so that more of the year's notes are named at once. It is
+offered only where the window is wider than the column.
+
 Every note is also in the page as text, in the folded list under the chart. That is what
 a reader without the script, or on a screen reader, gets.
 """
@@ -30,6 +34,7 @@ HOW = (
     "A note says what was in the air, not what caused the move. Whether the news moved the price is not tested here.",
     "Drag the chart to move through the history. Zoom with the buttons or a pinch. Point at a session, or tap "
     "it, to read its note.",
+    "Full width, on a wide window, stretches the chart across it and shows the past year.",
     "The notes are written by hand and start in January 2026. Before that the chart is price alone.",
 )
 #: (label, sessions; 0 is everything). Opens on the first.
@@ -81,7 +86,9 @@ def body(history, up, down, history_id):
         f'<span>Window</span>{buttons}</div>'
         '<div class="lookback nzoom" role="group" aria-label="Zoom the news chart">'
         '<button type="button" data-zoom="out" aria-label="Zoom out">−</button>'
-        '<button type="button" data-zoom="in" aria-label="Zoom in">+</button></div></div>',
+        '<button type="button" data-zoom="in" aria-label="Zoom in">+</button></div>'
+        '<div class="lookback nwide"><button type="button" data-wide aria-pressed="false">Full width</button>'
+        '</div></div>',
         f'<div class="nchart" id="{CARD_ID}" data-history="{history_id}" data-up="{up}" data-down="{down}" '
         f'style="height:{HEIGHT}px" role="img" aria-label="{_esc(history.price_symbol)} daily candles with the '
         'news beside the highs and lows. Every note is in the list below."></div>',
@@ -97,6 +104,10 @@ STYLE = """/* The Nasdaq and its news: the chart, its label overlay, and the lis
 .nwbar { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; }
 .nwbar[hidden] { display: none; }
 .nzoom button { min-width: 34px; }
+/* Full width: the script sets --wide to the window's width less the page's gutters. */
+.nwide { margin-left: auto; }
+@media (max-width: 1259px) { .nwide { display: none; } }
+.card.wide { box-sizing: border-box; width: var(--wide); margin-inline: calc((100% - var(--wide)) / 2); }
 .nread { margin: 8px 0 0; min-height: 2.8em; font-size: 0.85rem; line-height: 1.4; }
 .nread b { color: var(--ink); font-weight: 600; }
 .nchart { position: relative; width: 100%; margin-top: 8px; cursor: grab; }
@@ -188,12 +199,12 @@ SCRIPT = """
   // AWAY is the least distance from the candles to a label, so the names stand in clear space
   // on a visible stem; LINE is a label's height with the gap to the next, PAD the space at a
   // label's ends. A phone has less room, so all of them (and the type) shrink there.
-  var hit = null, small = null, LINE, AWAY, PAD;
+  var card = el.closest('.card'), hit = null, small = null, LINE, AWAY, PAD;
   // Labels: the turns first, newest first, then the other stories, each on the nearest free
   // spot clear of the candles under it and of the labels already down: centered on its
   // marker, or to either side of it. A turn that finds no room goes to the front of the
-  // line and the layout is tried again; the try that names the most turns wins. Another story that finds none keeps its dot, and its
-  // note is still a tap away.
+  // line and the layout is tried again; the try that names the most turns wins. Another
+  // story that finds none keeps its dot, and its note is still a tap away.
   function draw() {
     svg.textContent = '';
     var W = time.width(), H = el.clientHeight - time.height(), range = time.getVisibleLogicalRange();
@@ -202,6 +213,11 @@ SCRIPT = """
     if (small !== W < 480) { small = W < 480; widths = {}; svg.classList.toggle('small', small); }
     LINE = small ? 20 : 22; AWAY = small ? 24 : 34; PAD = small ? 4 : 6;
     var from = Math.max(0, Math.floor(range.from)), to = Math.min(N - 1, Math.ceil(range.to));
+    // Full width has the room to name every story: more places to try for each, the far side
+    // of the candles for the ones that are not turns, and tries from the middle out and in
+    // date order. In those a crowd stacks as a staircase: each label leans back over the
+    // ones already down, so the next one's line passes clear of it.
+    var full = card.classList.contains('wide'), steps = full ? 24 : 10;
     var gap = W / Math.max(1, range.to - range.from), ahead = [], shapes = [];
     function yHigh(i) { return series.priceToCoordinate(B.h[i]); }
     function yLow(i) { return series.priceToCoordinate(B.l[i]); }
@@ -209,32 +225,38 @@ SCRIPT = """
       .filter(function (q) { return q.i >= from && q.i <= to && q.x !== null && q.x >= 0 && q.x <= W; });
     shown.forEach(function (q) {
       q.way = (q.n.turn ? q.n.turn === 'high' : B.c[q.i] >= (q.i ? B.c[q.i - 1] : B.o[q.i])) ? -1 : 1;
-      q.tip = (q.way < 0 ? yHigh(q.i) : yLow(q.i)) + q.way * 5;
       q.w = width(q.n.label);
       // Centered on the marker, then to its right, then to its left; each with the edge of
       // the candles it would sit over, found once however many orders are tried.
-      q.sides = [q.x - q.w / 2, q.x - 2, q.x - q.w + 2].map(function (left) {
+      var lefts = [q.x - q.w / 2, q.x - 2, q.x - q.w + 2], tries = [];
+      if (full) { lefts.push(q.x - q.w * 0.25, q.x - q.w * 0.75, q.x - q.w - PAD + 1, q.x + PAD - 1); }
+      (full && !q.n.turn ? [q.way, -q.way] : [q.way]).forEach(function (way) {
+        lefts.forEach(function (left) { tries.push([left, way]); });
+      });
+      q.sides = tries.map(function (t) {
+        var left = t[0], way = t[1];
         left = Math.max(PAD + 1, Math.min(left, W - q.w - PAD - 1));
         var lo = Math.max(0, q.i - Math.ceil((q.x - left) / gap)), hi = Math.min(N - 1, q.i + Math.ceil((left + q.w - q.x) / gap));
         // The highest high or lowest low in the span is the only one that matters.
         var i = q.i;
-        for (var k = lo; k <= hi; k++) { if (q.way < 0 ? B.h[k] > B.h[i] : B.l[k] < B.l[i]) { i = k; } }
-        return {left: left, clear: q.way < 0 ? yHigh(i) : yLow(i)};
+        for (var k = lo; k <= hi; k++) { if (way < 0 ? B.h[k] > B.h[i] : B.l[k] < B.l[i]) { i = k; } }
+        return {left: left, way: way, clear: way < 0 ? yHigh(i) : yLow(i),
+                tip: (way < 0 ? yHigh(q.i) : yLow(q.i)) + way * 5};
       });
     });
     // Where one label goes, given those placed: the spot nearest its marker, or null. A spot
     // across a turn still to be placed on the same side would block that turn's line, so it
     // costs more than sliding aside.
-    function spot(q, placed) {
-      var way = q.way, x = q.x, w = q.w, tip = q.tip, best = null;
+    function spot(q, placed, toll) {
+      var x = q.x, w = q.w, best = null;
       q.sides.forEach(function (side, k) {
-        var left = side.left, clear = side.clear;
+        var left = side.left, clear = side.clear, way = side.way, tip = side.tip;
         var blocks = shown.filter(function (t) {
-          return t.n.turn && t !== q && t.way === way && t.x > left - PAD && t.x < left + w + PAD
+          return (t.n.turn || full) && t !== q && t.way === way && t.x > left - PAD && t.x < left + w + PAD
             && !placed.some(function (p) { return p.x === t.x; });
         }).length;
-        for (var step = 0; step < 10; step++) {
-          var mid = clear + way * (AWAY + step * LINE), cost = Math.abs(mid - tip) + (k ? 6 : 0) + 45 * blocks;
+        for (var step = 0; step < steps; step++) {
+          var mid = clear + way * (AWAY + step * LINE), cost = Math.abs(mid - tip) + (k ? 6 : 0) + (way === q.way ? 0 : 30) + toll * blocks;
           if (mid < 10 || mid > H - 10 || (best && cost >= best.cost)) { return; }
           var box = [left - PAD, mid - 10, left + w + PAD, mid + 10], y0 = Math.min(tip, mid), y1 = Math.max(tip, mid);
           // Clear of the other labels and their stems, and this stem clear of their labels.
@@ -244,21 +266,23 @@ SCRIPT = """
               || (p.x > box[0] && p.x < box[2] && p.y0 < box[3] && p.y1 > box[1])
               || (x > b[0] && x < b[2] && y0 < b[3] && y1 > b[1]);
           });
-          if (!busy) { best = {box: box, x: x, y0: y0, y1: y1, left: left, mid: mid, cost: cost}; return; }
+          if (!busy) { best = {box: box, x: x, y0: y0, y1: y1, left: left, mid: mid, way: way, tip: tip, cost: cost}; return; }
         }
       });
       return best;
     }
     var most = -1;
     for (var round = 0; round < 16; round++) {
-      var placed = [], lost = null, turnsNamed = 0;
+      var placed = [], lost = null, turnsNamed = 0, stair = full && round > 0 && round < 11;
+      if (round === 1 || round === 11) { ahead = []; }
       var tried = shown.slice().sort(function (a, b) {
+        if (stair) { return ahead.indexOf(b.n.date) - ahead.indexOf(a.n.date) || (round % 2 ? Math.abs(a.x - W / 2) - Math.abs(b.x - W / 2) : a.i - b.i); }
         return (b.n.date === hit) - (a.n.date === hit) || ahead.indexOf(b.n.date) - ahead.indexOf(a.n.date)
           || !!b.n.turn - !!a.n.turn || b.i - a.i;
       }).map(function (q) {
-        var s = spot(q, placed);
-        if (s) { placed.push(s); turnsNamed += q.n.turn ? 1 : 0; } else if (q.n.turn && !lost) { lost = q.n.date; }
-        return {q: q, x: q.x, tip: q.tip, way: q.way, left: s ? s.left : 0, mid: s ? s.mid : null};
+        var s = spot(q, placed, stair ? 400 : 45);
+        if (s) { placed.push(s); turnsNamed += q.n.turn ? 1 : 0; } else if ((q.n.turn || full) && !lost) { lost = q.n.date; }
+        return {q: q, x: q.x, tip: (s || q.sides[0]).tip, way: (s || q).way, left: s ? s.left : 0, mid: s ? s.mid : null};
       });
       if (turnsNamed * 100 + placed.length > most) { most = turnsNamed * 100 + placed.length; shapes = tried; }
       if (!lost) { break; }
@@ -357,6 +381,35 @@ SCRIPT = """
       el.scrollIntoView({block: 'center'});
     });
   });
+  // Full width. The chart keeps its candle width when it is resized, so the range is set
+  // again after: the last year going wide, and what was on screen before going back.
+  var wide = document.querySelector('[data-wide]'), root = document.documentElement, normal = el.style.height;
+  var before = null, after = null, column = card.parentElement;
+  function fit() {
+    var gutter = parseFloat(getComputedStyle(document.body).paddingLeft) || 0, room = root.clientWidth - 2 * gutter;
+    if (room <= column.clientWidth) { widen(false); return; }
+    card.style.setProperty('--wide', room + 'px');
+    el.style.height = Math.max(parseFloat(normal), Math.min(window.innerHeight - 220, 820)) + 'px';
+  }
+  function widen(on) {
+    if (on) { before = goal || time.getVisibleLogicalRange(); }
+    after = on ? {from: N - 1 + ROOM - Math.min(252, N), to: N - 1 + ROOM} : before;
+    card.classList.toggle('wide', on);
+    wide.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) { fit(); } else { el.style.height = normal; }
+  }
+  wide.addEventListener('click', function () {
+    widen(!card.classList.contains('wide'));
+    card.scrollIntoView({block: 'start'});
+  });
+  window.addEventListener('resize', function () {
+    if (card.classList.contains('wide')) { after = after || goal || time.getVisibleLogicalRange(); fit(); }
+  });
+  new ResizeObserver(function () {
+    requestAnimationFrame(function () {
+      if (after) { var r = after; after = null; view(r.to, r.to - r.from); }
+    });
+  }).observe(el);
   document.querySelector('.nwbar').hidden = false;
   view(N - 1 + ROOM, +buttons[0].dataset.sessions);
 })();

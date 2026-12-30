@@ -79,3 +79,14 @@ def test_the_card_is_left_out_with_nothing_to_draw(history, monkeypatch):
                    replace(snap.history, bars=None) if history == "no bars" else snap.history)
     page = st.render(snap, COLORS)
     assert card.TITLE + "</h2>" not in page and f'href="#{card.CARD_ID}"' not in page
+
+
+def test_full_width_is_one_toggle_offered_only_where_the_window_is_wider_than_the_page(monkeypatch):
+    snap = _snap_with_news(monkeypatch)
+    page = "".join(card.body(snap.history, COLORS.bull, COLORS.bear, "history"))
+    assert page.count("data-wide") == 1
+    assert '<button type="button" data-wide aria-pressed="false">Full width</button>' in page
+    # Below the page's column, gutters and a little to gain, the button is not shown.
+    assert "@media (max-width: 1259px) { .nwide { display: none; } }" in card.STYLE
+    # clientWidth, not 100vw: a scrollbar must not push the page sideways.
+    assert "vw" not in card.STYLE and "root.clientWidth" in card.SCRIPT
