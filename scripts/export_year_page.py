@@ -32,7 +32,11 @@ def main(argv=None) -> int:
 
     def read(symbol):
         try:
-            got = year_page.year_of(marketdata.get_bars(symbol, "split"), args.year)
+            split = marketdata.get_bars(symbol, "split")
+            got = year_page.year_of(split, args.year)
+            if got:
+                got = got._replace(total=year_page.change_with_dividends(
+                    symbol, split, marketdata.get_bars(symbol, "total"), args.year))
         except Exception as e:  # noqa: BLE001
             print(f"export-year: {symbol} not read: {e}", file=sys.stderr)
             return None
