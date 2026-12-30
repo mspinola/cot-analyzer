@@ -78,10 +78,34 @@ def test_a_market_not_read_is_left_out_and_no_qqq_is_no_page(monkeypatch):
 
 def test_the_page_carries_its_caveats_and_uses_funds_only(monkeypatch):
     got = page(monkeypatch)
-    for said in ("dividends are left out", "Context, not signal", "not what caused the move"):
+    for said in ("leave dividends out", "Context, not signal", "not what caused the move"):
         assert said in got
     assert {s for s, _ in w.MARKETS} == {"SPY", "DIA", "IWM", "EFA", "GLD", "USO", "TLT", "IBIT"}
     assert "@page" in got and "\u2014" not in got
+
+
+def test_the_change_is_given_with_dividends_too(monkeypatch):
+    assert w.with_dividends(Y) == ""
+    assert w.with_dividends(Y._replace(total=0.01)) == "+1.0% with dividends"
+    assert w.with_dividends(Y._replace(total=Y.change)) == "Pays no dividends"
+    assert "+1.0% with dividends" in page(monkeypatch, Y._replace(total=0.01))
+
+
+def test_every_note_is_named_on_the_chart_and_no_two_names_overlap():
+    days = pd.bdate_range("2025-12-31", "2026-12-31")
+    y = w.year_of(frame([100 + 10 * ((i // 20) % 2) + i % 7 for i in range(len(days))], days), 2026)
+    # Three crowded weeks: a story every other session, as a wild month has.
+    notes = [news.Note(d, f"A story {i}", "It was.", news.NEWS, news.HIGH if i % 3 == 0 else None)
+             for i, d in enumerate(y.days[200:220:2])]
+    got = w.chart(y, notes)
+    assert all(f"</tspan> {n.label}<" in got for n in notes)
+    boxes = [tuple(map(float, b)) for b in
+             re.findall(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"', got)]
+    assert len(boxes) == len(notes)
+    for i, (x, y0, wide, tall) in enumerate(boxes):
+        assert x >= 0 and x + wide <= w.W and y0 >= 0 and y0 + tall <= w.H - w.BOTTOM
+        assert not any(x < u + p and u < x + wide and y0 < v + q and v < y0 + tall for u, v, p, q in boxes[:i])
+    assert got == w.chart(y, notes)
 
 
 def test_the_published_page_is_counted():

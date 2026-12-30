@@ -177,7 +177,7 @@ futures run is after both. An unchanged page pushes nothing. Log:
 ## The year page
 
 `year-2026.html`, beside the internals page and linked from its news card: QQQ's year in
-numbers, eight other markets, the news notes numbered on the chart, and the months.
+numbers, eight other markets, and the news notes named on the chart.
 `src/components/year_page.py` draws it as plain SVG with no script, so its "Save as
 PDF" is the browser's print (landscape letter, dark). `publish_internals.sh` rebuilds it on
 every run. Until the year's last session is in the store it says "So far, through ...".
