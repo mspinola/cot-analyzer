@@ -90,6 +90,11 @@ _tmp="$(mktemp -d)"
 trap 'rm -rf "$_tmp"' EXIT
 echo "publish_internals.sh: $(date '+%Y-%m-%d %H:%M %Z') rendering"
 PYTHONPATH="$REPO/src" "$_PY" scripts/export_internals_page.py "$_tmp/internals.html"
+# The year on one page (components/year_page.py) goes up beside it. A failure
+# here must not stop the internals page: publish_pages.py leaves the published copy as it is when the file is absent.
+_year="$(PYTHONPATH="$REPO/src" "$_PY" -c 'from components.year_page import FILE; print(FILE)')"
+PYTHONPATH="$REPO/src" "$_PY" scripts/export_year_page.py "$_tmp/$_year" \
+    || echo "publish_internals.sh: $_year not rebuilt" >&2
 # publish_pages.py is stdlib only; any python3 runs it.
 "$_PY" "$PUBLISHER" --dashboard "$_tmp/internals.html" --key internals \
-    --pages-dir "$PAGES_DIR" "$@"
+    --extra "$_tmp/$_year=$_year" --pages-dir "$PAGES_DIR" "$@"

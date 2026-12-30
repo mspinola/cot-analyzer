@@ -174,6 +174,17 @@ the 19:00 page went up with yesterday's breadth. Nothing here waits on Norgate: 
 futures run is after both. An unchanged page pushes nothing. Log:
 `/var/log/publish_internals.log`.
 
+## The year page
+
+`year-2026.html`, beside the internals page and linked from its news card: QQQ's year in
+numbers, eight other markets, the news notes numbered on the chart, and the months.
+`src/components/year_page.py` draws it as plain SVG with no script, so its "Save as
+PDF" is the browser's print (landscape letter, dark). `publish_internals.sh` rebuilds it on
+every run. Until the year's last session is in the store it says "So far, through ...".
+ETF prices only: the futures bars are a licensed vendor's and the page is public. The
+title is `NAME`; the address does not carry it, so it can change at any time. For the next
+year, change `PUBLISHED` and add the new key to `routing.EXTERNAL_PAGES`.
+
 ## When data stops arriving
 
 `scripts/check_internals_feed.py`, 20:30 daily in the same cron file, mails the operator

@@ -46,6 +46,7 @@ from components import (
     nasdaq_news_card,
     plot_colors,
     sentiment,
+    year_page,
 )
 from components import sentiment_static as surveys
 
@@ -397,7 +398,9 @@ def news_card(history, colors):
                                   checked=nasdaq_news.checked_through())
     if parts is None:
         return ""
-    return _card(nasdaq_news_card.TITLE, nasdaq_news_card.SUBTITLE, nasdaq_news_card.HOW, *parts)
+    return _card(nasdaq_news_card.TITLE, nasdaq_news_card.SUBTITLE, nasdaq_news_card.HOW, *parts,
+                 f'<div class="detail"><a href="{year_page.FILE}">{year_page.NAME} {year_page.PUBLISHED}: '
+                 'the year on one page →</a></div>')
 
 
 def _across(cards):
