@@ -80,15 +80,25 @@ def test_the_page_carries_its_caveats_and_uses_funds_only(monkeypatch):
     got = page(monkeypatch)
     for said in ("leave dividends out", "Context, not signal", "not what caused the move"):
         assert said in got
-    assert {s for s, _ in w.MARKETS} == {"SPY", "DIA", "IWM", "EFA", "GLD", "USO", "TLT", "IBIT"}
+    assert {s for s, _ in w.MARKETS} == {"SPY", "DIA", "IWM", "EFA", "GLD", "USO", "TLT", "IBIT", "UUP", "JNK"}
     assert "@page" in got and "\u2014" not in got
 
 
 def test_the_change_is_given_with_dividends_too(monkeypatch):
     assert w.with_dividends(Y) == ""
     assert w.with_dividends(Y._replace(total=0.01)) == "+1.0% with dividends"
-    assert w.with_dividends(Y._replace(total=Y.change)) == "Pays no dividends"
+    assert w.with_dividends(Y._replace(total=Y.change)) == "No dividends this year"
     assert "+1.0% with dividends" in page(monkeypatch, Y._replace(total=0.01))
+
+
+def test_a_payout_the_vendor_missed_is_added_once(monkeypatch):
+    monkeypatch.setattr(w, "MISSED", {"UUP": {"2026-02-02": 9.9}})
+    f = frame([100, 110, 121, 99, 90, 90]).assign(Dividends=0.0)
+    assert w.change_with_dividends("SPY", f, f, 2026) == pytest.approx(-0.10)
+    assert w.change_with_dividends("UUP", f, f, 2026) == pytest.approx(0.90 / 0.90 - 1)
+    recorded = f.assign(Dividends=[0, 0, 0, 0, 9.9, 0])
+    assert w.change_with_dividends("UUP", recorded, f, 2026) == pytest.approx(-0.10)
+    assert w.change_with_dividends("UUP", None, None, 2026) is None
 
 
 def test_every_note_is_named_on_the_chart_and_no_two_names_overlap():

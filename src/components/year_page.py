@@ -1,6 +1,6 @@
 """The year page: one calendar year of the Nasdaq 100 on one page, for a link or a PDF.
 
-QQQ's year in numbers, eight other markets' years as small charts, QQQ's daily candles with
+QQQ's year in numbers, ten other markets' years as small charts, QQQ's daily candles with
 every news note (`nasdaq_news.NOTES`) named on them, and the notes in full.
 scripts/export_year_page.py writes it.
 
@@ -30,9 +30,12 @@ FILE = f"year-{PUBLISHED}.html"
 #: The page's title, before the year. The address does not carry it, so it can change.
 NAME = "The Year on the Tape"
 #: (symbol, name) of the small charts, in page order.
-MARKETS = (("SPY", "S&P 500"), ("DIA", "Dow"), ("IWM", "Small caps"),
-           ("EFA", "Stocks abroad"), ("GLD", "Gold"), ("USO", "Oil"),
-           ("TLT", "Long Treasuries"), ("IBIT", "Bitcoin"))
+MARKETS = (("SPY", "S&P 500"), ("DIA", "Dow"), ("IWM", "Small caps"), ("EFA", "Stocks abroad"),
+           ("UUP", "US dollar"), ("TLT", "Long Treasuries"), ("JNK", "Junk bonds"), ("GLD", "Gold"),
+           ("USO", "Oil"), ("IBIT", "Bitcoin"))
+#: Payouts the price vendor has not recorded, {symbol: {ex-date: dollars a share}}, from the
+#: fund's own page. One the vendor has since recorded is ignored (`change_with_dividends`).
+MISSED = {"UUP": {"2026-12-21": 0.71324}}
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 BIG_DAY = 0.02
 _esc = html.escape
@@ -64,6 +67,21 @@ def year_of(frame, year):
         return None
     return Year(float(before["Close"].iloc[-1]), tuple(d.strftime("%Y-%m-%d") for d in bars.index),
                 *(tuple(float(v) for v in bars[c]) for c in ("Open", "High", "Low", "Close")))
+
+
+def change_with_dividends(symbol, split, total, year):
+    """The year's change with dividends reinvested: the store's `total` tier, plus any payout
+    in MISSED the split frame `split` does not carry. None without both frames' year."""
+    got = year_of(total, year)
+    if got is None or year_of(split, year) is None:
+        return None
+    grown = 1 + got.change
+    for day, paid in MISSED.get(symbol, {}).items():
+        if day not in split.index or int(day[:4]) != year or split["Dividends"].get(day, 0) > 0:
+            continue
+        before = float(split["Close"][split.index < day].iloc[-1])
+        grown /= 1 - paid / before
+    return grown - 1
 
 
 def last_session(year):
@@ -127,7 +145,7 @@ def with_dividends(y):
     """The year's change with dividends reinvested, in words; "" when it is not known."""
     if y.total is None:
         return ""
-    return f"{_pct(y.total)} with dividends" if abs(y.total - y.change) >= 0.0005 else "Pays no dividends"
+    return f"{_pct(y.total)} with dividends" if abs(y.total - y.change) >= 0.0005 else "No dividends this year"
 
 
 def _tone(x):
@@ -332,8 +350,8 @@ def small(symbol, name, y):
     line = "M" + "L".join(f"{(i + 0.5) * step:.1f} {py(c):.1f}" for i, c in enumerate(y.close))
     ticks = "".join(f'<text class="a" x="{i * step:.1f}" y="{h - 2}">{MONTHS[mo - 1]}</text>'
                     for i, mo in _month_starts(y.days) if mo in (1, 4, 7, 10))
-    return (f'<div class="wsmall"><div class="h"><b>{_esc(name)}</b> <span>{_esc(symbol)}</span>'
-            f'<em class="{_tone(y.change)}">{_pct(y.change)}</em></div>'
+    return (f'<div class="wsmall"><div class="h"><b>{_esc(name)}</b>'
+            f'<em class="{_tone(y.change)}">{_pct(y.change)}</em></div><span class="sy">{_esc(symbol)}</span>'
             f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{_esc(name)}, {_esc(symbol)}: {_pct(y.change)} on the year, '
             f'closes between {min(y.close):,.2f} and {max(y.close):,.2f}">'
             f'<line class="b" x1="0" x2="{w}" y1="{py(y.base):.1f}" y2="{py(y.base):.1f}"/>'
@@ -390,9 +408,10 @@ svg .c.up { fill: var(--wup); } svg .c.dn { fill: var(--wdn); }
 .bd rect { fill: var(--surface); stroke: var(--line); } .bd text { font-size: 11.5px; font-weight: 500; fill: var(--ink-2); text-anchor: middle; }
 .bd.t rect { stroke: var(--ink-2); } .bd.t text { font-weight: 600; fill: var(--ink); } .bd.q rect { stroke: var(--ink-2); stroke-dasharray: 3 2; }
 .bd .k { fill: var(--ticker); font-weight: 600; } .wchart a:hover rect { stroke: var(--ink); }
-.wgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.wsmall .h { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; font-size: 0.85rem; margin-bottom: 6px; }
+.wgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.wsmall .h { display: flex; gap: 0 6px; align-items: baseline; font-size: 0.85rem; margin-bottom: 6px; }
 .wsmall b { color: var(--ink); font-weight: 600; white-space: nowrap; } .wsmall em { font-style: normal; font-weight: 600; font-size: 1.05rem; margin-left: auto; }
+.wsmall .sy { display: block; font-size: 0.72rem; margin: -6px 0 4px; } .wsmall svg .a { font-size: 15px; }
 .wsmall .r { font-size: 0.72rem; margin-top: 6px; }
 .wnotes { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 36px; font-size: 0.85rem; }
 .wnotes li { break-inside: avoid; display: flex; gap: 10px; padding: 8px 6px; border-top: 1px solid var(--line); line-height: 1.4; }
@@ -401,13 +420,13 @@ svg .c.up { fill: var(--wup); } svg .c.dn { fill: var(--wdn); }
 .wnotes b { color: var(--ink); font-weight: 600; } .wnotes em { font-style: normal; } .wnotes p { margin: 2px 0 0; } .wnotes .tag { font-size: 0.72rem; }
 .wfoot { margin-top: 24px; font-size: 0.78rem; line-height: 1.5; }
 @media (max-width: 900px) { .wt, .wgrid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 700px) { .wnotes { columns: 1; } .wbig { text-align: left; } .wbox svg { min-width: 1140px; } .wsmall svg .a { font-size: 18px; } }
+@media (max-width: 700px) { .wnotes { columns: 1; } .wbig { text-align: left; } .wbox svg { min-width: 1140px; } .wsmall svg .a { font-size: 18px; } .wsmall b { white-space: normal; } }
 @page { size: letter landscape; margin: 0; }
 @media print {
   html, body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body { padding: 0; } main { max-width: none; } .wbar { display: none; }
   .sheet { break-after: page; padding: 30px 36px 24px; box-decoration-break: clone; -webkit-box-decoration-break: clone; } .sheet:last-child { break-after: auto; }
-  .wt, .wgrid { grid-template-columns: repeat(4, 1fr); } .wsec:first-child { margin-top: 0; }
+  .wt { grid-template-columns: repeat(4, 1fr); } .wgrid { grid-template-columns: repeat(5, 1fr); } .wsec:first-child { margin-top: 0; }
   .wnotes { columns: 2; font-size: 0.72rem; } .wnotes li { padding: 4px 4px; line-height: 1.3; }
   .wbox { overflow: visible; }
 }
@@ -466,7 +485,8 @@ def render(year, qqq, others, up, down, checked=None):
 <p>{SYMBOL}'s move that day beside each. A note says what was in the air, not what caused the move.</p>
 {note_list(qqq, notes)}</section>
 <div class="wfoot">Prices through {span}. {asof}Prices, levels and daily moves leave dividends out; "with dividends" reinvests them. Every market is shown
-through an exchange-traded fund, which can differ from the market itself, oil most of all.
+through an exchange-traded fund, which can differ from the market itself, oil most of all. The dollar fund also earns interest, so it has
+risen more than the dollar index.
 Context, not signal. internals.bluemagicai.com</div>
 </div>
 </main>
