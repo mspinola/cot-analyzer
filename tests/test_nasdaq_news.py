@@ -90,3 +90,20 @@ def test_full_width_is_one_toggle_offered_only_where_the_window_is_wider_than_th
     assert "@media (max-width: 1259px) { .nwide { display: none; } }" in card.STYLE
     # clientWidth, not 100vw: a scrollbar must not push the page sideways.
     assert "vw" not in card.STYLE and "root.clientWidth" in card.SCRIPT
+
+
+@pytest.mark.parametrize("held, read", [("2026-12-24\n", "2026-12-24"), ("soon", None), ("", None), (None, None)])
+def test_the_checked_date_is_read_from_its_file_or_unknown(tmp_path, held, read):
+    path = tmp_path / "news_checked.txt"
+    if held is not None:
+        path.write_text(held)
+    assert news.checked_through({news.CHECKED_ENV: str(path)}) == read
+    assert news.checked_through({}) is None
+
+
+def test_the_date_under_the_chart_is_the_check_not_the_last_note():
+    notes = [news.Note("2026-12-17", "A story", "It was.")]
+    assert card.as_of(notes, "2026-12-24") == "News checked through Dec 24, 2026. Latest note: Dec 17, 2026."
+    # A note newer than the check was itself a look at the news.
+    assert card.as_of(notes, "2026-12-11") == "News checked through Dec 17, 2026."
+    assert card.as_of(notes, None) == "Latest note: Dec 17, 2026."

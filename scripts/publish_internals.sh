@@ -71,6 +71,8 @@ if [ ! -f "${COTMETRICS_PARAMS:-/nonexistent}" ]; then
 fi
 export COT_VIZ_CONFIG="${COT_VIZ_CONFIG:-$COTMETRICS_PARAMS}"
 export COT_SKIP_BOOT_FETCH=1
+# The last session the weekly news check covered; the page says so under the news chart.
+export INTERNALS_NEWS_CHECKED="${INTERNALS_NEWS_CHECKED:-$_LOCAL_STATE/news_checked.txt}"
 for _var in COTDATA_STORE MARKETDATA_STORE; do
     if [ -z "${!_var:-}" ]; then
         echo "publish_internals.sh: $_var is not set (add it to $_CHECKOUT/.env)." >&2

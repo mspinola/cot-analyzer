@@ -65,7 +65,18 @@ def _item(note, change):
             f'{move} <b>{_esc(note.label)}</b></button>{tags}<div>{_esc(note.text)}</div></li>')
 
 
-def body(history, up, down, history_id):
+def as_of(notes, checked):
+    """How far the news has been looked at, and the newest note where that is older. A
+    week with nothing to add is not a week nobody looked."""
+    latest = notes[-1].date
+    if checked is None:
+        return f"Latest note: {_day(latest)}."
+    if checked <= latest:
+        return f"News checked through {_day(latest)}."
+    return f"News checked through {_day(checked)}. Latest note: {_day(latest)}."
+
+
+def body(history, up, down, history_id, checked=None):
     """The card's pieces under its heading, or None when there is nothing to draw: no
     price bars, or no note on a session the history holds."""
     if history is None or history.bars is None:
@@ -96,7 +107,7 @@ def body(history, up, down, history_id):
         f'<script type="application/json" id="{CARD_ID}-notes">{payload}</script>',
         f'<details class="nlist"><summary>All {len(notes)} notes, newest first</summary><ol>'
         + "".join(_item(x, change[x.date]) for x in reversed(notes)) + '</ol></details>',
-        f'<div class="detail">Notes through {_day(notes[-1].date)}.</div>',
+        f'<div class="detail">{as_of(notes, checked)}</div>',
     )
 
 
