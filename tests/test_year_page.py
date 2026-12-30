@@ -1,0 +1,88 @@
+"""The year page: the year's arithmetic, and what the page says and leaves out. Store-free."""
+import re
+
+import pandas as pd
+import pytest
+
+from components import nasdaq_news as news
+from components import year_page as w
+from routing import external_page_path
+
+DAYS = pd.to_datetime(["2025-12-31", "2026-01-02", "2026-01-05", "2026-01-30", "2026-02-02", "2026-02-03"])
+
+
+def frame(closes, days=DAYS):
+    c = pd.Series(closes, index=days, dtype=float)
+    return pd.DataFrame({"Open": c, "High": c + 1, "Low": c - 1, "Close": c})
+
+
+Y = w.year_of(frame([100, 110, 121, 99, 108.9, 98.01]), 2026)
+
+
+def test_the_year_starts_from_last_year_s_close():
+    assert Y.base == 100 and Y.days[0] == "2026-01-02" and Y.change == pytest.approx(-0.0199)
+    assert w.moves(Y)[0] == pytest.approx(0.10)
+
+
+def test_a_year_needs_its_bars_and_a_close_before_them():
+    assert w.year_of(frame([1] * 6), 2027) is None
+    assert w.year_of(frame([1] * 6), 2025) is None
+    assert w.year_of(None, 2026) is None
+
+
+def test_months_compound_to_the_year():
+    got = dict(w.by_month(Y))
+    assert got == {1: pytest.approx(-0.01), 2: pytest.approx(-0.01)}
+    assert (1 + got[1]) * (1 + got[2]) - 1 == pytest.approx(Y.change)
+
+
+def test_the_biggest_fall_and_the_longest_streak():
+    fall, peak, trough = w.drawdown(Y)
+    assert (fall, peak, trough) == (pytest.approx(98.01 / 121 - 1), "2026-01-05", "2026-02-03")
+    assert w.streak(Y) == (2, "2026-01-05")
+    down = w.year_of(frame([100, 90, 80, 70, 60, 50]), 2026)
+    assert w.drawdown(down) == (pytest.approx(-0.5), None, "2026-02-03") and w.streak(down) == (0, None)
+
+
+@pytest.mark.parametrize("year, last", [(2026, "2026-12-31"), (2027, "2027-12-31"), (2028, "2028-12-29")])
+def test_the_year_s_last_session(year, last):
+    assert w.last_session(year) == last
+
+
+def page(monkeypatch, y=Y, **kw):
+    monkeypatch.setattr(news, "NOTES", (
+        news.Note("2026-01-05", "A high", "It was.", news.NEWS, news.HIGH),
+        news.Note("2026-02-02", "A <mood>", "Talk.", news.STORY)))
+    return w.render(2026, y, {"SPY": Y, "GLD": Y}, "#0f0", "#f00", **kw)
+
+
+def test_every_note_is_numbered_on_the_chart_and_in_the_list(monkeypatch):
+    got = page(monkeypatch, checked="2026-02-03")
+    assert re.findall(r'href="#(note-\d+)"', got) == re.findall(r'<li id="(note-\d+)"', got) == ["note-1", "note-2"]
+    assert "A &lt;mood&gt;" in got and "No headline" in got
+    assert "News checked through Feb 3, 2026" in got
+
+
+def test_the_page_says_it_is_unfinished_until_the_last_session(monkeypatch):
+    assert "So far, through Feb 3, 2026" in page(monkeypatch)
+    days = DAYS[:-1].append(pd.DatetimeIndex(["2026-12-31"]))
+    assert "So far" not in page(monkeypatch, w.year_of(frame([100, 110, 121, 99, 108.9, 98.01], days), 2026))
+
+
+def test_a_market_not_read_is_left_out_and_no_qqq_is_no_page(monkeypatch):
+    got = page(monkeypatch)
+    assert "Gold" in got and "Bitcoin" not in got
+    with pytest.raises(ValueError):
+        w.render(2026, None, {}, "#0f0", "#f00")
+
+
+def test_the_page_carries_its_caveats_and_uses_funds_only(monkeypatch):
+    got = page(monkeypatch)
+    for said in ("dividends are left out", "Context, not signal", "not what caused the move"):
+        assert said in got
+    assert {s for s, _ in w.MARKETS} == {"SPY", "DIA", "IWM", "EFA", "GLD", "USO", "TLT", "IBIT"}
+    assert "@page" in got and "\u2014" not in got
+
+
+def test_the_published_page_is_counted():
+    assert external_page_path(w.FILE.removesuffix(".html")) == "/" + w.FILE.removesuffix(".html")
