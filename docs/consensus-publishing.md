@@ -183,7 +183,8 @@ empty on the checkout; the published site is left as it was.
 A second, much lighter job runs on the Mac on **Wednesdays at 9 PM ET**
 (`.claude/skills/consensus-midweek/SKILL.md`). It reads Monday-to-Wednesday coverage and
 writes `consensus/midweek/<date>.json`: which of Sunday's calls have moved, what held, and
-what to watch into the weekend. It opens a pull request like the weekly job.
+what to watch into the weekend. It opens a pull request like the weekly job, then merges it
+itself once CI passes (the Sunday snapshot still waits for Matt).
 
 ```mermaid
 flowchart LR

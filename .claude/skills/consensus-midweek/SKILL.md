@@ -1,6 +1,6 @@
 ---
 name: consensus-midweek
-description: Build the Wednesday-night midweek check (consensus/midweek/<date>.json): which of Sunday's consensus calls have moved since, from Monday-to-Wednesday coverage. Opens a pull request. Run on Matt's Mac, Wednesdays at 9 PM ET; the midweek scheduled task calls this.
+description: Build the Wednesday-night midweek check (consensus/midweek/<date>.json): which of Sunday's consensus calls have moved since, from Monday-to-Wednesday coverage. Opens a pull request and merges it once CI passes. Run on Matt's Mac, Wednesdays at 9 PM ET; the midweek scheduled task calls this.
 ---
 
 # Midweek consensus check
@@ -12,8 +12,8 @@ no scoreboard, no stories. Sunday 2 PM ET stays the scored week, and the year pa
 sees this file.
 
 Everything in `.claude/skills/consensus-weekly/SKILL.md` under "Rules that never bend"
-applies here too: pull request only, never merge or push to main, nothing changed on the
-VPS, paid sources paraphrased in a line, no claude.ai links, no HTML, one name per asset.
+applies here too, with one exception: this job merges its own pull request (section 5; Matt,
+Dec 31, 2026). Never push to main directly, nothing changed on the VPS, paid sources paraphrased in a line, no claude.ai links, no HTML, one name per asset.
 
 ## 0. Should this run at all?
 
@@ -109,7 +109,7 @@ Most weeks should have zero to two changes; none is a normal, useful answer.
 - `watch`: at most three, each with a date. Verify every date; drop what you cannot.
 - No numbers from AAII or NAAIM, no trade ideas from paid letters.
 
-## 5. Check, commit, pull request
+## 5. Check, commit, pull request, merge
 
 ```bash
 PYTHONPATH=src $PY scripts/consensus_check.py consensus/midweek/$DATE.json
@@ -117,5 +117,15 @@ PYTHONPATH=src $PY scripts/consensus_check.py consensus/midweek/$DATE.json
 
 Fix every error; read every warning. Commit only that file, push the branch and open a
 pull request titled `Consensus midweek check: $DATE`. Body: the summary, the changes as a
-short list (or "No call has moved"), voices read, and anything you could not reach. Matt
-merges; the page shows the card within the hour. Report the pull request link and stop.
+short list (or "No call has moved"), voices read, and anything you could not reach.
+
+Then merge it (`gh pr merge <number> --squash`), only when all of these hold:
+
+- the pull request changes exactly one file, `consensus/midweek/$DATE.json`,
+- `consensus_check.py` reports 0 errors,
+- every CI check has finished and passed, and GitHub says it is mergeable.
+
+Just before merging, look once more for Fast Money transcripts that were missing earlier;
+if one has appeared, read it and update the file if it changes anything. If a condition
+does not hold, leave the pull request open and say why. The VPS's hourly job publishes the
+merged file, so the card shows within the hour. Report the link and whether it merged.
