@@ -10,7 +10,7 @@ and it links there. `_labels` places the names: no two overlap and none covers a
 
 **ETF prices only.** The futures bars in the store are a licensed vendor's and this page is
 public. Levels and daily moves are on price, last year's final close to this year's latest;
-the year's change is also given with dividends reinvested (`Year.total`). Nothing here
+the large return figures are with dividends reinvested (`Year.total`). Nothing here
 claims that a story moved a price.
 """
 from __future__ import annotations
@@ -141,11 +141,26 @@ def _pct(x, places=1):
     return f"{x * 100:+.{places}f}%".replace("-", "\u2212")
 
 
-def with_dividends(y):
-    """The year's change with dividends reinvested, in words; "" when it is not known."""
+def returns(y):
+    """The year's return as the one large figure: with dividends reinvested, which is what a
+    holder earned. It is the price change, and says so, when the fund paid none or the
+    dividends are not known. `price_line` then gives the price change in small text."""
     if y.total is None:
-        return ""
-    return f"{_pct(y.total)} with dividends" if abs(y.total - y.change) >= 0.0005 else "No dividends this year"
+        label, x = "Price", y.change
+    elif _paid(y):
+        label, x = "With dividends", y.total
+    else:
+        label, x = "No dividends", y.change
+    return f'<div class="ret"><span>{label}</span><b class="{_tone(x)}">{_pct(x)}</b></div>'
+
+
+def _paid(y):
+    return y.total is not None and abs(y.total - y.change) >= 0.0005
+
+
+def price_line(y):
+    """"Price +7.8%" where the large figure is the return with dividends, else ""."""
+    return f"Price {_pct(y.change)}" if _paid(y) else ""
 
 
 def _tone(x):
@@ -350,15 +365,14 @@ def small(symbol, name, y):
     line = "M" + "L".join(f"{(i + 0.5) * step:.1f} {py(c):.1f}" for i, c in enumerate(y.close))
     ticks = "".join(f'<text class="a" x="{i * step:.1f}" y="{h - 2}">{MONTHS[mo - 1]}</text>'
                     for i, mo in _month_starts(y.days) if mo in (1, 4, 7, 10))
-    return (f'<div class="wsmall"><div class="h"><b>{_esc(name)}</b>'
-            f'<em class="{_tone(y.change)}">{_pct(y.change)}</em></div><span class="sy">{_esc(symbol)}</span>'
-            f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{_esc(name)}, {_esc(symbol)}: {_pct(y.change)} on the year, '
+    return (f'<div class="wsmall"><div class="h"><b>{_esc(name)}</b> <span class="sy">{_esc(symbol)}</span></div>{returns(y)}'
+            f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{_esc(name)}, {_esc(symbol)}: price {_pct(y.change)} on the year, '
             f'closes between {min(y.close):,.2f} and {max(y.close):,.2f}">'
             f'<line class="b" x1="0" x2="{w}" y1="{py(y.base):.1f}" y2="{py(y.base):.1f}"/>'
             f'<path class="l" d="{line}"/>{ticks}</svg>'
             f'<div class="r">High {max(y.close):,.2f}, {_day(y.days[y.close.index(max(y.close))])}<br>'
             f'Low {min(y.close):,.2f}, {_day(y.days[y.close.index(min(y.close))])}'
-            + (f"<br>{with_dividends(y)}" if y.total is not None else "") + "</div></div>")
+            + (f"<br>{price_line(y)}" if _paid(y) else "") + "</div></div>")
 
 
 def note_list(y, notes):
@@ -381,7 +395,8 @@ h1.w i { font-style: normal; color: var(--ticker); }
 .wtop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 32px; margin-bottom: 18px; }
 .wtop p { margin: 0; max-width: 44ch; line-height: 1.5; }
 .wbig { text-align: right; }
-.wbig b { display: block; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1; font-weight: 700; }
+.ret span, .ret b { display: block; } .wbig .ret { margin-bottom: 6px; } .wbig .ret span { font-size: 0.9rem; }
+.wbig .ret b { font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1; font-weight: 700; }
 .wbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 0.82rem; }
 .wbar a { color: var(--ink-2); }
 .wbar button { background: var(--accent); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 7px 14px; font: inherit; cursor: pointer; }
@@ -410,8 +425,9 @@ svg .c.up { fill: var(--wup); } svg .c.dn { fill: var(--wdn); }
 .bd .k { fill: var(--ticker); font-weight: 600; } .wchart a:hover rect { stroke: var(--ink); }
 .wgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .wsmall .h { display: flex; gap: 0 6px; align-items: baseline; font-size: 0.85rem; margin-bottom: 6px; }
-.wsmall b { color: var(--ink); font-weight: 600; white-space: nowrap; } .wsmall em { font-style: normal; font-weight: 600; font-size: 1.05rem; margin-left: auto; }
-.wsmall .sy { display: block; font-size: 0.72rem; margin: -6px 0 4px; } .wsmall svg .a { font-size: 15px; }
+.wsmall b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.wsmall .ret b.up { color: var(--wup); } .wsmall .ret b.dn { color: var(--wdn); }
+.wsmall .ret { margin-bottom: 6px; } .wsmall .ret span { font-size: 0.72rem; } .wsmall .ret b { font-size: 1.35rem; line-height: 1.2; } .wsmall .sy { font-size: 0.72rem; margin-left: auto; } .wsmall svg .a { font-size: 15px; }
 .wsmall .r { font-size: 0.72rem; margin-top: 6px; }
 .wnotes { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 36px; font-size: 0.85rem; }
 .wnotes li { break-inside: avoid; display: flex; gap: 10px; padding: 8px 6px; border-top: 1px solid var(--line); line-height: 1.4; }
@@ -419,13 +435,15 @@ svg .c.up { fill: var(--wup); } svg .c.dn { fill: var(--wdn); }
 .wnotes .no { flex: none; width: 22px; height: 22px; border: 1px solid var(--ink-2); border-radius: 50%; text-align: center; line-height: 20px; font-size: 0.72rem; font-weight: 600; color: var(--ink); }
 .wnotes b { color: var(--ink); font-weight: 600; } .wnotes em { font-style: normal; } .wnotes p { margin: 2px 0 0; } .wnotes .tag { font-size: 0.72rem; }
 .wfoot { margin-top: 24px; font-size: 0.78rem; line-height: 1.5; }
-@media (max-width: 900px) { .wt, .wgrid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 700px) { .wnotes { columns: 1; } .wbig { text-align: left; } .wbox svg { min-width: 1140px; } .wsmall svg .a { font-size: 18px; } .wsmall b { white-space: normal; } }
+@media (max-width: 900px) { .wt, .wgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .wnotes { columns: 1; } .wbig { text-align: left; } .wbox svg { min-width: 1140px; } .wsmall svg .a { font-size: 18px; } .wsmall b { white-space: normal; } .wsmall { padding: 10px; } }
 @page { size: letter landscape; margin: 0; }
 @media print {
   html, body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body { padding: 0; } main { max-width: none; } .wbar { display: none; }
   .sheet { break-after: page; padding: 30px 36px 24px; box-decoration-break: clone; -webkit-box-decoration-break: clone; } .sheet:last-child { break-after: auto; }
+  h1.w { font-size: 3rem; } .wtop { flex-wrap: nowrap; } .wbig .ret b { font-size: 3.4rem; }
+  .wsec { margin-top: 16px; } .wtop { margin-bottom: 12px; } .wtile, .wsmall { padding: 7px 14px; }
   .wt { grid-template-columns: repeat(4, 1fr); } .wgrid { grid-template-columns: repeat(5, 1fr); } .wsec:first-child { margin-top: 0; }
   .wnotes { columns: 2; font-size: 0.72rem; } .wnotes li { padding: 4px 4px; line-height: 1.3; }
   .wbox { overflow: visible; }
@@ -468,10 +486,10 @@ def render(year, qqq, others, up, down, checked=None):
 <div class="wtop"><div><h1 class="w">{first} <i>{rest}</i> {year}</h1>
 <p>The Nasdaq 100's year through {SYMBOL}: the numbers, the news and what else moved.
 {'' if done else f'<span class="draft">So far, through {span}</span>'}</p></div>
-<div class="wbig"><b class="{_tone(qqq.change)}">{_pct(qqq.change)}</b>{SYMBOL}, {qqq.base:,.2f} to {qqq.close[-1]:,.2f}{"<br>" + with_dividends(qqq) if qqq.total is not None else ""}</div></div>
+<div class="wbig">{returns(qqq)}{SYMBOL}{" price " + _pct(qqq.change) if _paid(qqq) else ""}, {qqq.base:,.2f} to {qqq.close[-1]:,.2f}</div></div>
 {tiles(qqq)}
 <section class="wsec"><h2>The rest of the market</h2>
-<p>Daily closes, each on its own scale. The dashed line is the last close of {year - 1}.</p>
+<p>Large figures are returns with dividends reinvested. Lines are daily closing prices, each on its own scale, and the dashed line is the last close of {year - 1}.</p>
 <div class="wgrid">{"".join(small(*h) for h in held)}</div></section>
 </div>
 <div class="sheet">
@@ -484,7 +502,8 @@ def render(year, qqq, others, up, down, checked=None):
 <section class="wsec"><h2>The {len(notes)} stories</h2>
 <p>{SYMBOL}'s move that day beside each. A note says what was in the air, not what caused the move.</p>
 {note_list(qqq, notes)}</section>
-<div class="wfoot">Prices through {span}. {asof}Prices, levels and daily moves leave dividends out; "with dividends" reinvests them. Every market is shown
+<div class="wfoot">Prices through {span}. {asof}Prices, levels and daily moves leave dividends out; "with dividends" reinvests them, before any
+tax. Every market is shown
 through an exchange-traded fund, which can differ from the market itself, oil most of all. The dollar fund also earns interest, so it has
 risen more than the dollar index.
 Context, not signal. internals.bluemagicai.com</div>
