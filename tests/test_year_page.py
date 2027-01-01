@@ -85,10 +85,15 @@ def test_the_page_carries_its_caveats_and_uses_funds_only(monkeypatch):
 
 
 def test_the_change_is_given_with_dividends_too(monkeypatch):
-    assert "With dividends" not in w.returns(Y)
-    assert '<dt>With dividends</dt><dd class="up">+1.0%</dd>' in w.returns(Y._replace(total=0.01))
-    assert "None paid" in w.returns(Y._replace(total=Y.change))
-    assert '<dd class="up">+1.0%</dd>' in page(monkeypatch, Y._replace(total=0.01))
+    # The return with dividends leads and the price change is the small line; a fund that paid
+    # none, or whose dividends are unknown, shows its one figure and says which it is.
+    paid, none = Y._replace(total=0.01), Y._replace(total=Y.change)
+    assert '<span>With dividends</span><b class="up">+1.0%</b>' in w.returns(paid)
+    assert w.price_line(paid) == f"Price {w._pct(Y.change)}"
+    assert "<span>No dividends</span>" in w.returns(none) and w.price_line(none) == ""
+    assert "<span>Price</span>" in w.returns(Y) and w.price_line(Y) == ""
+    got = page(monkeypatch, paid)
+    assert '<b class="up">+1.0%</b>' in got and f"{w.SYMBOL} price {w._pct(Y.change)}" in got
 
 
 def test_a_payout_the_vendor_missed_is_added_once(monkeypatch):
