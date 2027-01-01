@@ -142,15 +142,9 @@ def _pct(x, places=1):
 
 
 def returns(y):
-    """The year's return as the one large figure: with dividends reinvested, which is what a
-    holder earned. It is the price change, and says so, when the fund paid none or the
-    dividends are not known. `price_line` then gives the price change in small text."""
-    if y.total is None:
-        label, x = "Price", y.change
-    elif _paid(y):
-        label, x = "With dividends", y.total
-    else:
-        label, x = "No dividends", y.change
+    """The year's return as the one large figure: the total return, which is what a holder
+    earned, or the price change, and labelled so, when the dividends are not known."""
+    label, x = ("Price", y.change) if y.total is None else ("Total return", y.total)
     return f'<div class="ret"><span>{label}</span><b class="{_tone(x)}">{_pct(x)}</b></div>'
 
 
@@ -159,8 +153,10 @@ def _paid(y):
 
 
 def price_line(y):
-    """"Price +7.8%" where the large figure is the return with dividends, else ""."""
-    return f"Price {_pct(y.change)}" if _paid(y) else ""
+    """The small line under a total return: the price change, or that the two are the same."""
+    if y.total is None:
+        return ""
+    return f"Price {_pct(y.change)}" if _paid(y) else "No dividends"
 
 
 def _tone(x):
@@ -372,7 +368,7 @@ def small(symbol, name, y):
             f'<path class="l" d="{line}"/>{ticks}</svg>'
             f'<div class="r">High {max(y.close):,.2f}, {_day(y.days[y.close.index(max(y.close))])}<br>'
             f'Low {min(y.close):,.2f}, {_day(y.days[y.close.index(min(y.close))])}'
-            + (f"<br>{price_line(y)}" if _paid(y) else "") + "</div></div>")
+            + (f"<br>{price_line(y)}" if price_line(y) else "") + "</div></div>")
 
 
 def note_list(y, notes):
@@ -489,7 +485,7 @@ def render(year, qqq, others, up, down, checked=None):
 <div class="wbig">{returns(qqq)}{SYMBOL}{" price " + _pct(qqq.change) if _paid(qqq) else ""}, {qqq.base:,.2f} to {qqq.close[-1]:,.2f}</div></div>
 {tiles(qqq)}
 <section class="wsec"><h2>The rest of the market</h2>
-<p>Large figures are returns with dividends reinvested. Lines are daily closing prices, each on its own scale, and the dashed line is the last close of {year - 1}.</p>
+<p>Total return is the price change plus dividends, reinvested. Lines are daily closing prices, each on its own scale, and the dashed line is the last close of {year - 1}.</p>
 <div class="wgrid">{"".join(small(*h) for h in held)}</div></section>
 </div>
 <div class="sheet">
@@ -502,7 +498,7 @@ def render(year, qqq, others, up, down, checked=None):
 <section class="wsec"><h2>The {len(notes)} stories</h2>
 <p>{SYMBOL}'s move that day beside each. A note says what was in the air, not what caused the move.</p>
 {note_list(qqq, notes)}</section>
-<div class="wfoot">Prices through {span}. {asof}Prices, levels and daily moves leave dividends out; "with dividends" reinvests them, before any
+<div class="wfoot">Prices through {span}. {asof}Prices, levels and daily moves leave dividends out; total return reinvests them, before any
 tax. Every market is shown
 through an exchange-traded fund, which can differ from the market itself, oil most of all. The dollar fund also earns interest, so it has
 risen more than the dollar index.
