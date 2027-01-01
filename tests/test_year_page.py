@@ -85,10 +85,10 @@ def test_the_page_carries_its_caveats_and_uses_funds_only(monkeypatch):
 
 
 def test_the_change_is_given_with_dividends_too(monkeypatch):
-    assert w.with_dividends(Y) == ""
-    assert w.with_dividends(Y._replace(total=0.01)) == "+1.0% with dividends"
-    assert w.with_dividends(Y._replace(total=Y.change)) == "No dividends this year"
-    assert "+1.0% with dividends" in page(monkeypatch, Y._replace(total=0.01))
+    assert "With dividends" not in w.returns(Y)
+    assert '<dt>With dividends</dt><dd class="up">+1.0%</dd>' in w.returns(Y._replace(total=0.01))
+    assert "None paid" in w.returns(Y._replace(total=Y.change))
+    assert '<dd class="up">+1.0%</dd>' in page(monkeypatch, Y._replace(total=0.01))
 
 
 def test_a_payout_the_vendor_missed_is_added_once(monkeypatch):
