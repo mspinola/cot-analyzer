@@ -139,6 +139,10 @@ NOTES = (
          "The Nasdaq rose more than 4% and Nvidia about 11%. President Trump was reported to be open "
          "to selling China less advanced AI chips, and the Commerce Secretary defended the handling "
          "of chip exports before the Senate."),
+    Note("2026-12-22", "Curbs on chips to China",
+         "Chip stocks fell the day after Congress finished passing a bill to tighten limits on AI "
+         "chip exports to China. President Trump criticized the bill, then said on December 27 that "
+         "it would become law without a signature."),
 )
 
 
